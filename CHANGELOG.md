@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 1.8.5 - 2026-11-29
+
+### Fixed
+
+- `game-dev`: `delegate.py` starts the Codex and Claude CLIs on Windows, where npm installs them as `.cmd`
+  shims; it runs the shim's Node or native target directly, never through `cmd.exe`, and dry runs work
+  without the CLI installed.
+- `game-dev`: `instruction_size.py` skips skills and agents that `agentkit sync` manages (listed in
+  `.agentkit-lock.json`) and reports how many it skipped, so a project's `check.py` no longer fails on
+  companion copies it cannot edit.
+
+### Changed
+
+- `astro-preview` keeps its description within 400 characters and moves the wiki update details into
+  `references/update.md`; a package test keeps `game-dev` and its always-offered companions within the
+  bundle's instruction limits.
+
 ## 1.8.4 - 2026-11-29
 
 ### Added
@@ -15,8 +32,8 @@ Maintain this file as part of product or release-affecting work. Release automat
     the `tools/game-dev/` runtime; re-running it reviews drift and adapted files.
   - Runtime: `check.py` (one "done means checked" command), `delegate.py` (Codex image generation and
     cross-agent code and visual reviews with models from `game-dev.json`; prompt on stdin, MCP servers
-    off, ephemeral, timeout, Windows npm shims run without cmd.exe), `balance.py` (JSON schema subset check, XLSX-to-JSON import with
-    drift detection), `pyramid.py` (Godot and Three.js test-level presets), `instruction_size.py` (skips agentkit-managed copies).
+    off for reviews, ephemeral, timeout), `balance.py` (JSON schema subset check, XLSX-to-JSON import with
+    drift detection), `pyramid.py` (Godot and Three.js test-level presets), `instruction_size.py`.
   - Task skills `game-planning` (phases, tracker granularity, roadmap), `game-code` (domain modules,
     simulation apart from presentation, numbers in data, Godot 4 and Three.js profiles), `game-testing`
     (pyramid, affected-only runs, test range) and `game-delegation`, plus the agents
