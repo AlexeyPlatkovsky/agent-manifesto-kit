@@ -4,6 +4,39 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 1.8.4 - 2026-11-29
+
+### Added
+
+- `game-dev` bundle: a starter setup for AI-assisted game development, installed in one pass.
+  - `game-dev-setup` audits a game project (engine, AI instructions and their size, Taskpilot shape,
+    roadmap, Astro Preview, data, tests, assets, CLIs, hard-coded model names), proposes a table of
+    add / fix / remove / keep, and after approval writes a short AGENTS.md section, `game-dev.json` and
+    the `tools/game-dev/` runtime; re-running it reviews drift and adapted files.
+  - Runtime: `check.py` (one "done means checked" command), `delegate.py` (Codex image generation and
+    cross-agent code and visual reviews with models from `game-dev.json`; prompt on stdin, MCP servers
+    off for reviews, ephemeral, timeout), `balance.py` (JSON schema subset check, XLSX-to-JSON import with
+    drift detection), `pyramid.py` (Godot and Three.js test-level presets), `instruction_size.py`.
+  - Task skills `game-planning` (phases, tracker granularity, roadmap), `game-code` (domain modules,
+    simulation apart from presentation, numbers in data, Godot 4 and Three.js profiles), `game-testing`
+    (pyramid, affected-only runs, test range) and `game-delegation`, plus the agents
+    `game-code-reviewer`, `game-visual-reviewer` and `game-image-generator`.
+  - `RECOMMENDS.md` lists the companions setup offers on a matching signal.
+- `sfx-creator`: game sound effects with a local sfx-factory (library search, Stable Audio generation,
+  cleaning, loops, layering, listening-board feedback, licensed export). The factory location comes
+  from `SFX_FACTORY` or `paths.sfx_factory` in `game-dev.json`; the skill asks when neither is set.
+- `mixamo`: rig humanoid models and download animations through Mixamo's web API with the user's own
+  token (`--token-file`, `MIXAMO_TOKEN`, `MIXAMO_TOKEN_FILE` or `~/.config/mixamo/token`). The token is
+  never printed, is redacted from output and is only sent to mixamo.com; network-free script tests.
+
+### Changed
+
+- `astro-preview` adds project portal upkeep: the `.astro/portal.json` manifest, `docs/wiki` pages,
+  wiki updates from recent commits, post-commit/post-merge hook install and removal, enable/disable,
+  and sound and run-command declarations, alongside the existing asset preview workflow. The Astro
+  Preview checkout is set with `ASTRO_PREVIEW_DIR` or `--astro-dir`.
+- The recommended-companions convention accepts `bundle` as a companion kind.
+
 ## 1.8.3 - 2026-11-27
 
 ### Changed

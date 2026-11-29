@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Planning"
+  short_description: "Plan by phase and keep the Taskpilot tracker and roadmap useful"
+  default_prompt: "Use $game-planning to plan this feature into the current phase and Taskpilot."

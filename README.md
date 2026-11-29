@@ -92,8 +92,10 @@ Use the local Astro Preview application for project asset previews:
 agentkit sync astro-preview --provider claude,codex
 ```
 
-The [Astro Preview skill](collection/skills/astro-preview/SKILL.md) covers stable preview links,
-linked model animations, image differences, audio A/B and local HTML/Vite profiles.
+The [Astro Preview skill](collection/skills/astro-preview/SKILL.md) registers a project in the
+portal (`.astro/portal.json`), keeps its wiki current from recent commits with an optional hook,
+declares approved sound folders and the run command, and covers stable preview links, linked
+model animations, image differences, audio A/B and local HTML/Vite profiles.
 Supply the application's checkout once through
 `ASTRO_PREVIEW_DIR` or project context. The skill reuses its local server and catalog;
 Agentkit installs the instructions, while the application is installed separately.
@@ -167,6 +169,31 @@ scene, with grid-overlay, crop and blend tools (Pillow and numpy). The
 parts on an armature from a spec and ships a Blender `validate.py` for collisions, support margin,
 budgets and sockets. Both share the `docs/art/` format with Art Direction Pass; Blender and the game
 engine are installed separately.
+
+Set up a game project for AI-assisted development in one pass:
+
+```bash
+agentkit sync game-dev --provider claude,codex
+```
+
+The [Game Dev bundle](collection/bundles/game-dev/README.md) starts with `game-dev-setup`: it audits
+the project, proposes what to add, fix or remove, and after approval writes a short AGENTS.md
+section, `game-dev.json` (engine, phase, a model per role, commit and preview policies) and a
+`tools/game-dev/` runtime: one check command, a test-pyramid check, balance checks (JSON schemas or
+XLSX imported to JSON), an instruction-size check, and Codex image generation plus cross-agent code
+and visual reviews. Four task skills cover planning by phase with Taskpilot, code and data layout
+with Godot 4 and Three.js profiles, testing and delegation. It offers companions such as
+`roadmap`, `astro-preview`, `blender-3d`, `sfx-creator` and `mixamo` only when the project needs them.
+
+Make game sounds with a local sfx-factory, and rig humanoids through Mixamo:
+
+```bash
+agentkit sync sfx-creator mixamo --provider claude,codex
+```
+
+[sfx-creator](collection/skills/sfx-creator/SKILL.md) finds the factory through `SFX_FACTORY` or
+`paths.sfx_factory` in `game-dev.json`; [mixamo](collection/skills/mixamo/SKILL.md) uses the user's
+own token from `--token-file`, `MIXAMO_TOKEN`, `MIXAMO_TOKEN_FILE` or `~/.config/mixamo/token`.
 
 Build one object to concept fidelity, and run a scene as an object conveyor:
 

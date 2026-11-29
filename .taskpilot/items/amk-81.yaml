@@ -1,0 +1,13 @@
+schema_version: 1
+id: amk-81
+title: F079-T2 Ingest sfx-creator and mixamo without machine paths
+priority: normal
+type: task
+status: done
+created_at: '2026-11-29T17:57:35Z'
+updated_at: '2026-11-29T18:19:09Z'
+parent_id: amk-79
+tags:
+- game-dev
+description: 'F: amk-79. Ingest both from ~/.claude/skills; replace the sfx-factory absolute path with SFX_FACTORY (or game-dev.json), replace the Mixamo token path with a configurable location, no tokens in the collection; add prerequisites, stop conditions and tests.'
+created_by: claude

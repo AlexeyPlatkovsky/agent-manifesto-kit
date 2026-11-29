@@ -1,0 +1,47 @@
+# Three.js profile
+
+## Layout
+
+```
+src/sim/<domain>/      # pure TypeScript rules and state: no three.js, DOM, timers or Math.random
+src/render/<domain>/   # three.js scenes, meshes, materials, cameras
+src/ui/                # menus and HUD
+src/audio/             # sound playback
+src/data/              # typed loaders for data/*.json
+data/                  # JSON the game loads (balance.data); schemas in data/schemas/
+design/balance/        # XLSX sources when balance.source is xlsx
+tests/integration/     # *.int.test.ts
+tests/e2e/             # *.spec.ts (Playwright)
+tools/                 # simulations, Blender scripts, tools/game-dev/
+```
+
+- Strict TypeScript (`"strict": true`), ES modules, Vite. No `any` in simulation code.
+- `src/sim` never imports from `src/render`, `src/ui` or `src/audio`; enforce it with a
+  dependency rule (for example dependency-cruiser or an ESLint import rule) in the check command.
+- Random numbers come from a seeded generator passed into the simulation; time comes from the
+  fixed-step loop, never `Date.now()` or `performance.now()` inside `src/sim`.
+- Data loaders validate on load in development and expose typed lookups by id.
+- Dispose geometries, materials and textures when a scene is left; reuse materials across
+  instances.
+
+## Tests and commands
+
+| Level | Place and suffix | Runner |
+| --- | --- | --- |
+| unit | `src/**/*.unit.test.ts` beside the module | Vitest |
+| component | `src/**/*.comp.test.ts` (a render or UI piece with a fake scene or jsdom) | Vitest |
+| integration | `tests/integration/*.int.test.ts` | Vitest |
+| e2e | `tests/e2e/*.spec.ts` | Playwright |
+
+- `.only`, `.skip` and `.fixme` with a title fail the pyramid check.
+- While working: `npx vitest run <changed paths>` or `vitest related <files>`; the full run
+  (`commands.test`, for example `npm test && npx playwright test`) before finishing.
+- e2e tests drive the game through a test hook (`window.__game` in development builds only), not
+  pixel positions; screenshots are evidence for visual review, not assertions.
+
+## Test range
+
+A `?range` route behind the main menu's Test Range entry; sliders write into the loaded data at
+runtime, and the stats panel shows FPS and `renderer.info` draw calls. What the range must offer
+is in skill `game-testing`. Profile written against Vitest 3, Playwright 1.5x and three.js r17x;
+check the project's versions.

@@ -1,0 +1,48 @@
+schema_version: 1
+id: amk-79
+title: Add the game-dev starter bundle
+priority: high
+type: feature
+status: in_progress
+created_at: '2026-11-29T17:57:02Z'
+updated_at: '2026-11-29T17:57:20Z'
+tags:
+- feature
+- bundles
+- game-dev
+description: 'Goal: one bundle, game-dev, that gives any game project in one pass the setup the owner otherwise repeats per
+  project: pre-alpha/alpha/beta phases and a Taskpilot-backed roadmap, a quality tracker without tiny items, data-driven balance
+  (JSON with schema, or XLSX imported to JSON, chosen by data shape), a machine-checked test pyramid and a test range, domain-organized
+  code, Codex subagents for image generation and code review configured per role, Astro Preview registration with wiki and
+  README, and companion offers for 3D/Blender, SFX, art direction and concept work. The entry skill game-dev-setup audits
+  the target project, proposes what to add, remove or fix, applies it after approval and later re-reviews; instructions stay
+  lean (a short AGENTS.md section plus game-dev.json). Engine-agnostic core with Godot 4 and Three.js profiles. Existing collection
+  skills are companions (RECOMMENDS.md), not copies; the feature also syncs the newer local astro-preview, art-direction-pass
+  and self-reflection and ingests sfx-creator and mixamo without machine paths. Version 1.8.4. Non-goals: CLI changes, F005
+  bundle indexes (amk-8), game-specific rules or numbers, Kimodo, other engine profiles.'
+created_by: claude
+dor:
+- Discovery covered 26 game projects from the last 30 days (Claude transcripts, Codex runs, 11 repositories on disk) and the
+  collection, bundle and companion conventions.
+- 'Decisions confirmed by the owner on 2026-11-29: companions via RECOMMENDS.md; skill sync and ingestion inside this feature;
+  Godot and Three.js profiles over a shared core; game-dev.json (models, policies) plus a short AGENTS.md section; balance
+  JSON-with-schema or XLSX-to-JSON by data shape.'
+- Latest released version is 1.8.3 (tag v1.8.3, npm); a new bundle and updated collection skills without CLI changes target
+  1.8.4.
+- Child tasks amk-80 to amk-86 exist under amk-79.
+dod:
+- collection/bundles/game-dev holds README.md, RECOMMENDS.md, the game-dev-setup skill (audit, proposal, apply after approval,
+  re-review), conventions, templates, engine profiles, agents and scripts; agentkit lint passes.
+- game-dev-setup on a scratch copy of a Godot project and of a Three.js project produces an audit, keeps only the matching
+  engine profile, writes game-dev.json and an AGENTS.md section within the size limit, and offers only the companions that
+  apply.
+- game-dev.json carries per-role models (image generation and code review default to codex gpt-6.2-sol high; review read-only)
+  and policies (commit, preview, language, phase); scripts read models from it, none hard-code a model.
+- 'Scripts pass their own tests: Codex wrapper (stdin prompt, skip-git-repo-check, MCP off, ephemeral, timeout), JSON schema
+  check, XLSX-to-JSON importer with --check, test-pyramid check, instruction-size check.'
+- collection/skills astro-preview, art-direction-pass and self-reflection match the reviewed local versions; sfx-creator and
+  mixamo are in the collection with no machine-specific paths or tokens.
+- instruction-evaluator, artifact-enricher where needed and artifact-acceptance-tester reports are recorded for new and changed
+  skills and agents.
+- agentkit list shows the bundle; sync installs complete copies for claude and codex; npm test passes.
+- package.json, package-lock.json and CHANGELOG.md say 1.8.4; README and docs/architecture.md describe the bundle.

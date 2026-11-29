@@ -1,0 +1,4 @@
+interface:
+  display_name: "SFX Creator"
+  short_description: "Generate, clean, loop and layer game sound effects with a local sfx-factory, rated by the user on a listening board"
+  default_prompt: "Use $sfx-creator to make the sounds this game needs with the sfx-factory: brief the slots, search the library, generate a round, put it on a listening board and export what I approve."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Dev Setup"
+  short_description: "Audit a game project and set up lean AI development, checks, tracker, roadmap and companions"
+  default_prompt: "Use $game-dev-setup to audit this game project and propose its game-dev setup."
