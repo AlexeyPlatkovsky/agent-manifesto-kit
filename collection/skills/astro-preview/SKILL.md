@@ -1,6 +1,6 @@
 ---
 name: astro-preview
-description: Work with Astro Preview, the local portal and asset viewer of all projects - register a project, give it a portal manifest and a wiki (idea, concepts, mechanics or features, technology), declare its approved sound folders and run command, update the wiki from recent commits with a cheaper model, install or turn off the wiki hook that does it after merges to main, and open browser previews of images, sound, 3D models, animations, local HTML/Vite apps or comparisons. Use when a project should appear in Astro Preview, when its wiki is missing or stale, when sounds or run commands shown in the portal are wrong, to enable or disable automatic wiki updates, or when assets need a visual or audible check in the existing viewer rather than a project-specific preview app.
+description: Work with Astro Preview, the local portal and asset viewer of all projects - register a project with a manifest and a wiki, keep the wiki current from commits (optionally by hook), declare sounds and the run command, and open stable previews of images, sound, models, animations and local HTML/Vite pages. Use when a project should appear in the portal, its wiki is stale, or assets need a preview.
 ---
 
 # Astro Preview
@@ -68,25 +68,9 @@ visuals when the repository has them; the updater's prompt asks for this, and `u
 
 ## How the update works
 
-`update` creates a detached git worktree of HEAD in a temporary folder and runs `claude -p` there with the manifest's
-`model` and `effort` (configuration defaults in [references/manifest.md](references/manifest.md)), tools limited to
-reading and to editing `docs/wiki/**`. Only the wiki folder is copied back; anything else the agent changed is
-discarded with the snapshot. Then `.state.json` is written and `git commit -- docs/wiki` commits the wiki alone, so
-the user's staged or unstaged work stays as it was. It refuses while `docs/wiki` has uncommitted edits and is a no-op
-when no commit outside the wiki followed the processed one. A project can be a subfolder of its repository: commands
-use `--project` (as registered in Astro) or the nearest folder holding a manifest. The snapshot skips LFS downloads
-and checkout hooks. Before writing, it checks that the branch, the committed wiki and the working wiki did not change
-while the agent ran; otherwise it writes nothing. Only wiki files tracked at the processed commit can be deleted; if
-the commit fails, the files it wrote are restored.
-
-`hook install` appends a block marked with the project folder (several projects in one repository each keep their
-own) to `.git/hooks/post-commit` and `post-merge`, keeping existing hook content. With a hook manager
-(`core.hooksPath`) or a non-shell hook it refuses and prints the line to add there (`--force` overrides). It acts only
-on `main`/`master` in the main checkout, outside rebases and merges, not for its own or the roadmap hook's commits,
-and only when `autoUpdate` is true. It detaches and logs to `.git/astro-wiki.log`; a per-project lock prevents
-parallel runs. Unattended runs need a `claude` login (`claude auth login`, or `claude setup-token` with
-`CLAUDE_CODE_OAUTH_TOKEN` in the hooks' environment). A failed run writes nothing; the error is in the log (hook) or
-on stderr. `ASTRO_CLAUDE` overrides the `claude` executable (tests use a fake).
+`update` runs `claude -p` in a detached snapshot of HEAD, copies back only `docs/wiki`, and commits the
+wiki alone; the hook runs it in the background on `main`. Details, refusals and the hook's rules:
+[references/update.md](references/update.md).
 
 ## Previewing assets
 

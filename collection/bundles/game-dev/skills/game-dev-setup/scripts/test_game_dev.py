@@ -98,10 +98,27 @@ class DelegateTests(Project):
         with self.assertRaises(delegate.DelegationError):
             delegate.review_spec(self.cfg(), "visual", "auto", {"CLAUDECODE": "1"}, lambda name: None)
 
+    def test_windows_npm_shim_runs_its_node_target(self):
+        bin_dir = self.root / "npm"
+        target = bin_dir / "node_modules/@openai/codex/bin/codex.js"
+        target.parent.mkdir(parents=True)
+        target.write_text("")
+        (bin_dir / "node.exe").write_text("")
+        shim = bin_dir / "codex.cmd"
+        shim.write_text('@ECHO off\r\n"%dp0%\\node.exe"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n')
+        argv = delegate.executable("codex", which=lambda name: str(shim), os_name="nt")
+        self.assertEqual(argv, [str(bin_dir / "node.exe"), str(target)])
+        self.assertEqual(delegate.executable("codex", which=lambda name: "/usr/bin/codex", os_name="posix"),
+                         ["/usr/bin/codex"])
+        shim.write_text("@ECHO off\r\ncmd /c something %*\r\n")
+        with self.assertRaises(delegate.DelegationError):
+            delegate.executable("codex", which=lambda name: str(shim), os_name="nt")
+
     def test_codex_command_reads_stdin_and_uses_config(self):
         cfg = self.cfg()
         command = delegate.codex_command(self.root, cfg["models"]["code_review"], Path("o.md"), [], "read-only")
         self.assertEqual(command[-1], "-")
+        self.assertTrue(command[0].endswith("codex") or command[0].endswith("node.exe") or "codex" in command[1])
         for flag in ("--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "gpt-6.2-sol"):
             self.assertIn(flag, command)
         self.assertIn('model_reasoning_effort="high"', command)
@@ -242,6 +259,11 @@ class SizeTests(Project):
         problems = instruction_size.measure(self.root, gamedev_config.load(self.root)[0]["limits"])
         self.assertTrue(any("AGENTS.md: 5 lines" in p for p in problems))
         self.assertTrue(any("description 500" in p for p in problems))
+        self.write(".agentkit-lock.json", json.dumps({"files": {".claude/skills/x/SKILL.md": {}}}))
+        skipped = []
+        problems = instruction_size.measure(self.root, gamedev_config.load(self.root)[0]["limits"], skipped)
+        self.assertFalse(any("description 500" in p for p in problems))
+        self.assertEqual(skipped, [".claude/skills/x/SKILL.md"])
 
 
 class InstallAndAuditTests(Project):

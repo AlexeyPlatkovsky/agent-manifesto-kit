@@ -15,8 +15,8 @@ Maintain this file as part of product or release-affecting work. Release automat
     the `tools/game-dev/` runtime; re-running it reviews drift and adapted files.
   - Runtime: `check.py` (one "done means checked" command), `delegate.py` (Codex image generation and
     cross-agent code and visual reviews with models from `game-dev.json`; prompt on stdin, MCP servers
-    off for reviews, ephemeral, timeout), `balance.py` (JSON schema subset check, XLSX-to-JSON import with
-    drift detection), `pyramid.py` (Godot and Three.js test-level presets), `instruction_size.py`.
+    off, ephemeral, timeout, Windows npm shims run without cmd.exe), `balance.py` (JSON schema subset check, XLSX-to-JSON import with
+    drift detection), `pyramid.py` (Godot and Three.js test-level presets), `instruction_size.py` (skips agentkit-managed copies).
   - Task skills `game-planning` (phases, tracker granularity, roadmap), `game-code` (domain modules,
     simulation apart from presentation, numbers in data, Godot 4 and Three.js profiles), `game-testing`
     (pyramid, affected-only runs, test range) and `game-delegation`, plus the agents

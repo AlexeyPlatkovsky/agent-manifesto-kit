@@ -85,6 +85,17 @@ test("game-dev setup installs a lean, idempotent configuration into a Godot proj
   } finally { rmSync(project, { recursive: true, force: true }); }
 });
 
+test("game-dev and its always-offered companions stay within the bundle's own instruction limits", () => {
+  const skills = [...SKILLS.map((n) => join(ROOT, BUNDLE, "skills", n, "SKILL.md")),
+    ...["roadmap", "astro-preview"].map((n) => join(ROOT, "collection/skills", n, "SKILL.md"))];
+  for (const file of skills) {
+    const text = readFileSync(file, "utf8");
+    assert.ok(text.length <= 10000, `${file}: ${text.length} chars`);
+    const description = /^description: (.*)$/m.exec(text)[1];
+    assert.ok(description.length <= 400, `${file}: description ${description.length} chars`);
+  }
+});
+
 test("game-dev text carries no machine paths and the runtime hard-codes no model", () => {
   for (const file of walk(join(ROOT, BUNDLE))) {
     const text = readFileSync(file, "utf8");

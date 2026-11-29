@@ -5,10 +5,13 @@
 Limits come from game-dev.json `limits`: every file in `instruction_files` stays within
 `max_lines`; every project skill (`.claude/skills/*/SKILL.md`, `.agents/skills/*/SKILL.md`)
 stays within `skill_max_chars`; every skill and agent `description` stays within
-`description_max_chars`. Turn a rule into a script check instead of growing these files.
+`description_max_chars`. Skills and agents that `agentkit sync` manages (listed in
+`.agentkit-lock.json`) are skipped: the kit keeps them within limits, and a local edit would break
+sync. Turn a rule into a script check instead of growing these files.
 """
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -29,8 +32,18 @@ def description(text):
     return match.group(1).strip("'\"") if match else None
 
 
-def measure(root, limits):
+def kit_managed(root):
+    """Paths agentkit sync manages, relative to the project root."""
+    lock = root / ".agentkit-lock.json"
+    try:
+        return set(json.loads(lock.read_text(encoding="utf-8")).get("files", {}))
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
+def measure(root, limits, skipped=None):
     problems = []
+    managed = kit_managed(root)
     for name in limits["instruction_files"]:
         path = root / name
         if path.is_file():
@@ -46,6 +59,10 @@ def measure(root, limits):
             seen.add(real)
             text = path.read_text(encoding="utf-8")
             rel = path.relative_to(root).as_posix()
+            if rel in managed:
+                if skipped is not None:
+                    skipped.append(rel)
+                continue
             if path.name == "SKILL.md" and len(text) > limits["skill_max_chars"]:
                 problems.append(f"{rel}: {len(text)} chars > {limits['skill_max_chars']}; split it or move "
                                 "reference detail into references/")
@@ -64,10 +81,11 @@ def main(argv=None):
     except gamedev_config.ConfigError as error:
         print(f"instruction_size: {error}", file=sys.stderr)
         return 2
-    problems = measure(root, cfg["limits"])
+    skipped = []
+    problems = measure(root, cfg["limits"], skipped)
     for line in problems:
         print(line)
-    print(f"instruction_size: {len(problems)} problem(s)")
+    print(f"instruction_size: {len(problems)} problem(s); {len(skipped)} kit-managed file(s) skipped")
     return 1 if problems else 0
 
 

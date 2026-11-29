@@ -89,6 +89,33 @@ def review_spec(cfg, kind, requested, env, which=shutil.which):
     return dict(spec)
 
 
+def executable(name, which=shutil.which, os_name=None, required=True):
+    """argv prefix for a CLI. npm installs Windows CLIs as .cmd shims; run their target directly,
+    never through cmd.exe, which re-parses arguments. With required=False a missing CLI yields the
+    bare name (for dry runs); callers check availability before a real run."""
+    path = which(name)
+    if path is None:
+        if not required:
+            return [name]
+        raise DelegationError(f"{name} CLI is not on PATH")
+    shim = Path(path)
+    if (os_name or os.name) != "nt" or shim.suffix.lower() not in (".cmd", ".bat"):
+        return [path]
+    targets = re.findall(r'"%dp0%\\([^"%]+\.(?:exe|js))"', shim.read_text(encoding="utf-8", errors="replace"))
+    if not targets:
+        raise DelegationError(f"refusing to run {shim} through cmd.exe: unknown shim layout")
+    target = shim.parent.joinpath(*targets[-1].split("\\"))
+    if not target.is_file():
+        raise DelegationError(f"{shim} points to a missing file: {target}")
+    if target.suffix.lower() == ".exe":
+        return [str(target)]
+    node = shim.parent / "node.exe"
+    node_path = str(node) if node.is_file() else which("node")
+    if node_path is None:
+        raise DelegationError(f"{name} needs Node.js, which is not on PATH")
+    return [node_path, str(target)]
+
+
 def child_env(env, tool):
     clean = {k: v for k, v in env.items() if k not in SESSION_MARKERS}
     clean["GAME_DEV_AGENT"] = tool
@@ -123,7 +150,7 @@ def review_prompt(kind, root, brief, attachments):
 
 
 def codex_command(root, spec, output, images, sandbox, overrides=()):
-    command = ["codex", "exec", "--model", spec["model"], *overrides,
+    command = [*executable("codex", required=False), "exec", "--model", spec["model"], *overrides,
                "-c", f"model_reasoning_effort=\"{spec['effort']}\"", "--sandbox", sandbox,
                "--disable", "hooks", "--skip-git-repo-check", "--ephemeral", "--cd", str(root),
                "--output-last-message", str(output)]
@@ -133,7 +160,7 @@ def codex_command(root, spec, output, images, sandbox, overrides=()):
 
 
 def claude_command(root, spec, attachments, settings):
-    command = ["claude", "-p", "--model", spec["model"], "--effort", spec["effort"],
+    command = [*executable("claude", required=False), "-p", "--model", spec["model"], "--effort", spec["effort"],
                "--tools", "Read,Glob,Grep", "--strict-mcp-config", "--settings", str(settings),
                "--no-session-persistence", "--output-format", "json"]
     for folder in sorted({str(p.parent) for p in attachments if not p.is_relative_to(root)}):
@@ -144,7 +171,7 @@ def claude_command(root, spec, attachments, settings):
 def codex_mcp_off(root, env):
     """Read-only reviews fail closed: MCP tools are not bound by the sandbox."""
     def listing(overrides):
-        result = subprocess.run(["codex", *overrides, "mcp", "list", "--json"], capture_output=True, text=True,
+        result = subprocess.run([*executable("codex"), *overrides, "mcp", "list", "--json"], capture_output=True, text=True,
                                 encoding="utf-8", errors="replace", env=env, cwd=root, stdin=subprocess.DEVNULL)
         if result.returncode:
             raise DelegationError(f"cannot list Codex MCP servers: {result.stderr[-500:]}")
@@ -179,7 +206,7 @@ def run(command, prompt, env, root, timeout):
             process.communicate(timeout=10)
         except subprocess.TimeoutExpired:
             pass
-        raise DelegationError(f"{command[0]} did not finish within {timeout} s") from error
+        raise DelegationError(f"{Path(command[0]).stem} did not finish within {timeout} s") from error
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
