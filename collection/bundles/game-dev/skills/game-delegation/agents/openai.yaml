@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Delegation"
+  short_description: "Codex images, independent code and visual reviews per game-dev.json"
+  default_prompt: "Use $game-delegation to get an independent review of this change."

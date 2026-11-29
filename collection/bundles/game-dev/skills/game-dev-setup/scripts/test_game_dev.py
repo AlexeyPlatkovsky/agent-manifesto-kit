@@ -1,0 +1,309 @@
+"""Tests for the game-dev runtime. Standard library only; no model, network or Codex call.
+
+    python3 -m unittest discover -s <skill>/scripts
+"""
+
+import contextlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import audit  # noqa: E402
+import balance  # noqa: E402
+import delegate  # noqa: E402
+import gamedev_config  # noqa: E402
+import install  # noqa: E402
+import instruction_size  # noqa: E402
+import pyramid  # noqa: E402
+
+
+def quiet(fn, *args, **kwargs):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        code = fn(*args, **kwargs)
+    return code, out.getvalue()
+
+
+class Project(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, rel, text):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def config(self, **values):
+        self.write("game-dev.json", json.dumps(values))
+
+
+class ConfigTests(Project):
+    def test_defaults_fill_missing_keys_and_engine_preset(self):
+        self.config(engine="godot")
+        cfg, root = gamedev_config.load(self.root)
+        self.assertEqual(root, self.root.resolve())
+        self.assertEqual(cfg["models"]["code_review"]["tool"], "codex")
+        self.assertEqual(cfg["tests"]["levels"][0]["name"], "unit")
+        self.assertIn(".gd", cfg["tests"]["levels"][0]["pattern"])
+
+    def test_invalid_values_are_reported(self):
+        self.config(engine="unity", models={"image": {"tool": "claude", "model": "x", "effort": "high"}})
+        with self.assertRaises(gamedev_config.ConfigError) as error:
+            gamedev_config.load(self.root)
+        self.assertIn("engine", str(error.exception))
+        self.assertIn("image generation runs in Codex", str(error.exception))
+
+    def test_wrong_section_types_are_reported_not_raised(self):
+        for bad in ({"models": {"image": "codex"}}, {"policies": "strict"}):
+            self.write("game-dev.json", json.dumps(bad))
+            with self.assertRaises(gamedev_config.ConfigError) as error:
+                gamedev_config.load(self.root)
+            self.assertIn("must be an object", str(error.exception))
+
+    def test_null_art_path_and_bad_timeout_are_reported(self):
+        self.config(paths={"generated_art": None}, timeouts={"delegate_seconds": "x"})
+        with self.assertRaises(gamedev_config.ConfigError) as error:
+            gamedev_config.load(self.root)
+        self.assertIn("paths.generated_art", str(error.exception))
+        self.assertIn("timeouts.delegate_seconds", str(error.exception))
+
+    def test_missing_file_is_an_error_when_required(self):
+        with self.assertRaises(gamedev_config.ConfigError):
+            gamedev_config.load(self.root)
+
+
+class DelegateTests(Project):
+    def cfg(self):
+        self.config(engine="threejs")
+        return gamedev_config.load(self.root)[0]
+
+    def test_review_runs_in_the_other_agent(self):
+        cfg, found = self.cfg(), (lambda name: f"/bin/{name}")
+        self.assertEqual(delegate.review_spec(cfg, "code", "auto", {"CLAUDECODE": "1"}, found)["tool"], "codex")
+        self.assertEqual(delegate.review_spec(cfg, "code", "auto", {"CODEX_THREAD_ID": "t"}, found)["tool"], "claude")
+        with self.assertRaises(delegate.DelegationError):
+            delegate.review_spec(cfg, "code", "codex", {"CODEX_THREAD_ID": "t"}, found)
+
+    def test_missing_cli_fails_closed(self):
+        with self.assertRaises(delegate.DelegationError):
+            delegate.review_spec(self.cfg(), "visual", "auto", {"CLAUDECODE": "1"}, lambda name: None)
+
+    def test_codex_command_reads_stdin_and_uses_config(self):
+        cfg = self.cfg()
+        command = delegate.codex_command(self.root, cfg["models"]["code_review"], Path("o.md"), [], "read-only")
+        self.assertEqual(command[-1], "-")
+        for flag in ("--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "gpt-6.2-sol"):
+            self.assertIn(flag, command)
+        self.assertIn('model_reasoning_effort="high"', command)
+
+    def test_image_refuses_paths_outside_generated_art_and_overwrites(self):
+        self.cfg()
+        prompt = self.write("p.md", "a crate")
+        code, _ = quiet(delegate.main, ["--project", str(self.root), "image", "--out", str(self.root / "x.png"),
+                                        "--prompt", str(prompt), "--dry-run"], env={})
+        self.assertEqual(code, 2)
+        self.write("assets/generated/x.png", "old")
+        code, _ = quiet(delegate.main, ["--project", str(self.root), "image", "--out",
+                                        str(self.root / "assets/generated/x.png"), "--prompt", str(prompt),
+                                        "--dry-run"], env={})
+        self.assertEqual(code, 2)
+        code, out = quiet(delegate.main, ["--project", str(self.root), "image", "--out",
+                                          str(self.root / "assets/generated/y.png"), "--prompt", str(prompt),
+                                          "--dry-run"], env={})
+        self.assertEqual(code, 0)
+        self.assertIn("workspace-write", out)
+        self.config(engine="threejs", paths={"generated_art": "../outside"})
+        code, _ = quiet(delegate.main, ["--project", str(self.root), "image", "--out",
+                                        str(self.root.parent / "outside/x.png"), "--prompt", str(prompt),
+                                        "--dry-run"], env={})
+        self.assertEqual(code, 2)
+
+    def test_changed_files_sees_edits_to_already_dirty_files(self):
+        import shutil
+        import subprocess
+        if shutil.which("git") is None:
+            self.skipTest("git not installed")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.write("package.json", "{}")
+        before = delegate.changed_files(self.root)
+        self.write("package.json", "{\"x\": 1}")
+        after = delegate.changed_files(self.root)
+        self.assertNotEqual(before["package.json"], after["package.json"])
+
+    def test_review_prompt_carries_role_rubric_and_attachments(self):
+        brief = "Changed the spawner."
+        text = delegate.review_prompt("code", self.root, brief, [self.root / "d.patch"])
+        self.assertIn("independent reviewer", text)
+        self.assertIn("d.patch", text)
+        self.assertIn(brief, text)
+
+
+class BalanceTests(Project):
+    def test_schema_subset(self):
+        schema = {"type": "array", "uniqueKey": "id", "items": {"type": "object", "required": ["id", "hp"],
+                  "additionalProperties": False, "properties": {"id": {"type": "string"},
+                                                                "hp": {"type": "integer", "minimum": 1}}}}
+        good = [{"id": "a", "hp": 3}]
+        bad = [{"id": "a", "hp": 0}, {"id": "a", "hp": 2, "x": 1}, {"hp": 1.5}]
+        self.assertEqual(balance.validate(good, schema), [])
+        problems = "\n".join(balance.validate(bad, schema))
+        for expected in ("minimum", "unknown key", "missing required key 'id'", "expected integer", "duplicate id"):
+            self.assertIn(expected, problems)
+
+    def test_check_requires_a_schema_per_data_file(self):
+        self.config(engine="other")
+        self.write("data/units.json", json.dumps([{"id": "a"}]))
+        code, out = quiet(balance.main, ["--project", str(self.root), "check"])
+        self.assertEqual(code, 1)
+        self.assertIn("no schema", out)
+        self.write("data/schemas/units.schema.json", json.dumps({"type": "array", "uniqueKey": "id"}))
+        code, out = quiet(balance.main, ["--project", str(self.root), "check"])
+        self.assertEqual(code, 0, out)
+
+    def test_xlsx_import_and_drift(self):
+        try:
+            from openpyxl import Workbook
+        except ImportError:
+            self.skipTest("openpyxl not installed")
+        self.config(engine="other", balance={"source": "xlsx"})
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "units"
+        for row in (["id", "hp"], ["unique id", "1..100"], ["scout", 10], ["tank", 40]):
+            sheet.append(row)
+        book.create_sheet("_notes").append(["ignored"])
+        (self.root / "design/balance").mkdir(parents=True)
+        book.save(self.root / "design/balance/units.xlsx")
+        code, _ = quiet(balance.main, ["--project", str(self.root), "import", "--check"])
+        self.assertEqual(code, 1)  # no JSON yet
+        code, _ = quiet(balance.main, ["--project", str(self.root), "import"])
+        self.assertEqual(code, 0)
+        data = json.loads((self.root / "data/units.json").read_text())
+        self.assertEqual(data, {"units": [{"id": "scout", "hp": 10}, {"id": "tank", "hp": 40}]})
+        code, _ = quiet(balance.main, ["--project", str(self.root), "import", "--check"])
+        self.assertEqual(code, 0)
+        code, out = quiet(balance.main, ["--project", str(self.root), "check"])
+        self.assertEqual(code, 0, out)  # workbook JSON needs no schema
+        sheet["B3"] = 11
+        book.save(self.root / "design/balance/units.xlsx")
+        code, out = quiet(balance.main, ["--project", str(self.root), "import", "--check"])
+        self.assertEqual(code, 1)
+        self.assertIn("out of date", out)
+
+    def test_xlsx_source_without_workbooks_fails_the_drift_check(self):
+        self.config(engine="other", balance={"source": "xlsx"})
+        code, _ = quiet(balance.main, ["--project", str(self.root), "import", "--check"])
+        self.assertEqual(code, 1)
+
+
+class PyramidTests(Project):
+    def test_inverted_pyramid_and_unknown_level_fail(self):
+        self.config(engine="threejs")
+        self.write("src/a.unit.test.ts", "it('a', () => {})\n" * 2)
+        self.write("tests/e2e/b.spec.ts", "test('b', () => {})\n" * 12)
+        self.write("src/c.test.ts", "it('c', () => {})\n")
+        code, out = quiet(pyramid.main, ["--project", str(self.root)])
+        self.assertEqual(code, 1)
+        self.assertIn("matches no test level", out)
+        self.assertIn("pyramid inverted", out)
+
+    def test_godot_preset_counts_test_functions_and_flags_focus(self):
+        self.config(engine="godot")
+        self.write("tests/unit/test_hp.gd", "func test_a():\n\tpass\nfunc test_b():\n\tpass\n")
+        self.write("tests/integration/test_wave.gd", "# SKIP flaky\nfunc test_c():\n\tpass\n")
+        counts, problems = pyramid.measure(self.root, gamedev_config.load(self.root)[0]["tests"])
+        self.assertEqual(counts["unit"]["cases"], 2)
+        self.assertTrue(any("focused or skipped" in p for p in problems))
+
+    def test_godot_project_in_a_subfolder_and_unlevelled_smoke_tests(self):
+        self.config(engine="godot")
+        self.write("game/tests/unit/test_a.gd", "func test_a():\n\tpass\n")
+        self.write("game/tests/inventory_smoke.gd", "func test_b():\n\tpass\n")
+        counts, problems = pyramid.measure(self.root, gamedev_config.load(self.root)[0]["tests"])
+        self.assertEqual(counts["unit"]["cases"], 1)
+        self.assertTrue(any("inventory_smoke.gd: matches no test level" in p for p in problems))
+
+
+class SizeTests(Project):
+    def test_limits(self):
+        self.config(engine="other", limits={"max_lines": 3})
+        self.write("AGENTS.md", "a\n" * 5)
+        self.write(".claude/skills/x/SKILL.md", "---\nname: x\ndescription: " + "d" * 500 + "\n---\nbody\n")
+        problems = instruction_size.measure(self.root, gamedev_config.load(self.root)[0]["limits"])
+        self.assertTrue(any("AGENTS.md: 5 lines" in p for p in problems))
+        self.assertTrue(any("description 500" in p for p in problems))
+
+
+class InstallAndAuditTests(Project):
+    def test_install_is_idempotent_and_keeps_text_outside_the_section(self):
+        self.write("AGENTS.md", "# Game\n\nOwn rule.\n")
+        self.write("project.godot", "")
+        args = ["--project", str(self.root), "--engine", "godot", "--genre", "tactics", "--balance", "xlsx"]
+        code, out = quiet(install.main, args + ["--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertFalse((self.root / "game-dev.json").exists())
+        code, out = quiet(install.main, args)
+        self.assertEqual(code, 0, out)
+        agents = (self.root / "AGENTS.md").read_text()
+        self.assertIn("Own rule.", agents)
+        self.assertIn("engine godot, genre tactics", agents)
+        self.assertIn("XLSX workbooks", agents)
+        self.assertTrue((self.root / "tools/game-dev/delegate.py").is_file())
+        self.assertTrue((self.root / "tools/game-dev/prompts/code_review.md").is_file())
+        self.assertEqual((self.root / install.CLAUDE_ADAPTER).read_text(), "@AGENTS.md\n")
+        code, out = quiet(install.main, args)
+        self.assertEqual(code, 0)
+        self.assertNotIn("add ", out)
+        self.assertNotIn("update ", out)
+        self.assertEqual((self.root / "AGENTS.md").read_text(), agents)
+
+    def test_locally_changed_runtime_is_kept_as_conflict(self):
+        quiet(install.main, ["--project", str(self.root), "--engine", "other"])
+        self.write("tools/game-dev/balance.py", "# adapted\n")
+        code, out = quiet(install.main, ["--project", str(self.root), "--engine", "other"])
+        self.assertEqual(code, 1)
+        self.assertIn("conflict", out)
+        self.assertEqual((self.root / "tools/game-dev/balance.py").read_text(), "# adapted\n")
+
+    def test_audit_reports_engine_hardcoded_models_and_suggestions(self):
+        self.write("package.json", json.dumps({"dependencies": {"three": "1"}}))
+        self.write("scripts/img.sh", "codex exec -m gpt-6.2-sol\n")
+        self.write("art/concepts/hero.png", "")
+        self.write("assets/sfx/hit.wav", "")
+        report = audit.audit(self.root)
+        self.assertEqual(report["engine"], "threejs")
+        self.assertEqual(report["hardcoded_models"][0]["models"], ["gpt-6.2-sol"])
+        names = {s["name"] for s in report["suggest"]}
+        self.assertTrue({"art-direction-pass", "sfx-creator", "qa-automation", "astro-preview"} <= names)
+        self.assertEqual(report["game_dev"]["runtime"]["delegate.py"], "missing")
+        quiet(install.main, ["--project", str(self.root), "--engine", "threejs"])
+        self.write("tools/game-dev/pyramid.py", "# adapted\n")
+        runtime = audit.audit(self.root)["game_dev"]["runtime"]
+        self.assertEqual((runtime["delegate.py"], runtime["pyramid.py"]), ("same", "differs"))
+        self.write(".claude/skills/game-dev-setup/scripts/gamedev_config.py", "MODEL = 'gpt-6.2-sol'\n")
+        files = [h["file"] for h in audit.audit(self.root)["hardcoded_models"]]
+        self.assertEqual(files, ["scripts/img.sh"])
+
+    def test_unknown_force_file_is_a_conflict(self):
+        code, out = quiet(install.main, ["--project", str(self.root), "--engine", "other", "--force-file", "nope.py"])
+        self.assertEqual(code, 1)
+        self.assertIn("not a runtime file", out)
+
+    def test_dot_slash_import_counts_as_adapter(self):
+        self.write(install.CLAUDE_ADAPTER, "@./AGENTS.md\n")
+        code, out = quiet(install.main, ["--project", str(self.root), "--engine", "other"])
+        self.assertEqual(code, 0, out)
+
+
+if __name__ == "__main__":
+    unittest.main()

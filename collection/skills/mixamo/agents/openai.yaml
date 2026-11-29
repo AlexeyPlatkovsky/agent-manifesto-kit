@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mixamo"
+  short_description: "Auto-rig a humanoid model and download Mixamo animations through its web API with the user's own token"
+  default_prompt: "Use $mixamo to rig this humanoid model on Mixamo and download the animations it needs, using my Mixamo token."

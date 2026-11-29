@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Code"
+  short_description: "Domain modules, simulation apart from presentation, numbers in data"
+  default_prompt: "Use $game-code to implement this change with its data and engine rules."

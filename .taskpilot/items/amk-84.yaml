@@ -1,0 +1,13 @@
+schema_version: 1
+id: amk-84
+title: F079-T5 Godot 4 and Three.js engine profiles
+priority: normal
+type: task
+status: done
+created_at: '2026-11-29T17:57:38Z'
+updated_at: '2026-11-29T18:19:15Z'
+parent_id: amk-79
+tags:
+- game-dev
+description: 'F: amk-79. Per-engine references: domain layout, test levels and runner, headless commands, changed-only test runs, test range scene, lint, data loading; setup keeps only the detected profile.'
+created_by: claude

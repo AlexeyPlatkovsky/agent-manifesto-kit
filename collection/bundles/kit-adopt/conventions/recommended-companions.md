@@ -18,7 +18,7 @@ contains a short intro and a table with these columns:
 | Column | Meaning |
 | --- | --- |
 | Companion | The capability's name |
-| Kind | `skill`, `agent`, or `pipeline` |
+| Kind | `skill`, `agent`, `pipeline`, or `bundle` (a whole bundle installed as one unit) |
 | Suggested source | Where it typically lives in the kit (a path that may or may not exist) |
 | Touchpoint | The point in the bundle's workflow where it helps, and why |
 

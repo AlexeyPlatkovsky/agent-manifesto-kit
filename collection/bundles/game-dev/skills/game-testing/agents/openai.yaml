@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Testing"
+  short_description: "Test pyramid, affected-only runs, test range"
+  default_prompt: "Use $game-testing to decide and write the tests for this change."
