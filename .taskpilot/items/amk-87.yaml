@@ -1,0 +1,15 @@
+schema_version: 1
+id: amk-87
+title: delegate.py cannot start npm-installed CLIs on Windows
+priority: normal
+type: bug
+status: done
+created_at: '2026-11-29T18:32:21Z'
+updated_at: '2026-11-29T18:37:51Z'
+tags:
+- game-dev
+description: 'Found while setting up a Windows-targeted game with the game-dev bundle (amk-79). delegate.py starts ''codex'' and ''claude'' by bare name; on Windows npm installs them as .cmd shims, which subprocess cannot start without a shell, so every image and review call fails. Fix: resolve the executable with shutil.which and run the shim''s Node or native target directly (never through cmd.exe), as grey_box''s cross_agent.py does.'
+links:
+  relates_to:
+  - amk-79
+created_by: claude

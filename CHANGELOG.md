@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 1.8.5 - 2026-11-29
+
+### Fixed
+
+- `game-dev`: `delegate.py` starts the Codex and Claude CLIs on Windows, where npm installs them as `.cmd`
+  shims; it runs the shim's Node or native target directly, never through `cmd.exe`. Image and review
+  dry runs work without the CLI installed, and a timeout names the CLI rather than its interpreter.
+- `game-dev`: `instruction_size.py` skips skills and agents that `agentkit sync` manages (listed in
+  `.agentkit-lock.json` in the project root or above it, up to the git root) and reports how many it
+  skipped, so a project's `check.py` no longer fails on companion copies it cannot edit.
+
+### Changed
+
+- `astro-preview` keeps its description within 400 characters and moves the wiki update details into
+  `references/update.md`; a package test keeps `game-dev` and its always-offered companions within the
+  bundle's instruction limits.
+
 ## 1.8.4 - 2026-11-29
 
 ### Added
