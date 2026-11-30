@@ -9,11 +9,11 @@ Maintain this file as part of product or release-affecting work. Release automat
 ### Fixed
 
 - `game-dev`: `delegate.py` starts the Codex and Claude CLIs on Windows, where npm installs them as `.cmd`
-  shims; it runs the shim's Node or native target directly, never through `cmd.exe`, and dry runs work
-  without the CLI installed.
+  shims; it runs the shim's Node or native target directly, never through `cmd.exe`. Image and review
+  dry runs work without the CLI installed, and a timeout names the CLI rather than its interpreter.
 - `game-dev`: `instruction_size.py` skips skills and agents that `agentkit sync` manages (listed in
-  `.agentkit-lock.json`) and reports how many it skipped, so a project's `check.py` no longer fails on
-  companion copies it cannot edit.
+  `.agentkit-lock.json` in the project root or above it, up to the git root) and reports how many it
+  skipped, so a project's `check.py` no longer fails on companion copies it cannot edit.
 
 ### Changed
 

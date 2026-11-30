@@ -6,9 +6,11 @@
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -105,7 +107,13 @@ class DelegateTests(Project):
         target.write_text("")
         (bin_dir / "node.exe").write_text("")
         shim = bin_dir / "codex.cmd"
-        shim.write_text('@ECHO off\r\n"%dp0%\\node.exe"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n')
+        # The template @npmcli/cmd-shim writes for a Node bin.
+        shim.write_text("\r\n".join([
+            "@ECHO off", "GOTO start", ":find_dp0", "SET dp0=%~dp0", "EXIT /b", ":start", "SETLOCAL",
+            "CALL :find_dp0", "", 'IF EXIST "%dp0%\\node.exe" (', '  SET "_prog=%dp0%\\node.exe"', ") ELSE (",
+            '  SET "_prog=node"', "  SET PATHEXT=%PATHEXT:;.JS;=;%", ")", "",
+            'endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  '
+            '"%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*', ""]))
         argv = delegate.executable("codex", which=lambda name: str(shim), os_name="nt")
         self.assertEqual(argv, [str(bin_dir / "node.exe"), str(target)])
         self.assertEqual(delegate.executable("codex", which=lambda name: "/usr/bin/codex", os_name="posix"),
@@ -113,6 +121,24 @@ class DelegateTests(Project):
         shim.write_text("@ECHO off\r\ncmd /c something %*\r\n")
         with self.assertRaises(delegate.DelegationError):
             delegate.executable("codex", which=lambda name: str(shim), os_name="nt")
+
+    def test_review_dry_run_needs_no_reviewer_cli(self):
+        self.cfg()
+        brief = self.write("brief.md", "Judge the change.")
+        with mock.patch.object(delegate.shutil, "which", lambda name: None):
+            code, out = quiet(delegate.main, ["--project", str(self.root), "review", "code", "--brief", str(brief),
+                                              "--dry-run"], env={"CLAUDECODE": "1"})
+            self.assertEqual(code, 0)
+            self.assertIn("codex exec", out)
+            code, _ = quiet(delegate.main, ["--project", str(self.root), "review", "code", "--brief", str(brief)],
+                            env={"CLAUDECODE": "1"})
+            self.assertEqual(code, 2)
+
+    def test_timeout_names_the_cli_not_its_interpreter(self):
+        with self.assertRaises(delegate.DelegationError) as error:
+            delegate.run([sys.executable, "-c", "import time; time.sleep(5)"], "", dict(os.environ), self.root,
+                         0.2, "codex")
+        self.assertIn("codex did not finish", str(error.exception))
 
     def test_codex_command_reads_stdin_and_uses_config(self):
         cfg = self.cfg()
@@ -264,6 +290,16 @@ class SizeTests(Project):
         problems = instruction_size.measure(self.root, gamedev_config.load(self.root)[0]["limits"], skipped)
         self.assertFalse(any("description 500" in p for p in problems))
         self.assertEqual(skipped, [".claude/skills/x/SKILL.md"])
+        # A lock in a parent folder (the repository root) covers a game in a subfolder; a null list is ignored.
+        (self.root / ".git").mkdir()
+        game = self.root / "game"
+        self.write("game/game-dev.json", json.dumps({"engine": "other"}))
+        self.write("game/.claude/skills/y/SKILL.md", "---\nname: y\ndescription: " + "d" * 500 + "\n---\n")
+        self.write(".agentkit-lock.json", json.dumps({"files": {"game/.claude/skills/y/SKILL.md": {}}}))
+        self.write("game/.agentkit-lock.json", json.dumps({"files": None}))
+        skipped = []
+        problems = instruction_size.measure(game, gamedev_config.load(game)[0]["limits"], skipped)
+        self.assertEqual((problems, skipped), ([], [".claude/skills/y/SKILL.md"]))
 
 
 class InstallAndAuditTests(Project):

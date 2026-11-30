@@ -67,8 +67,11 @@ def caller(env):
     return None
 
 
-def review_spec(cfg, kind, requested, env, which=shutil.which):
-    """Pick the reviewer's tool, model and effort; never the agent that runs this script."""
+def review_spec(cfg, kind, requested, env, which=None, require_cli=True):
+    """Pick the reviewer's tool, model and effort; never the agent that runs this script.
+
+    With require_cli=False (dry runs) a missing reviewer CLI is not an error."""
+    which = which or shutil.which
     models = cfg["models"]
     preferred = models[f"{kind}_review"]
     claude = models["claude_review"]
@@ -84,16 +87,16 @@ def review_spec(cfg, kind, requested, env, which=shutil.which):
         spec = preferred
     else:
         raise DelegationError(f"models.{kind}_review is not a codex role; set its tool to codex")
-    if which(spec["tool"]) is None:
+    if require_cli and which(spec["tool"]) is None:
         raise DelegationError(f"{spec['tool']} CLI is not on PATH; install it or pass --reviewer")
     return dict(spec)
 
 
-def executable(name, which=shutil.which, os_name=None, required=True):
+def executable(name, which=None, os_name=None, required=True):
     """argv prefix for a CLI. npm installs Windows CLIs as .cmd shims; run their target directly,
     never through cmd.exe, which re-parses arguments. With required=False a missing CLI yields the
     bare name (for dry runs); callers check availability before a real run."""
-    path = which(name)
+    path = (which or shutil.which)(name)
     if path is None:
         if not required:
             return [name]
@@ -110,7 +113,7 @@ def executable(name, which=shutil.which, os_name=None, required=True):
     if target.suffix.lower() == ".exe":
         return [str(target)]
     node = shim.parent / "node.exe"
-    node_path = str(node) if node.is_file() else which("node")
+    node_path = str(node) if node.is_file() else (which or shutil.which)("node")
     if node_path is None:
         raise DelegationError(f"{name} needs Node.js, which is not on PATH")
     return [node_path, str(target)]
@@ -191,7 +194,8 @@ def codex_mcp_off(root, env):
     return overrides
 
 
-def run(command, prompt, env, root, timeout):
+def run(command, prompt, env, root, timeout, name):
+    """Run a delegated CLI; name labels errors (command[0] may be node.exe for an npm shim)."""
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                text=True, encoding="utf-8", errors="replace", env=env, cwd=root,
                                start_new_session=os.name != "nt")
@@ -206,7 +210,7 @@ def run(command, prompt, env, root, timeout):
             process.communicate(timeout=10)
         except subprocess.TimeoutExpired:
             pass
-        raise DelegationError(f"{Path(command[0]).stem} did not finish within {timeout} s") from error
+        raise DelegationError(f"{name} did not finish within {timeout} s") from error
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
@@ -235,7 +239,7 @@ def log_path(kind):
 
 
 def review(args, cfg, root, env):
-    spec = review_spec(cfg, args.kind, args.reviewer, env)
+    spec = review_spec(cfg, args.kind, args.reviewer, env, require_cli=not args.dry_run)
     attachments = resolved(args.attach)
     prompt = review_prompt(args.kind, root, read_text(args.brief), attachments)
     output = Path(args.out).resolve() if args.out else log_path(f"{args.kind}-review")
@@ -247,7 +251,7 @@ def review(args, cfg, root, env):
         if args.dry_run:
             return " ".join(codex_command(root, spec, output, images, "read-only", CODEX_LOCKDOWN)) + "\n"
         command = codex_command(root, spec, output, images, "read-only", codex_mcp_off(root, env))
-        result = run(command, prompt, env, root, timeout)
+        result = run(command, prompt, env, root, timeout, "codex")
         if result.returncode or not output.is_file() or not output.read_text(encoding="utf-8").strip():
             raise DelegationError(f"codex review failed ({result.returncode}): {result.stderr[-1500:]}")
         text = output.read_text(encoding="utf-8")
@@ -257,7 +261,8 @@ def review(args, cfg, root, env):
             return " ".join(claude_command(root, spec, attachments, settings)) + "\n"
         settings.write_text(json.dumps({"disableAllHooks": True}), encoding="utf-8")
         try:
-            result = run(claude_command(root, spec, attachments, settings), prompt, env, root, timeout)
+            result = run(claude_command(root, spec, attachments, settings), prompt, env, root, timeout,
+                         "claude")
         finally:
             settings.unlink(missing_ok=True)
         try:
@@ -307,7 +312,7 @@ def image(args, cfg, root, env):
     out.parent.mkdir(parents=True, exist_ok=True)
     part.unlink(missing_ok=True)
     before = changed_files(root)
-    result = run(command, prompt, env, root, args.timeout or cfg["timeouts"]["delegate_seconds"])
+    result = run(command, prompt, env, root, args.timeout or cfg["timeouts"]["delegate_seconds"], "codex")
     if result.returncode or not part.is_file() or part.read_bytes()[:8] != PNG_SIGNATURE:
         part.unlink(missing_ok=True)
         raise DelegationError(f"codex wrote no PNG to {part} ({result.returncode}): {result.stderr[-1500:]}")

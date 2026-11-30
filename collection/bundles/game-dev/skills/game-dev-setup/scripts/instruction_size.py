@@ -5,8 +5,8 @@
 Limits come from game-dev.json `limits`: every file in `instruction_files` stays within
 `max_lines`; every project skill (`.claude/skills/*/SKILL.md`, `.agents/skills/*/SKILL.md`)
 stays within `skill_max_chars`; every skill and agent `description` stays within
-`description_max_chars`. Skills and agents that `agentkit sync` manages (listed in
-`.agentkit-lock.json`) are skipped: the kit keeps them within limits, and a local edit would break
+`description_max_chars`. Skills and agents that `agentkit sync` manages (listed in an
+`.agentkit-lock.json` in the project root or above it, up to the git root) are skipped: the kit keeps them within limits, and a local edit would break
 sync. Turn a rule into a script check instead of growing these files.
 """
 
@@ -33,12 +33,23 @@ def description(text):
 
 
 def kit_managed(root):
-    """Paths agentkit sync manages, relative to the project root."""
-    lock = root / ".agentkit-lock.json"
-    try:
-        return set(json.loads(lock.read_text(encoding="utf-8")).get("files", {}))
-    except (OSError, ValueError, AttributeError):
-        return set()
+    """Absolute paths that agentkit sync manages.
+
+    A lock lists paths relative to its own folder. Locks are read from the project root up to the
+    enclosing git repository root, so a game in a subfolder of a synced repository is covered too.
+    """
+    managed = set()
+    root = Path(root).resolve()
+    for folder in (root, *root.parents):
+        try:
+            files = json.loads((folder / ".agentkit-lock.json").read_text(encoding="utf-8")).get("files")
+        except (OSError, ValueError, AttributeError):
+            files = None
+        if isinstance(files, dict):
+            managed |= {(folder / rel).resolve() for rel in files}
+        if (folder / ".git").exists():
+            break
+    return managed
 
 
 def measure(root, limits, skipped=None):
@@ -59,7 +70,7 @@ def measure(root, limits, skipped=None):
             seen.add(real)
             text = path.read_text(encoding="utf-8")
             rel = path.relative_to(root).as_posix()
-            if rel in managed:
+            if real in managed:
                 if skipped is not None:
                     skipped.append(rel)
                 continue

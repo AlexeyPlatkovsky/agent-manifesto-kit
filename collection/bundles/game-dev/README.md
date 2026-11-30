@@ -25,7 +25,7 @@ The runtime in `tools/game-dev/` (Python standard library; `openpyxl` only for X
 | `delegate.py` | Codex image generation and cross-agent reviews with models from game-dev.json; prompt on stdin, `--skip-git-repo-check`, MCP servers off for reviews, `--ephemeral`, timeout |
 | `balance.py` | `check`: data JSON against schemas; `import [--check]`: XLSX workbooks to JSON with drift detection |
 | `pyramid.py` | Test levels by path pattern, focused or skipped tests, inverted pyramid |
-| `instruction_size.py` | AGENTS.md line limit, skill size, description length |
+| `instruction_size.py` | AGENTS.md line limit, skill size, description length; skips skills and agents listed in `.agentkit-lock.json` |
 | `prompts/*.md` | Role prompts for the reviewers and image generation; the project may tune them |
 
 ## What lands in a project

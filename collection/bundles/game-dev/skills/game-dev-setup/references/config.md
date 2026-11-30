@@ -23,7 +23,7 @@ key name.
 | `tests` | engine preset | `{case, levels[{name, pattern}], any_test, forbidden}` regexes, base level first |
 | `commands.test` | `""` | the project's full test command; check.py runs it last |
 | `commands.run` | `""` | how to start the game; also the Astro Preview run command |
-| `limits` | 80 lines, 10000 chars, 400 chars | `instruction_files`, `max_lines`, `skill_max_chars`, `description_max_chars` |
+| `limits` | 80 lines, 10000 chars, 400 chars | `instruction_files`, `max_lines`, `skill_max_chars`, `description_max_chars`; skills and agents listed in an `.agentkit-lock.json` (project root up to the git root) are skipped |
 | `paths.generated_art` | `assets/generated` | the only folder image generation may write to |
 | `paths.sfx_factory` | `null` | the sfx-factory checkout for the `sfx-creator` companion (`SFX_FACTORY` overrides) |
 | `timeouts.delegate_seconds` | `1800` | a delegated run is killed after this |
