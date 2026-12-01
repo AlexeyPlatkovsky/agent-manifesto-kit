@@ -167,8 +167,10 @@ a parametric asset kit, a layout JSON (hex, square or free-form in metres) and a
 scene, with grid-overlay, crop and blend tools (Pillow and numpy). The
 [Machine Builder skill](collection/skills/machine-builder/SKILL.md) builds mechs and vehicles as rigid
 parts on an armature from a spec and ships a Blender `validate.py` for collisions, support margin,
-budgets and sockets. Both share the `docs/art/` format with Art Direction Pass; Blender and the game
-engine are installed separately.
+budgets and sockets. It starts each machine from a unit brief, and its optional exact-solids route
+(build123d) ships `solidkit.py` for body, joint and range-of-motion checks and `section.py` for mesh
+sections of seams. Both share the `docs/art/` format with Art Direction Pass; Blender, build123d and
+the game engine are installed separately.
 
 Set up a game project for AI-assisted development in one pass:
 

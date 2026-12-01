@@ -11,14 +11,15 @@ One job: the MODEL. Animation and damage states belong to downstream tooling; th
 
 Core idea: concept art is a picture, not a machine. The source of truth is the spec: skeleton, joints and their ranges, parts with a function, hardpoints. Geometry is generated from the spec and must pass automated tests before it is detailed.
 
-Never use image-to-3D output (Tripo and similar) as final geometry. At most as a visual reference.
+Image-to-3D output (Tripo and similar) is never final geometry as it comes out of the generator. By default it is a visual reference. It becomes the base of the model only when the user approves that mesh as the form reference, and then only through the scripted cleanup of the generated-mesh route (section 4): the source file stays untouched and every fix is reproducible.
 
 ## Prerequisites
 
 - Blender 4.2 or later run headless (tested on 5.2). Find it as `blender` on PATH, the `BLENDER` environment variable or the standard install location (macOS: `/Applications/Blender.app/Contents/MacOS/Blender`); verify with `--version`. PyYAML inside Blender's Python for `.yaml` specs, or pass a `.json` copy.
 - Optional: an image-generation tool for `refine`/`generate` concept modes (see Phase 1 for working without one).
 - Optional: the `art-direction-pass` skill (shared `docs/art/direction/` format).
-- The skill's resources, installed with it under `.claude/skills/machine-builder/` (other tools use their own skills directory): the skill's own `assets/spec.example.yaml` and `scripts/validate.py`. Invoke them by path from the project root.
+- Optional, for `geometry: solids`: [build123d](https://github.com/gumyr/build123d), a free Python library of exact solids (tested with 0.13.0 on Python 3.13; it needs Python 3.11 or later), plus Pillow for `scripts/section.py`. Install them into a virtual environment of their own with that environment's Python (`python -m pip install build123d pillow pyyaml`; PyYAML lets zone scripts read the spec) and verify with `python -c "import build123d, PIL, yaml"`. Keep the environment outside the project tree or make sure Git ignores it before the first snapshot (see Git). Ask the user before adding the dependency to a project; `solids` named in the invocation is that consent.
+- The skill's resources, installed with it under `.claude/skills/machine-builder/` (other tools use their own skills directory): the skill's own `assets/spec.example.yaml`, `scripts/validate.py`, `scripts/solidkit.py`, `scripts/section.py` and `references/` (`brief.md`, `solids.md`, `field-lessons.md`). Invoke the scripts by path from the project root; `solidkit.py` is a library that zone scripts import (copy it to `tools/cad/` or add the skill's `scripts/` folder to `sys.path`).
 
 ## Git
 
@@ -43,7 +44,9 @@ Defaults in brackets. Read them from the invocation text.
 - `unit` — id, e.g. `striker_03`.
 - `brief` — role, class/weight, faction, style references, intended games/cameras. Can be a few lines.
 - `concept` — image(s), optional.
-- `concept_mode` [auto] — `provided` (use the concept as is, after engineering review), `refine` (clean up the user's concept with image generation), `generate` (create concepts from the brief). Auto: `provided` if a clean concept exists, `generate` if none.
+- `concept_mode` [auto] — `provided` (use the concept as is, after engineering review), `refine` (redraw the user's concept with image generation), `generate` (create concepts from the brief). Auto: `provided` only for a clean concept that the user wants built unchanged and that is already in the project's design language; `refine` when the concept comes with changes ("remove this, add that"), is a rough reference or is in another style; `generate` if there is none.
+- `concept_gate` [on] — the user approves the concept before anything is built (Phase 1, Approval gate). `off` only when the invocation says to build without approval.
+- `geometry` [kit] — where the forms come from: `kit` (procedural parts from the spec), `blueprint` (part outlines traced from an orthographic concept sheet), `generated_mesh` (an image-to-3D mesh the user approved as the form reference, cleaned by script), `solids` (joints, links and shells built as exact solids and checked as bodies; the form reference is named after a plus: `solids`, `solids+blueprint` or `solids+generated_mesh`). Pick `solids` when joints must really move through their range, parts must meet without gaps or overlaps, or the user will inspect seams up close. Pick `blueprint` or `generated_mesh` when eyeballing the concept has already failed once: do not iterate a third time by eye.
 - `profile` [auto] — `walker` (biped, reverse-joint, quad, hexapod), `tracked`, `wheeled`, `hover`, `rotorcraft`, `fixed_wing` (incl. VTOL), `static` (turrets, emplacements).
 - `quality` [hangar] — `hangar`: LOD0 must survive close-up inspection in a hangar view, plus gameplay LODs. `gameplay`: gameplay LODs only.
 - `max_iterations` [5] for the review loop.
@@ -70,17 +73,19 @@ Concepts serve the design; they are never the final word on mechanics.
 - contact parts (feet, wheels, tracks, gear) must plausibly carry the mass;
 - remove decorative gears, impossible joints, floating parts, details that change between views.
 
-**provided** — run the review, write the result to `assets/units/<id>/concept-review.md`, go to Phase 2.
+**provided** — run the review, write the result to `assets/units/<id>/concept-review.md`, go to the approval gate.
 
-**refine** — run the review, then use image generation (edit mode) to produce a cleaned concept and a turnaround. Keep the user's design intent; change only what the review flagged.
+**refine** — run the review, then use image generation (edit mode) to redraw the concept in the project's design language with the user's changes and the review's fixes applied, plus a turnaround. Keep the user's design intent; change only what the user asked for and what the review flagged. Where a change leaves a real choice (where the new module sits, how it is mounted), make 2–4 variants in one go that differ in that one named thing.
 
 **generate** — from the brief:
 1. 6–9 silhouette thumbnails (solid black on white, same scale, side and three-quarter views).
-2. Checkpoint: the user picks 1–2 (if unattended, pick by silhouette distinctiveness against existing units in `units.md` and note why).
-3. Design sheet of the pick in colour.
+2. Checkpoint: the user picks 1–2 (with `concept_gate: off`, pick by silhouette distinctiveness against existing units in `units.md` and note why).
+3. Design sheet of the pick in colour; 2–4 variants when the brief leaves a real choice.
 4. Turnaround.
 
-Image generation: use whatever is available (the tool's built-in image generation, an image MCP, another tool). If nothing is available, write the prompts to `assets/units/<id>/concept-prompts.md` and ask the user to run them. If unattended, mark the concept as pending in `units.md` and continue from the brief: the spec stays the source of truth, silhouettes are checked against the brief and existing units, and the reviewer gets the brief instead of a concept.
+**Approval gate** (all modes) — Phase 1 ends only with a concept the user approved in this conversation. Show the concept images (all variants side by side, each with one line on how it differs), the keep / remove / change list and anything that departs from the user's reference, then stop and wait. Until the user approves, write no spec and build no blockout, kit part or geometry; work the concept does not depend on (a rename, shared foundations) may go on. A requested change means a new concept round and the gate again. Once the concept is approved, start the unit brief (section 3): its sections 1–4 and 9. An image the user attached to the request is a reference, not an approved concept. With `concept_gate: off`, pick yourself, note why in `units.md` and continue.
+
+Image generation: use whatever is available (the tool's built-in image generation, an image MCP, another tool). If nothing is available, write the prompts to `assets/units/<id>/concept-prompts.md`, ask the user to run them and wait at the gate. With `concept_gate: off`, mark the concept as pending in `units.md` and continue from the `brief` argument: the spec stays the source of truth, silhouettes are checked against that text and existing units, and the reviewer gets that text instead of a concept.
 
 Prompt templates (adapt; keep "no text" — generated lettering is noise):
 
@@ -105,17 +110,55 @@ Location tags (`location`) group parts for the damage skill: walker `hd, ct, lt,
 
 Spec review before modelling: every part has a function, every joint has an actuator part, ROM covers the motions in section 10, armour does not obviously block joints, mass is plausible for the contact area.
 
+### Unit brief
+
+The unit brief is the file `assets/units/<id>/BRIEF.md` (not the `brief` argument, which is the user's few lines): one entry point for whoever builds or reviews the machine without having seen the conversation. Start it in Phase 1 from the `brief` argument and the references, and complete it here with the contract, zones and checks. Checkpoint at the end of this phase: show the unit brief to the user and wait for corrections before any geometry. Nine short sections — role and look, what to keep, what not to do, references and which one wins, contract, zones and order, detail levels, checks and acceptance, questions to the user — as `references/brief.md` describes. Two rules matter most: every "must" names the script, threshold or frame that checks it, and section 2 lists where the model intentionally differs from the reference. The unit brief links to the spec and `units.md` and retells neither. It carries the contract, not the look: keep showing each zone to the user.
+
+A zone is a group of nodes built and reviewed together (a leg, the hull, a weapon). Its part breakdown — a numbered list of parts, each with its function and what it joins — is `assets/units/<id>/parts/<zone>.md`, written before the zone's geometry.
+
+With `concept_gate: off` or unattended, do not wait on the unit brief or its questions: take the default, record each open question as a proposal in section 9 and in `units.md`, and continue.
+
 ## 4. Phase 3 — Skeleton and blockout
 
 1. Generate the armature and a blockout (one simple volume per part, true dimensions) from the spec with a script: `tools/blender/units/build_unit.py --spec ... --stage blockout`.
 2. Run `validate.py` (template below). All tests must pass before detailing.
-3. Silhouette check: render solid-black silhouettes from the side, front and three-quarter views, and at the gameplay camera distance(s) the brief names. Compare with the concept silhouette (side by side, and a 50% blend, e.g. Pillow's `Image.blend`) and with existing units of other classes — classes must read apart.
+3. Silhouette check, measured, not by eye: overlay orthographic views of the model on the concept's orthographic views at one scale and print the silhouette match and the envelope (top and underside heights along the length, widths at several heights), concept against model. A dozen dimensions read off the concept are not a check: a hull drawn from eight guessed points passes them and still looks wrong. Also render solid-black silhouettes from the side, front and three-quarter views, and at the gameplay camera distance(s) the brief names. Compare with the concept silhouette (side by side, and a 50% blend, e.g. Pillow's `Image.blend`) and with existing units of other classes — classes must read apart.
 4. Checkpoint: show the blockout turnaround, silhouettes and validation report. If unattended, continue and note it.
+
+### Blueprint route (`geometry: blueprint`)
+
+When the concept is clean line art with orthographic views, trace it instead of guessing:
+- split each view's silhouette into regions with no gaps: every pixel inside the silhouette belongs to exactly one region (line pixels go to the nearest region, solid black fills become their own "dark" regions for niches and vents). Gaps in the tracing come back as invented filler in the model;
+- convert regions to metres (ground at zero, a named joint as the horizontal origin) and group them into parts in a data file;
+- build a part by extruding its outline from one view to the width read from another view, and use the traced regions as the layout of the shell into parts (section 5), not as plates laid on top. Round and small things (joint discs, barrels, lenses, vents) stay kit primitives;
+- a top view is required. Without it the plan shape of the hull and the roof layout are guesses: generate it as an addition to the sheet and have it approved.
+
+### Generated-mesh route (`geometry: generated_mesh`)
+
+1. Measure before promising anything: number of separate pieces, triangles, open edges, materials and UVs, scale, how far the two halves differ (mean, 95th percentile, maximum, in centimetres), and the overlay against the concept. Report where the mesh departs from the concept and let the user choose which of the two is the reference.
+2. Agree with the user what stays and what is replaced (for example: keep hull and legs, replace the guns with kit guns).
+3. Clean it by script from the untouched source file, never by hand:
+   - scale to the project's metres, contact parts on the ground, origin on the main rotation axis;
+   - symmetrise: mirror the half the generator actually saw; leave intentionally asymmetric equipment alone;
+   - sort the pieces into rigid parts by rules, pivots at the joint centres; cut only where a piece spans a joint;
+   - replace rejected parts with kit parts; add what the project's decisions require and the mesh lacks;
+   - materials by the project's contract instead of a baked texture; smooth by angle; bake occlusion;
+   - reduce triangles to the range of the project's existing units and compare renders before and after.
+4. Run `validate.py`. A generated mesh was never engineered, so expect real conflicts: parts that interpenetrate at a joint, a centre of mass outside the support, no room for a rotation. Report each one with numbers and options; do not hide it with an allowed contact unless the user decides the joint stays fixed.
+
+### Solids route (`geometry: solids`)
+
+Build joints, links and shells that must split into real parts as exact solids. With `+blueprint` or `+generated_mesh` that route runs first and supplies outlines, sections and joint axes as measurements; solid zones then replace its geometry. Zones not rebuilt as solids keep what the other route gives: kit parts, or the cleaned mesh pieces the user agreed to keep. A joint is never split between the two: both of its sides are built as solids in the solid zone (the housing on the neighbour's node included), at the point measured from the kept piece. Where a solid sits fixed against a kept mesh or kit piece, or a solid link sweeps past one, no script checks it: look at a close-up of the junction and at frames at both ends of travel, and report these as checked by eye. Order, check rules, seams and traps are in `references/solids.md`: read it before the first zone.
+- Blockout and `validate.py` come first, as on any route. Then one script per zone (`tools/cad/<id>_<zone>.py`) replaces that zone's blockout volumes or cleaned mesh pieces; it imports `scripts/solidkit.py`, exits non-zero until the check passes, and exports meshes and interface points to `assets/units/<id>/cad/<zone>.json`.
+- `build_unit.py` takes solid zones only from their exports, never from a second copy of the numbers, and fails when interface points of neighbouring zones differ by more than 2 mm.
+- LODs: a zone script takes the same `--detail 0|1|2` as kit scripts — 1 leaves out fasteners and coarsens the tessellation (`export(linear=, angular=)`), 2 exports macro bodies only. One run writes the one file of its level: `<zone>.json`, `<zone>.lod1.json` or `<zone>.lod2.json`. The check always runs on the full part set; `--detail` only filters and coarsens the export (part keys and starting tolerances are in `references/solids.md`).
+- A solid check does not see the shape of a seam: cut the exported meshes with `scripts/section.py` and look at close-ups. `validate.py` still runs on the assembled model; it skips parent–child pairs, so the links of one joint are tested only by the rotation of bodies.
 
 ## 5. Phase 4 — Detailing from the kit
 
-- Build every part from kit families with parameters from the spec. A missing family → add it to the kit library (parametric, reusable), not a one-off mesh.
+- Build every part outside the solid zones from kit families with parameters from the spec. A missing family → add it to the kit library (parametric, reusable), not a one-off mesh.
 - Detail hierarchy for a hangar close-up: macro (plates, volumes) → medium (panel splits, actuators, vents, hatches, hydraulic lines) → micro (bolts, grilles, small hatches, cable clamps). Micro detail never compensates for a weak silhouette.
+- Panel lines are part joints. Lay a shell out into parts that would be made separately and then joined; seams and grooves run only along those boundaries, noticeable between large parts and thin around hatches and between panels of one row. By default split the shell with seams and folds; add overlay plates only where the design has real applique armour, and never draw a line for the look. The rule governs what you build: grooves already present in an approved generated mesh stay.
 - LODs are generated, not decimated: every kit script takes `--detail 0|1|2`. LOD0 everything; LOD1 without micro; LOD2 macro volumes only. Hard-surface decimation destroys bevels.
 - Bevels and weighted normals on all hard edges; apply booleans; no n-gon artefacts on curved surfaces.
 - Parts stay separate objects parented to their bone. Never merge the machine into one mesh: animation and damage need the parts.
@@ -128,15 +171,18 @@ Spec review before modelling: every part has a function, every joint has an actu
 - Masks baked in Blender (Cycles bake, headless): ambient occlusion and an edge/curvature mask, into vertex colours or small per-unit mask textures. The engine material uses them for wear, dirt and edge highlights.
 - Paint schemes are data (`paint_schemes` in the spec): base, secondary, accent, optional camo pattern, unit number, insignia. Applied through material parameters and decals, so new schemes need no new geometry.
 - Decals (numbers, hazard stripes, insignia) as separate decal meshes or engine decals, never painted into geometry.
-- For `hangar` quality, check close-ups under studio light: no stretched UVs, no visible gaps between plates, no empty flat areas larger than the design language allows.
+- For `hangar` quality, check close-ups under studio light: no stretched UVs, no see-through gaps between parts (a seam has a floor), no empty flat areas larger than the design language allows.
 
 ## 7. Phase 6 — Review loop
 
-Each iteration (up to `max_iterations`):
-1. Render a turntable (8 angles), the concept angle, a hangar close-up set (studio 3-point light + neutral HDRI) and gameplay-distance shots.
-2. Make sheets: concept vs render; this unit next to 2–3 existing units.
-3. Spawn a FRESH blind reviewer (a subagent, or a separate session when the tool has none) with only the concept/turnaround, the design-language section and the renders (A/B blind when comparing two versions). It scores 1–5: silhouette, proportions, engineering plausibility, detail hierarchy, style consistency with existing units, material read, hangar close-up quality, readability at gameplay distance — and lists the top 3 problems.
-4. Fix the top problems, re-run `validate.py`, record the iteration (commit when the Git rules allow). Keep or revert by evidence.
+Read `references/field-lessons.md` before the first iteration. Each iteration:
+1. Render a turntable (8 angles), the concept angle, one frame per node group (hull, a leg, a weapon), a hangar close-up set (studio 3-point light + neutral HDRI) and gameplay-distance shots. The reviewer judges single views, one per file, at three levels: whole machine, one node in frame, and close-ups. The close-ups are the hangar set: at least three, framed so that the thinnest seam is 5 pixels wide or more (about 1.5 m of field or less), chosen from seams of both widths, a three-part junction, a joint fork, a bolt, hatch hinges.
+2. Make sheets: concept vs render; this unit next to 2–3 existing units. Sheets serve the user and the style comparison; details are judged on the single views.
+3. Spawn a FRESH blind reviewer (a subagent, or a separate session when the tool has none) with only the concept/turnaround, the design-language section, sections 2, 3 and 7 of the unit brief and the renders (A/B blind when comparing two versions). Tell it that a difference listed in the unit brief as intentional is not a problem, and that a trait it cannot judge for lack of a frame goes under "not visible" with the frame it needs, not into the problems. It scores 1–5: silhouette, proportions, engineering plausibility, detail hierarchy, style consistency with existing units, material read, hangar close-up quality, readability at gameplay distance — and lists up to 3 problems, or none.
+4. Fix the top problems, re-run `validate.py`, record the iteration (commit when the Git rules allow). Keep or revert by evidence. For a "not visible" item add the frame to the next iteration and leave the geometry alone.
+5. When a problem repeats, change the method, not a number: another construction of the node or another frame. A problem that asks to undo a difference section 2 of the unit brief already lists is dropped with a note. Any other problem that contradicts the unit brief or the spec is not fixed either: record it as a question to the user in section 9 of the unit brief. Go on with the other problems.
+
+Stop, whichever comes first: every check passes, no "not visible" item is still waiting for its frame, and the reviewer lists no problems other than dropped ones and those recorded as questions to the user; `max_iterations` is reached; or the same problem is named in three consecutive reviews (dropped ones and questions to the user excluded) — then report what the method cannot reach instead of iterating again.
 
 Never claim a match without renders you looked at.
 
@@ -204,10 +250,11 @@ Each profile defines the skeleton template, mandatory motions (test poses / swee
 ## 11. Constraints
 
 - Model only: no animation clips, no damage states, no environment.
-- Everything regenerable from spec + kit scripts; no manual-only Blender steps.
+- Everything regenerable from spec + kit scripts + zone scripts; no manual-only Blender steps.
 - Deterministic builds (`--seed`), one recorded state per phase (see Git).
-- No image-to-3D geometry in the final model.
+- Image-to-3D geometry only as a user-approved base mesh cleaned by script (generated-mesh route); never as it comes out of the generator.
 - Do not lower test thresholds to make a unit pass: change the design or the spec, and record why.
+- The model the user accepted at a checkpoint is the canon: record its commit id in `units.md`. Where only a snapshot exists, say so and ask the user to commit the canon: an unreferenced snapshot does not last. Variants and experiments are built beside it (`assets/units/<id>/variants/`, or a separate copy of the project) and never write to the model the game loads; a variant replaces the canon only by the user's word.
 
 ## 12. Templates
 

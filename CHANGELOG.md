@@ -4,6 +4,31 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 1.8.6 - 2026-12-01
+
+### Changed
+
+- `machine-builder` learns from a light scout walker built node by node as exact solids, and from five
+  builders that then worked from its brief alone:
+  - New `concept_gate` argument: the user approves the concept before anything is built. New `geometry`
+    argument with the routes `kit`, `blueprint` (part outlines traced from an orthographic sheet),
+    `generated_mesh` (an approved image-to-3D mesh as the form reference, cleaned by script) and `solids`
+    (also `solids+blueprint`, `solids+generated_mesh`).
+  - Solids route (`references/solids.md`): joints, links and shells are built with build123d, which is
+    installed separately and only for this route. New `scripts/solidkit.py` checks that every part is one
+    closed body, that neighbours touch without overlap or gap, and that a joint moves through its whole
+    range without the bodies meeting, then exports the meshes and interface points for the Blender
+    assembly. New `scripts/section.py` draws a section of the exported meshes, which shows a seam closed
+    by a zero-thickness skin that a body check passes.
+  - Unit brief (`references/brief.md`): one file per unit that a builder and a reviewer work from, with
+    the list of intentional differences from the reference.
+  - Panel lines are part joints: a shell is laid out into separately made parts first, and seams follow
+    from their boundaries.
+  - The review loop sends frames at three detail levels with one view per file, lets the reviewer answer
+    "not visible" and name the frame it needs, and stops when one remark has survived three passes.
+  - Canon and variants: a variant is built next to the canon and never overwrites it.
+  - `references/field-lessons.md` records what the runs showed and what changed after them.
+
 ## 1.8.5 - 2026-11-29
 
 ### Fixed

@@ -1,0 +1,10 @@
+schema_version: 1
+id: amk-90
+title: F089-T1 Port the unit brief, the solids route, solidkit and section scripts; document, test and review
+priority: normal
+type: task
+status: done
+created_at: '2026-12-01T17:25:31Z'
+updated_at: '2026-12-01T17:38:48Z'
+parent_id: amk-89
+created_by: claude

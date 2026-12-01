@@ -10,7 +10,8 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILLS = {
   "concept-scene-builder": ["references/field-lessons.md", "scripts/grid_overlay.py", "scripts/crop.py",
     "scripts/blend.py", "scripts/test_tools.py", "agents/openai.yaml"],
-  "machine-builder": ["assets/spec.example.yaml", "scripts/validate.py", "agents/openai.yaml"],
+  "machine-builder": ["assets/spec.example.yaml", "scripts/validate.py", "scripts/solidkit.py", "scripts/section.py",
+    "references/brief.md", "references/solids.md", "references/field-lessons.md", "agents/openai.yaml"],
   "concept-asset-builder": ["references/wear-language.md", "references/field-lessons.md",
     "references/examples/postbox_blender.py", "assets/templates/agent_brief.md", "assets/templates/rubric.json",
     "assets/templates/zones.json", "scripts/init_workspace.sh", "scripts/wear_stats.py", "scripts/overlay_masks.py", "scripts/codex_review.sh",
@@ -42,7 +43,9 @@ for (const [name, resources] of Object.entries(SKILLS)) {
           assert.equal(readFileSync(join(installed, resource), "utf8"), expected, resource);
         }
         if (PY_TESTED.has(name)) python(["-m", "unittest", "discover", "-s", join(installed, "scripts")]);
-        else python(["-c", "import ast,sys; ast.parse(open(sys.argv[1]).read())", join(installed, "scripts/validate.py")]);
+        else for (const script of resources.filter((r) => r.endsWith(".py"))) {
+          python(["-c", "import ast,sys; ast.parse(open(sys.argv[1]).read())", join(installed, script)]);
+        }
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });

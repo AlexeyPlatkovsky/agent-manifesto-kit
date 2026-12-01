@@ -1,0 +1,21 @@
+schema_version: 1
+id: amk-89
+title: Add the exact-solids route and the unit brief to machine-builder
+priority: normal
+type: feature
+status: in_progress
+created_at: '2026-12-01T17:25:10Z'
+updated_at: '2026-12-01T17:25:10Z'
+created_by: claude
+description: 'Goal: fold the lessons of a light scout walker built node by node as exact solids, and of five builders then working from its brief, into the machine-builder skill. Scope: geometry values solids, solids+blueprint and solids+generated_mesh; the unit brief (references/brief.md); the solids route (references/solids.md) with scripts/solidkit.py (body, joint-face and range-of-motion checks, mesh export) and scripts/section.py (section of exported meshes); the rule that panel lines are part joints; the review loop with three frame levels, the "not visible" answer and the stop rule; canon and variants; references/field-lessons.md; the resource list in test/game-art-skills.test.js; the Machine Builder paragraph in README.md; CHANGELOG and package version. The earlier uncommitted SKILL.md edit (blueprint and generated_mesh routes, concept_gate) ships in the same change. Non-goals: shipping build_unit.py or a kit library; an output contract, Scope and Stop Conditions sections and shortening SKILL.md; animation and damage; fixing the consumer project''s own copy of the solid checks.'
+dor:
+- machine-builder ships in 1.8.5 (released); the consumer run built seven zones as exact solids with build123d 0.13.0, and five isolated builders working from the unit brief passed every mechanical check while the reviewer accepted none of the looks.
+- The author approved the port and its scope on 2026-12-01; planning gate skipped on that evidence, with no material decision left open except the release version.
+- Under release.major.minor, an updated collection skill bumps the last digit, to 1.8.6; the author confirmed the version on 2026-12-01.
+dod:
+- SKILL.md documents the solids geometry values and their selection, the unit brief checkpoint, the solids route, panel lines as part joints, the review loop with frame levels, "not visible" and the stop rule, and canon with variants.
+- references/brief.md, references/solids.md and references/field-lessons.md ship and name no model or vendor.
+- scripts/solidkit.py fails an overlap, a gap inside one node and bodies meeting within the range of motion given in either order; passes contact and a declared allow_gaps pair; a coarser export after a finer one returns the coarser mesh and carries level and one_sided. scripts/section.py draws a section and exits 1 when nothing is cut.
+- test/game-art-skills.test.js lists the new resources and parses every Python resource; npm test passes with and without BLENDER set.
+- instruction-evaluator and artifact-acceptance-tester accept the revised skill.
+- README.md describes the unit brief and the optional solids route; package.json, package-lock.json and CHANGELOG.md say 1.8.6.
