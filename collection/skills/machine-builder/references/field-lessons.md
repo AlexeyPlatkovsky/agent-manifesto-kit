@@ -1,4 +1,4 @@
-# Field lessons (a light scout walker built as solids; then five builders working from its brief)
+# Field lessons (a light scout walker built as solids; five builders working from its brief; a humanoid light mech on an approved generated mesh)
 
 ## Results to calibrate expectations
 
@@ -32,6 +32,16 @@
 - A rim "missing" on half of a seam was a zero-thickness skin left by a coplanar cut. No body check saw it; a mesh section did at once.
 - The user's markup drawn over a render (part boundaries in a bright colour) was the fastest way to agree on a layout: transfer the lines into the script's numbers and show the result next to the markup from the same camera.
 - Seam schemes are cheap to vary once regions and layout are separate functions: four alternative layouts of the same hull were built and compared on one sheet, and the user picked one.
+
+## A second machine: an approved generated mesh (`solids+generated_mesh`)
+
+- The user approved an image-to-3D mesh as the form reference. For four passes the torso and the head were then built as solids "after the mesh". An independent review returned small remarks each time (seams, shields) and never said that the form had left. The user rejected all of it at once: the geometry of an approved mesh must not change; removing what is superfluous and closing gaps is allowed.
+- Taking the pieces as they are was accepted at the first showing: assign each to a node and a material, cut what crosses into another zone or is hidden inside neighbours, cap the open edges, check by number that the source vertices are in place.
+- Before the remaining zones were converted, a "mesh | model" sheet per zone from one camera let the user decide in one answer.
+- Body checks cannot pass on raw pieces: a generator seats them into each other. The user's decision: the look matters more. Such nodes are recorded as check debt and their geometry is not changed for the check; poses and rotation are still checked on the assembled model.
+- Seams on the kept pieces took four rounds of sketches — cutting planes; lines along mesh edges; a layout into named parts with armour-coloured grooves; straightening and mirroring — until the user stopped the work. Edge highlights were accepted at the first showing: the distance to the convex edges of each face baked into the model, a light band drawn along them by the material.
+- Small errors that cost a round each: a part squeezed along a neighbour's axis instead of its own normal came out skewed; the generator returned the leg as a straight line leaning back, and the rest stance had to be set by the assembly; the user's marked-up attachments were not saved into the project when they arrived.
+- Fixes by the user's direct remarks were not counted as passes, and that read as licence to keep trying. A rejection by the user is now counted: two in a row on one element, whatever changed between the attempts, and the builder stops and proposes another approach.
 
 ## Comparing builders in isolated copies
 

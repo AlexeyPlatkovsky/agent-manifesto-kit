@@ -10,7 +10,7 @@ Why a separate file: decisions live in `docs/art/units.md`, numbers in the spec,
 |---|---|---|
 | 1 | Role and look | One or two sentences: what the machine is in the game and what makes it recognisable |
 | 2 | What to keep | 5–10 traits without which it is a different machine (silhouette, proportions, signature nodes), each checkable on a frame. Then the list "where the model intentionally differs from the reference" |
-| 3 | What not to do | The user's prohibitions for this machine, and the general ones repeated here because the reviewer sees only sections 2, 3 and 7: overlay plates that are not real applique armour, seams drawn for the look, invented parts |
+| 3 | What not to do | The user's prohibitions for this machine, and the general ones repeated here because the reviewer sees only sections 2, 3 and 7: overlay plates that are not real applique armour, seams drawn for the look, invented parts; on a generated-mesh model: kept pieces are not reshaped and get no new seams |
 | 4 | References | Files and the role of each: form reference, style reference, part-layout reference. Where they disagree, which one wins |
 | 5 | Contract | Scale, axes, envelope, nodes and joints with their ranges, interface points between zones, weapons and systems — as links to the spec and, where the project has them, its export conventions |
 | 6 | Zones and order | Large to small: silhouette and load path → joints → shell and its layout into parts → medium details → fasteners. Per zone: its part breakdown (`parts/<zone>.md`), its script on the solids route, the main risk |
@@ -25,13 +25,14 @@ Why a separate file: decisions live in `docs/art/units.md`, numbers in the spec,
 - **Link, do not retell.** Style, form rules and the working order live in their own documents. The brief holds only what is specific to this machine.
 - **Numbers come from their source.** Copy a dimension into the brief only as orientation, with the file it comes from.
 - **Mark the status of every statement**: decided by the user, proposal, open question. Your own reading of a reference is a proposal until the user confirms it.
+- **Save the user's marked-up images when they arrive.** An attachment with markup goes into the unit's folder at once and is linked from section 4: a picture left in the conversation is gone in the next session.
 - **No presentation direction.** Lighting setups and showreels do not belong here: the model goes into a game.
 - Keep it to one or two screens. When it outgrows that, zone details move to the part breakdown and the brief keeps the index.
 
 ## Who gets what
 
 - **Builder** (you, or an agent a zone is delegated to): the whole brief, this skill and the files of its zone. A delegation message points at the brief instead of repeating it.
-- **Reviewer**: sections 2, 3 and 7 plus frames at the three detail levels. It judges frames against them, not against a general impression.
+- **Reviewer**: sections 2, 3 and 7 plus frames at the three detail levels; on a generated-mesh model also frames of the source mesh and the fidelity lines. It judges frames against them, not against a general impression.
 - **User**: the whole brief before the build, section 9 after every zone.
 
 ## What a brief does not replace

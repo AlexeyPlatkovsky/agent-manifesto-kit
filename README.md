@@ -169,8 +169,9 @@ scene, with grid-overlay, crop and blend tools (Pillow and numpy). The
 parts on an armature from a spec and ships a Blender `validate.py` for collisions, support margin,
 budgets and sockets. It starts each machine from a unit brief, and its optional exact-solids route
 (build123d) ships `solidkit.py` for body, joint and range-of-motion checks and `section.py` for mesh
-sections of seams. Both share the `docs/art/` format with Art Direction Pass; Blender, build123d and
-the game engine are installed separately.
+sections of seams. An approved image-to-3D mesh enters the model as its pieces are, and
+`mesh_fidelity.py` measures that the form has stayed. Both share the `docs/art/` format with Art
+Direction Pass; Blender, build123d and the game engine are installed separately.
 
 Set up a game project for AI-assisted development in one pass:
 

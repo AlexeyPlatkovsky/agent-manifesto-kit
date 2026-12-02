@@ -11,7 +11,8 @@ const SKILLS = {
   "concept-scene-builder": ["references/field-lessons.md", "scripts/grid_overlay.py", "scripts/crop.py",
     "scripts/blend.py", "scripts/test_tools.py", "agents/openai.yaml"],
   "machine-builder": ["assets/spec.example.yaml", "scripts/validate.py", "scripts/solidkit.py", "scripts/section.py",
-    "references/brief.md", "references/solids.md", "references/field-lessons.md", "agents/openai.yaml"],
+    "scripts/mesh_fidelity.py", "references/brief.md", "references/solids.md", "references/generated-mesh.md",
+    "references/field-lessons.md", "agents/openai.yaml"],
   "concept-asset-builder": ["references/wear-language.md", "references/field-lessons.md",
     "references/examples/postbox_blender.py", "assets/templates/agent_brief.md", "assets/templates/rubric.json",
     "assets/templates/zones.json", "scripts/init_workspace.sh", "scripts/wear_stats.py", "scripts/overlay_masks.py", "scripts/codex_review.sh",
@@ -107,4 +108,16 @@ test("machine-builder validate.py passes a sound unit and fails a colliding one"
     assert.equal(report.passed, false);
     assert.match(report.failures[0], /unknown bone no_such_bone/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("machine-builder mesh_fidelity.py counts kept vertices and surface deviation", {
+  skip: blenderAvailable || process.env.BLENDER ? false : `Blender unavailable (${blender}); set BLENDER or add blender to PATH`,
+  timeout: 120000,
+}, () => {
+  const fixture = fileURLToPath(new URL("./fixtures/machine-builder-fidelity.py", import.meta.url));
+  const scripts = join(ROOT, "collection/skills/machine-builder/scripts");
+  const result = spawnSync(blender, ["-b", "--factory-startup", "--python-exit-code", "1", "--python", fixture, "--", scripts],
+    { encoding: "utf8", timeout: 60000 });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /FIDELITY TEST OK/);
 });
