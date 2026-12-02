@@ -1,0 +1,21 @@
+schema_version: 1
+id: amk-91
+title: Keep approved generated-mesh pieces as they are in machine-builder
+priority: normal
+type: feature
+status: in_progress
+created_at: '2026-12-02T11:40:43Z'
+updated_at: '2026-12-02T11:40:43Z'
+created_by: claude
+description: 'Goal: fold the lessons of a second machine, a humanoid light mech built on an approved image-to-3D mesh, into the machine-builder skill, version 1.8.7. Scope: on the generated-mesh route approved pieces enter the model as the generator made them, and any change of their form needs the user''s word per zone on a "mesh | model" sheet; scripts/mesh_fidelity.py measures lost and cut source vertices and the deviation from the source surface; on solids+generated_mesh solids build the named joints and what the user rejected, and body checks on kept pieces become recorded check debt; kept pieces get edge highlights instead of cut seams; the reviewer receives source frames and the fidelity line; two consecutive rejections by the user stop the builder; references/generated-mesh.md, field-lessons, brief and solids references; README, CHANGELOG, package version, tests. Non-goals: a script for the edge-highlight bake; engine shaders; budgets for LOD1 and LOD2 of kept pieces; the skill''s output contract, Scope and Stop Conditions sections.'
+dor:
+- machine-builder 1.8.6 is released (tag v1.8.6, PR 28 merged); its generated-mesh route told the builder to symmetrise, smooth and decimate an approved mesh, and its solids route read as an invitation to replace it.
+- The consumer run rebuilt an approved shell as solids for four passes, a blind reviewer never reported the drift, and the user rejected all of it; taking the pieces as they are was accepted at the first showing.
+- The author asked for the fix on 2026-12-02 and approved the record, branch, version 1.8.7, commit, push and PR; planning gate skipped on that evidence. Defaults taken without a separate decision are listed in the PR.
+dod:
+- SKILL.md keeps approved mesh pieces unchanged by default, gates every change of their form on the user's word per zone, checks the form by number, records check debt instead of changing geometry, and has no sentence left that cleans, symmetrises, decimates or replaces kept pieces by default.
+- scripts/mesh_fidelity.py reports lost, cut, deviation and off-surface vertices; require() exits non-zero on any lost vertex; a rebuilt zone prints deviation only; its Blender test covers these cases.
+- references/generated-mesh.md ships; field-lessons.md records the second machine; brief.md and solids.md agree with SKILL.md; no project, machine, person, model or vendor name is added.
+- The review loop gives the reviewer source frames and the fidelity line, and stops the builder after two consecutive rejections of one zone or node by the user.
+- instruction-evaluator and artifact-acceptance-tester accept the revision; npm test passes with and without BLENDER set.
+- README.md mentions the kept pieces and mesh_fidelity.py; package.json, package-lock.json and CHANGELOG.md say 1.8.7.

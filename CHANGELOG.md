@@ -4,6 +4,31 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 1.8.7 - 2026-12-02
+
+### Changed
+
+- `machine-builder` learns from a second machine, built on an image-to-3D mesh the user had approved as
+  the form reference. Rebuilding its shell "after the mesh" drifted from the form in steps a blind
+  reviewer never named, and the user rejected it; taking the pieces as they are was accepted at once.
+  - Generated-mesh route: approved pieces enter the model as the generator made them. By default the
+    script only scales, sorts into rigid parts, cuts at joints and zone borders, removes what is hidden
+    inside neighbours and caps open edges. Mirroring halves, smoothing, reducing triangles, cutting
+    seams and rebuilding a zone need the user's word for that zone, asked on a "mesh | model" sheet.
+  - New `scripts/mesh_fidelity.py` (a library for Blender's Python) reports per zone how many source
+    vertices are lost and cut and how far the model is from the source surface; `require()` stops the
+    build on any lost vertex.
+  - `solids+generated_mesh`: solids build the joints named in the agreement and what the user rejected.
+    Body checks are not run on kept pieces; those nodes are recorded as check debt. Where the halves of
+    the mesh differ, a joint is measured and built per side.
+  - Kept pieces get no cut seams: their relief is read from edge highlights, baked as the distance to
+    the convex edges of each face and drawn by the engine material.
+  - A triangle budget exceeded by kept pieces is reported with options, not decimated; unattended runs
+    leave such failures open and name them.
+  - Review loop: the reviewer receives frames of the source mesh and the fidelity line; two consecutive
+    rejections of one zone or node by the user stop the builder until another approach is agreed.
+  - New `references/generated-mesh.md`; `references/field-lessons.md` records the run.
+
 ## 1.8.6 - 2026-12-01
 
 ### Changed
