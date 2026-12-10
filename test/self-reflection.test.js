@@ -8,9 +8,9 @@ import { execFileSync } from "node:child_process";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILL = "collection/skills/self-reflection";
-const resources = ["scripts/reflect.py", "scripts/report.py", "scripts/export_claude.py",
-  "assets/report.html", "assets/report-template.json", "references/report-format.md",
-  "tests/test_reflect.py", "tests/test_report.py", "tests/test_export_claude.py"];
+const resources = ["scripts/reflect.py", "scripts/report.py", "scripts/providers.py", "scripts/export_claude.py",
+  "assets/report.html", "assets/report-template.json", "references/report-format.md", "references/providers.md",
+  "tests/test_reflect.py", "tests/test_report.py", "tests/test_providers.py", "tests/test_export_claude.py"];
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
 
 test("Self Reflection installs complete runnable copies for both providers and protects local edits", () => {

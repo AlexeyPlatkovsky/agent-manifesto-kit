@@ -1,0 +1,28 @@
+schema_version: 1
+id: amk-93
+title: Read Claude Code and agy session logs in self-reflection
+priority: normal
+type: feature
+status: in_progress
+created_at: '2026-12-10T04:49:19Z'
+updated_at: '2026-12-10T04:49:19Z'
+tags:
+- self-reflection
+description: 'Goal: let the self-reflection skill review Claude Code and agy (Antigravity CLI) sessions as well as Codex sessions, released as 1.8.8. Traces to docs/roadmap.md, Next feature horizon (extend reusable capabilities). Scope: one adapter each for codex, claude and agy in scripts/reflect.py behind a common event model; session keys provider:id with an automatic state migration that keeps Codex checkpoints; one batch across all providers by default and --provider to narrow it; agy text from brain/<id>/.system_generated/logs/transcript_full.jsonl, with workspace, parent and agent name read only from conversation_summaries.db; Claude main and subagent transcripts with usage counted once per message; token metrics normalised to common keys and reported per provider, never summed across providers; a rewritten reviewed prefix still stops prepare, now naming the provider and the likely cause; SKILL.md, references/report-format.md, the report page, the export_claude.py note, README, CHANGELOG and package version. Non-goals: legacy gemini CLI chats and Antigravity IDE data; parsing agy protobuf conversation databases; provider-reported dollar cost; re-reviewing rewritten logs automatically; any change to the kit CLI.'
+dor:
+- self-reflection 1.8.7 is released (tag v1.8.7) and reads only Codex JSONL; records(), metadata(), parent_id(), evidence() and report.metrics() assume Codex event shapes.
+- Real logs on the maintainer's machine were inspected on 2026-12-10, Claude Code 2.1.317 (projects/<slug>/<session>.jsonl, <session>/subagents/agent-<id>.jsonl with .meta.json) and agy 1.5.27 (brain/<id>/.system_generated/logs/transcript_full.jsonl, conversation_summaries.db).
+- The user confirmed on 2026-12-10, one question at a time, five decisions - agy only among Gemini tools; transcript_full.jsonl plus a read-only conversation_summaries.db; per-provider token metrics without dollars; a rewritten prefix stops with a hint; one batch for all providers - and approved the record, the branch feat/amk-093-self-reflection-claude-agy-logs and implementation.
+dod:
+- prepare finds Codex, Claude Code and agy sessions of the selected project by default, --provider narrows to any subset, and --logs accepts provider=directory; a project selection uses the session working directory (Claude record cwd, agy workspace URI), never the Claude project-folder slug.
+- Session identities are provider:id; a version 1 state with Codex checkpoints is migrated on first use without losing or repeating reviewed bytes, and version 1 batches are refused as stale.
+- Claude subagent transcripts are their own sessions with the parent session as parent; duplicate per-message usage is counted once; api-request, attachment, file-history, bookkeeping records and thinking blocks are never emitted as evidence; a compaction summary is marked inherited context.
+- agy sessions take workspace, parent and agent name from conversation_summaries.db opened read only; a conversation without transcript or without a summary row is a coverage warning; tool results are paired with calls by step order and marked as such; thinking is never emitted.
+- evidence returns the same item shape (role, text, tool, call_id, model, truncation) for all three providers.
+- report metrics list main and subagent groups per provider with normalised token keys (input without cache, cache read, cache write, output, reasoning), never one cross-provider total; finish still recomputes and compares them.
+- A changed reviewed prefix still stops prepare, and the message names the provider and, for agy, conversation compaction as a likely cause.
+- The report page shows the provider of each range and per-provider metrics; legacy reports still render.
+- Python unit tests cover each adapter with synthetic fixtures, migration, provider narrowing, usage deduplication and the agy summary lookup; npm test passes.
+- SKILL.md, references/report-format.md, README.md and the export_claude.py note describe the three providers and their coverage gaps (Claude transcript retention, agy conversations without a transcript); instruction-evaluator and artifact-acceptance-tester accept the revised skill.
+- package.json, package-lock.json and CHANGELOG.md say 1.8.8.
+created_by: claude

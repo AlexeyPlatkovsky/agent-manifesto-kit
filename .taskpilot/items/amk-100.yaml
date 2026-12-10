@@ -1,0 +1,12 @@
+schema_version: 1
+id: amk-100
+title: 'self-reflection: evidence --limit could exceed the page size'
+priority: normal
+type: bug
+status: done
+created_at: '2026-12-10T09:31:05Z'
+updated_at: '2026-12-10T09:31:07Z'
+description: 'Found in PR #30 review. evidence checked the limit only after adding a whole record, so a record with several items could push a page well past --limit. Fix: a page stops before a record that would exceed the limit; only a single record with more items than the limit fills a page alone. Also: agy pages now rebuild call pairing from the latest planner step found by reading backwards, not from byte 0.'
+links:
+  relates_to:
+  - amk-93

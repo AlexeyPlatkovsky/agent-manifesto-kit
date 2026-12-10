@@ -10,11 +10,10 @@ from pathlib import Path
 import tempfile
 from zoneinfo import ZoneInfo
 
-from reflect import atomic_json, digest, load_state, locked, metadata, parent_id, records
+from reflect import atomic_json, digest, legacy_row, load_state, locked, metadata, records
+from providers import INVALID, NAMES, TOKEN_KEYS, adapter
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
-TOKEN_KEYS = ('input_tokens', 'cached_input_tokens', 'cache_write_input_tokens',
-              'output_tokens', 'reasoning_output_tokens', 'total_tokens')
 
 
 def timestamp(value):
@@ -24,67 +23,86 @@ def timestamp(value):
     return parsed
 
 
+def group():
+    return {'sessions': 0, 'tool_calls': None, 'tools': {}, 'usage_records': 0, 'tokens': None,
+            'ignored_usage_records': 0}
+
+
+def charge(target, values):
+    target['usage_records'] += 1
+    if target['tokens'] is None:
+        target['tokens'] = dict.fromkeys(TOKEN_KEYS)
+    for k in TOKEN_KEYS:
+        if values[k] is not None:
+            target['tokens'][k] = (target['tokens'][k] or 0) + values[k]
+
+
 def metrics(batch):
-    groups = {name: {'sessions': 0, 'tool_calls': None, 'tools': {}, 'usage_records': 0,
-                     'tokens': None, 'ignored_usage_records': 0} for name in ('main', 'subagents')}
+    """Per-provider tool calls and normalised tokens of the selected ranges; providers are never summed."""
+    providers = {}
     calls, usages = set(), {}
-    spawned = 0
-    for row in batch['ranges']:
+    for row in map(legacy_row, batch['ranges']):
         if digest(row['path'], row['end']) != row['sha256']:
             raise ValueError('Log changed since prepare')
-        meta = metadata(row['path'])
-        child = bool(meta.get('parent_thread_id') or isinstance(meta.get('source'), dict) and meta['source'].get('subagent'))
-        group = groups['subagents' if child else 'main']
-        group['sessions'] += 1
-        group['tool_calls'] = group['tool_calls'] or 0
+        name = row['provider']
+        source = adapter(name)
+        if 'subagent' not in row:  # version 1 Codex row
+            meta = metadata(row['path'])
+            row['subagent'] = bool(meta.get('parent_thread_id') or isinstance(meta.get('source'), dict) and meta['source'].get('subagent'))
+        bucket = providers.setdefault(name, {'main': group(), 'subagents': group(), 'subagent_starts': 0})
+        target = bucket['subagents' if row['subagent'] else 'main']
+        target['sessions'] += 1
+        target['tool_calls'] = target['tool_calls'] or 0
+        growing = {}  # Claude: a message's records repeat its usage while output grows; keep the field maximum
         # Seed IDs from the reviewed prefix without counting its work again.
-        for offset, _, event in records(row['path'], 0, row['end']):
-            p = event['payload']
-            if row.get('parent') or parent_id(meta) or child:
-                if not event.get('timestamp') or not row.get('created'):
-                    continue
-                if timestamp(event['timestamp']) < timestamp(row['created']):
-                    continue
-            if event.get('type') == 'response_item' and p.get('type') in ('function_call', 'custom_tool_call'):
-                key = (row['session'], p.get('call_id') or offset)
+        for offset, _, event in records(row['path'], 0, row['end'], source.check):
+            if source.inherited(event, row):
+                continue
+            for call_id, tool in source.calls(event):
+                key = (row['session'], call_id or offset)
                 if key in calls:
                     continue
                 calls.add(key)
                 if offset < row['start']:
                     continue
-                name = '.'.join(filter(None, [p.get('namespace'), p.get('name')])) or 'unknown'
-                group['tool_calls'] += 1
-                group['tools'][name] = group['tools'].get(name, 0) + 1
-                spawned += name == 'collaboration.spawn_agent'
-            if event.get('type') != 'token_usage_record':
+                target['tool_calls'] += 1
+                target['tools'][tool] = target['tools'].get(tool, 0) + 1
+                bucket['subagent_starts'] += tool in source.spawn_tools
+            usage = source.usage(event, row)
+            if usage is None:
                 continue
-            usage = p.get('usage')
-            if p.get('thread_id') != row['session']:
+            if usage is INVALID:
+                target['ignored_usage_records'] += offset >= row['start']
                 continue
-            if not p.get('response_id') or not isinstance(usage, dict) or any(
-                    type(usage.get(k)) is not int or usage[k] < 0 for k in TOKEN_KEYS):
-                group['ignored_usage_records'] += offset >= row['start']
+            response, values, fingerprint = usage
+            key = (row['session'], response)
+            if source.conflict == 'max':
+                first, known = growing.get(key, (offset, None))
+                growing[key] = (first, values if known is None else {
+                    k: known[k] if values[k] is None else values[k] if known[k] is None else max(known[k], values[k])
+                    for k in TOKEN_KEYS})
                 continue
-            key = (row['session'], p['response_id'])
             if key in usages:
-                if usages[key] != usage:
-                    raise ValueError('Conflicting usage records for one response')
+                if usages[key] != fingerprint:
+                    if source.conflict == 'raise':
+                        raise ValueError('Conflicting usage records for one response')
+                    target['ignored_usage_records'] += offset >= row['start']
                 continue
-            usages[key] = usage
+            usages[key] = fingerprint
             if offset < row['start']:
                 continue
-            group['usage_records'] += 1
-            if group['tokens'] is None:
-                group['tokens'] = dict.fromkeys(TOKEN_KEYS, 0)
-            for k in TOKEN_KEYS:
-                group['tokens'][k] += usage[k]
-    return {**groups, 'subagent_starts': spawned}
+            charge(target, values)
+        for first, values in growing.values():
+            if first >= row['start']:  # charged to the batch that holds the message's first record
+                charge(target, values)
+    return {'version': 2, 'providers': {name: providers[name] for name in NAMES if name in providers}}
 
 
 def coverage(batch):
-    return {'ranges': [{k: r.get(k) for k in ('session', 'start', 'end', 'events', 'parent')} for r in batch['ranges']],
+    return {'ranges': [{k: r.get(k) for k in ('session', 'provider', 'start', 'end', 'events', 'parent')} for r in batch['ranges']],
             'records': sum(r['events'] for r in batch['ranges']),
-            'inventory_sessions': len(batch.get('inventory', [])), 'warnings': batch.get('warnings', [])}
+            'inventory_sessions': len(batch.get('inventory', [])), 'warnings': batch.get('warnings', []),
+            'providers': batch.get('providers', ['codex'])}
 
 
 def preceding_state(state, batch):

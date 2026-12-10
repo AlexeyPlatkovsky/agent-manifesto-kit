@@ -45,10 +45,13 @@ class ReportTests(unittest.TestCase):
 
     def test_metrics_deduplicate_without_summing_cumulative_counters(self):
         value = report.draft(self.batch)
-        main, child = value['metrics']['main'], value['metrics']['subagents']
+        codex = value['metrics']['providers']['codex']
+        main, child = codex['main'], codex['subagents']
+        self.assertEqual(list(value['metrics']['providers']), ['codex'])
         self.assertEqual(main['tool_calls'], 1)
-        self.assertEqual(main['tokens']['total_tokens'], 120)
-        self.assertEqual(main['tokens']['cached_input_tokens'], 40)
+        # Codex counts cached input inside input_tokens; the normalised record keeps them apart.
+        self.assertEqual(main['tokens'], {'input_tokens': 60, 'cache_read_input_tokens': 40, 'cache_write_input_tokens': 0,
+                                          'output_tokens': 20, 'reasoning_output_tokens': 5})
         self.assertIsNone(child['tokens'])
         self.assertIsNone(child['tool_calls'])
 
@@ -61,8 +64,9 @@ class ReportTests(unittest.TestCase):
         self.event('token_usage_record', {'thread_id': 'child', 'response_id': 'r2', 'usage': self.usage}, child, '2026-01-02T00:01:00Z')
         batch = reflect.prepare(self.root, [self.logs], self.state)
         value = report.draft(batch)
-        self.assertEqual(value['metrics']['subagents']['tool_calls'], 1)
-        self.assertEqual(value['metrics']['subagents']['tokens']['total_tokens'], 120)
+        child = value['metrics']['providers']['codex']['subagents']
+        self.assertEqual(child['tool_calls'], 1)
+        self.assertEqual(child['tokens']['output_tokens'], 20)
 
     def test_nested_source_child_excludes_inherited_calls(self):
         child = self.logs / 'nested-child.jsonl'
@@ -70,8 +74,8 @@ class ReportTests(unittest.TestCase):
         self.event('response_item', {'type': 'function_call', 'name': 'inherited', 'call_id': 'old'}, child)
         self.event('response_item', {'type': 'function_call', 'name': 'actual', 'call_id': 'new'}, child, '2026-01-02T00:01:00Z')
         batch = reflect.prepare(self.root, [self.logs], self.state)
-        self.assertEqual(next(r for r in batch['ranges'] if r['session'] == 'child')['parent'], 'main')
-        self.assertEqual(report.metrics(batch)['subagents']['tools'], {'actual': 1})
+        self.assertEqual(next(r for r in batch['ranges'] if r['session'] == 'codex:child')['parent'], 'codex:main')
+        self.assertEqual(report.metrics(batch)['providers']['codex']['subagents']['tools'], {'actual': 1})
 
     def test_duplicate_ids_across_checkpoint_do_not_charge_twice(self):
         path = self.root / 'report.json'
@@ -80,7 +84,7 @@ class ReportTests(unittest.TestCase):
         self.event('response_item', {'type': 'function_call', 'name': 'check', 'call_id': 'call1'})
         self.event('token_usage_record', {'thread_id': 'main', 'response_id': 'r1', 'usage': self.usage})
         batch = reflect.prepare(self.root, [self.logs], self.state)
-        value = report.metrics(batch)['main']
+        value = report.metrics(batch)['providers']['codex']['main']
         self.assertEqual(value['tool_calls'], 0)
         self.assertIsNone(value['tokens'])
         self.event('token_usage_record', {'thread_id': 'main', 'response_id': 'r1', 'usage': {**self.usage, 'total_tokens': 999}})
@@ -105,7 +109,7 @@ class ReportTests(unittest.TestCase):
 
     def test_invalid_or_changed_metrics_cannot_advance_checkpoint(self):
         value = self.completed()
-        value['metrics']['main']['tokens']['total_tokens'] = 9000
+        value['metrics']['providers']['codex']['main']['tokens']['output_tokens'] = 9000
         with self.assertRaises(ValueError):
             report.validate(value, self.batch)
         value = self.completed()

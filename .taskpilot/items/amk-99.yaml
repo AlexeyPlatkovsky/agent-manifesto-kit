@@ -1,0 +1,12 @@
+schema_version: 1
+id: amk-99
+title: 'self-reflection: Claude records written again appear twice in evidence'
+priority: normal
+type: bug
+status: done
+created_at: '2026-12-10T09:31:04Z'
+updated_at: '2026-12-10T09:31:06Z'
+description: 'Found in PR #30 review. Claude Code can append a record again with the same UUID (seen 8,163 times in two local projects); evidence emitted its text and tool calls again (1,517 duplicate tool calls). Fix: prepare lists such records as the range''s repeats (same UUID, or an assistant record with only blocks its message already had) and evidence leaves them out. Metrics were already correct.'
+links:
+  relates_to:
+  - amk-93

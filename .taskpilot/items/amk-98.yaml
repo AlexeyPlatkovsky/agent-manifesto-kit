@@ -1,0 +1,9 @@
+schema_version: 1
+id: amk-98
+title: 'self-reflection: let the user mark a rewritten session so prepare can continue'
+priority: normal
+type: task
+status: backlog
+created_at: '2026-12-10T06:55:41Z'
+updated_at: '2026-12-10T06:55:41Z'
+description: 'Follow-up to amk-93 (decision M2). When the reviewed prefix of a session changes (for example after agy conversations compact), prepare stops for every provider; today SKILL.md only documents a workaround (a separate run with --provider). Proposal: a helper command that, after explicit user confirmation, marks such a session as rewritten or abandoned in state so later runs skip it and name it in coverage. Needs discovery (state shape, coverage wording, undo) before implementation.'
