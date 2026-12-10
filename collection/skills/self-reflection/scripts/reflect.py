@@ -14,7 +14,7 @@ import tempfile
 import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from providers import NAMES, Codex, adapter, belongs, codex_parent, default_roots, read, text_of  # noqa: E402
+from providers import NAMES, Codex, adapter, belongs, default_roots, read  # noqa: E402
 
 
 def atomic_json(path, data):
@@ -75,10 +75,6 @@ def metadata(path):
     if not first or first[2].get('type') != 'session_meta':
         raise ValueError('Missing complete Codex session_meta: ' + str(path))
     return first[2]['payload']
-
-
-def parent_id(meta):
-    return codex_parent(meta)
 
 
 def sources(roots):
@@ -176,6 +172,9 @@ def prepare(project, roots, state_dir, limit=None, session=None):
                                'start': start, 'end': end, 'events': count, 'sha256': digest(path, end),
                                'parent': parent, 'subagent': meta['subagent'], 'agent': meta.get('agent'),
                                'created': meta.get('created')})
+                repeats = source.repeats(path, start, end)
+                if repeats:
+                    ranges[-1]['repeats'] = repeats  # records written again; evidence leaves them out
                 if remaining is not None:
                     remaining -= count
             elif start < size:
@@ -246,10 +245,6 @@ def redact(text):
 SHAPE = ('event', 'role', 'tool', 'call_id', 'model', 'text', 'truncated')
 
 
-def content_text(content):
-    return text_of(content)
-
-
 def evidence(batch_path, session, offset=None, limit=50, chars=2500, output_chars=None):
     batch = json.loads(Path(batch_path).read_text())
     rows = [legacy_row(r) for r in batch['ranges']]
@@ -270,22 +265,29 @@ def evidence(batch_path, session, offset=None, limit=50, chars=2500, output_char
         raise ValueError('Offset is outside this batch range')
     source = adapter(row['provider'])
     context = source.context()
-    if source.prescan:
-        for _, _, event in records(row['path'], 0, start, source.check):
+    replay = source.replay_from(row['path'], start)
+    if replay is not None:
+        for _, _, event in records(row['path'], replay, start, source.check):
             source.items(event, row, context)  # rebuild call pairing up to this page
+    repeats = set(row.get('repeats', ()))
     items, count, stop = [], 0, start
-    for begin, stop, event in records(row['path'], start, row['end'], source.check):
-        count += 1
-        inherited = source.inherited(event, row)
-        for item in source.items(event, row, context):
-            entry = {'offset': begin, 'end': stop, 'timestamp': source.timestamp(event), **dict.fromkeys(SHAPE),
-                     **item, 'inherited_context': inherited}
-            if entry['text'] is not None:
-                cap = output_chars if item['event'] == 'tool_output' else chars
-                text = redact(entry['text'])
-                entry['text'] = text[:cap]
-                entry['truncated'] = len(text) > cap
-            items.append(entry)
+    for begin, end, event in records(row['path'], start, row['end'], source.check):
+        page = []
+        if begin not in repeats:
+            inherited = source.inherited(event, row)
+            for item in source.items(event, row, context):
+                entry = {'offset': begin, 'end': end, 'timestamp': source.timestamp(event),
+                         **dict.fromkeys(SHAPE), **item, 'inherited_context': inherited}
+                if entry['text'] is not None:
+                    cap = output_chars if item['event'] == 'tool_output' else chars
+                    text = redact(entry['text'])
+                    entry['text'] = text[:cap]
+                    entry['truncated'] = len(text) > cap
+                page.append(entry)
+        if items and len(items) + len(page) > limit:
+            break  # pages end at record boundaries; this record starts the next page
+        items.extend(page)
+        count, stop = count + 1, end
         if len(items) >= limit:
             break
     return {'session': row['session'], 'provider': row['provider'], 'start': start, 'next_offset': stop,

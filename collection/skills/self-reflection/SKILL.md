@@ -47,7 +47,8 @@ Read every selected range using the returned batch path and session IDs. Complet
 
 ```sh
 python3 <skill>/scripts/reflect.py evidence --batch <batch.json> --session <id>
-# Continue with --offset <next_offset> until done is true.
+# Continue with --offset <next_offset> until done is true. Pages end at record boundaries: a page holds at
+# most --limit items (default 50) unless one record alone has more.
 # Large ranges: --output-chars 400 keeps tool outputs short; raise --chars/--output-chars only for evidence behind a conclusion.
 ```
 

@@ -134,6 +134,66 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(main['tokens']['output_tokens'], 50 + 240)
         self.assertEqual(main['ignored_usage_records'], 0)
 
+    def test_claude_records_written_again_appear_once_in_evidence(self):
+        path = self.claude_main()
+        again = self.claude_record('assistant', uuid='u5', message={
+            'id': 'msg5', 'usage': USAGE, 'content': [{'type': 'tool_use', 'id': 'tool5', 'name': 'Read', 'input': {}}]})
+        part = lambda out: self.claude_record('assistant', message={
+            'id': 'msg6', 'usage': {**USAGE, 'output_tokens': out}, 'content': [{'type': 'text', 'text': 'part'}]})
+        write(path, [again, part(3), part(9), self.claude_record('user', message={'role': 'user', 'content': 'next'}), again])
+        batch = reflect.prepare(self.project, [('claude', self.claude)], self.state)
+        row = next(r for r in batch['ranges'] if r['session'] == 'claude:main-session')
+        self.assertEqual(len(row['repeats']), 2)
+        value = reflect.evidence(Path(batch['batch']), 'claude:main-session', limit=500)
+        calls = [x['call_id'] for x in value['items'] if x['event'] == 'tool_call']
+        self.assertEqual(calls.count('tool5'), 1)
+        self.assertEqual([x['text'] for x in value['items']].count('part'), 1)
+        # A page that starts after the first copy still leaves the later one out.
+        later = reflect.evidence(Path(batch['batch']), 'claude:main-session', offset=row['repeats'][-1])
+        self.assertEqual(later['items'], [])
+        self.assertTrue(later['done'])
+
+    def test_evidence_limit_ends_pages_at_record_boundaries(self):
+        path = self.claude_main()
+        many = self.claude_record('assistant', message={'id': 'msg7', 'usage': USAGE, 'content': [
+            {'type': 'tool_use', 'id': f'call{n}', 'name': 'Read', 'input': {}} for n in range(3)]})
+        write(path, [many])
+        batch = reflect.prepare(self.project, [('claude', self.claude)], self.state)
+        rows = {r['session']: r for r in batch['ranges']}
+        first = reflect.evidence(Path(batch['batch']), 'claude:main-session', limit=2)
+        self.assertEqual(len(first['items']), 2)
+        pages, offset, seen = 0, None, []
+        while True:  # one record with three calls and a limit of two: the page holds the whole record alone
+            page = reflect.evidence(Path(batch['batch']), 'claude:main-session', offset=offset, limit=2)
+            self.assertTrue(len(page['items']) <= 2 or len({x['offset'] for x in page['items']}) == 1)
+            seen += page['items']
+            pages, offset = pages + 1, page['next_offset']
+            if page['done']:
+                break
+        self.assertEqual([x['call_id'] for x in seen if x['event'] == 'tool_call'][-3:], ['call0', 'call1', 'call2'])
+        whole = reflect.evidence(Path(batch['batch']), 'claude:main-session', limit=500)
+        self.assertEqual([x['offset'] for x in seen], [x['offset'] for x in whole['items']])
+
+    def test_claude_subagent_with_its_own_session_id_is_not_copied_context(self):
+        self.claude_main()
+        folder = self.claude / re.sub(r'[^A-Za-z0-9]', '-', str(self.project))
+        write(folder / 'main-session' / 'subagents' / 'agent-b2.jsonl', [
+            self.claude_record('user', session='b2', agentId='b2', message={'role': 'user', 'content': 'check it'})])
+        batch = reflect.prepare(self.project, [('claude', self.claude)], self.state)
+        rows = {r['session']: r for r in batch['ranges']}
+        self.assertEqual(rows['claude:b2']['parent'], 'claude:main-session')
+        value = reflect.evidence(Path(batch['batch']), 'claude:b2')
+        self.assertEqual([x['inherited_context'] for x in value['items']], [False])
+
+    def test_backward_line_reader_matches_a_forward_read(self):
+        from providers import lines_before, read
+        path = self.root / 'lines.jsonl'
+        write(path, [{'type': 'x' * n, 'n': n} for n in range(40)])
+        forward = [(o, json.dumps(v).encode()) for o, _, v in read(path)]
+        end = forward[25][0]
+        for chunk in (7, 64, 1 << 16):
+            self.assertEqual(list(lines_before(path, end, chunk)), forward[:25][::-1])
+
     def test_claude_configuration_directory_is_named_as_the_wrong_root(self):
         (self.claude / 'projects').mkdir(parents=True)
         (self.claude / 'history.jsonl').write_text('{"display": "prompt"}\n')  # real configuration folders have one

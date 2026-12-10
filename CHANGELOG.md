@@ -14,8 +14,8 @@ Maintain this file as part of product or release-affecting work. Release automat
   - Claude Code: main transcripts and subagent transcripts are their own sessions, found by the
     recorded working directory; a message split over several records is charged once, with the largest
     usage seen; subagent transcripts copied into a fork are their own `<agentId>@<fork>` sessions; API
-    request copies, injected attachments and thinking blocks are left out; history copied into a fork
-    and compaction summaries are marked as inherited context.
+    request copies, injected attachments, thinking blocks and records Claude Code wrote again are left
+    out; history copied into a fork and compaction summaries are marked as inherited context.
   - agy: transcripts from `brain/<id>/.system_generated/logs/transcript_full.jsonl`; workspace,
     parent and agent name come from `conversation_summaries.db`, opened read only; tool results are
     paired with the calls of the latest planner step by order; conversations without a transcript are
@@ -29,6 +29,8 @@ Maintain this file as part of product or release-affecting work. Release automat
     provider and the provider of each reviewed range. Earlier reports still render.
   - A changed reviewed prefix still stops `prepare`; the message names the provider and, for agy,
     conversation compaction as the likely cause.
+  - `evidence` pages end at record boundaries and hold at most `--limit` items unless one record alone
+    has more; an agy page rebuilds its call pairing from the latest planner step, not the whole file.
   - Evidence items have the same fields for every provider. `coverage.providers` records which
     providers a batch selected.
   - New `scripts/providers.py`, `references/providers.md` and `tests/test_providers.py`.

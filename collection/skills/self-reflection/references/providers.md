@@ -27,7 +27,7 @@ A Claude fork starts with copies of its parent's records, which keep the parent'
 | Provider | Emitted | Left out | Inherited context |
 | --- | --- | --- | --- |
 | `codex` | messages, function and custom tool calls and outputs, turn context, task start and completion | reasoning, `item_completed` duplicates, instruction blobs in metadata and context events | records before a child's start time |
-| `claude` | user and assistant text, `tool_use`, `tool_result`, compaction boundaries, API errors | thinking blocks, attachments (injected instructions), meta messages, API request copies, file history and bookkeeping records | records copied into a fork, a subagent copy's records, the summary after a compaction |
+| `claude` | user and assistant text, `tool_use`, `tool_result`, compaction boundaries, API errors | thinking blocks, attachments (injected instructions), meta messages, API request copies, file history and bookkeeping records, records written again (a UUID already in the file, or an assistant record with only blocks its message already had; `prepare` lists them as the range's `repeats`) | records copied into a fork, a subagent copy's records, the summary after a compaction |
 | `agy` | user input, planner text and tool calls, tool result steps, checkpoints | `thinking`, system messages, copied conversation history | checkpoint summaries and copied history |
 
 agy tool results carry no call ID. The helper pairs each result with the next unanswered call of the latest planner step and marks it `paired_by: order`. Unanswered calls of earlier steps are dropped, so they do not shift later pairs; within one step, a missing result shifts the step's remaining results onto the wrong calls.

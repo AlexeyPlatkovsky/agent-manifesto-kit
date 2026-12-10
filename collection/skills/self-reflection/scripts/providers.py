@@ -41,6 +41,28 @@ def read(path, start=0, end=None, check=None):
             yield offset, f.tell(), value
 
 
+def lines_before(path, end, chunk=1 << 16):
+    """Yield (offset, line) for the complete lines that end at or before `end`, last line first."""
+    with Path(path).open('rb') as f:
+        pos, rest = end, b''
+        while pos > 0:
+            size = min(chunk, pos)
+            pos -= size
+            f.seek(pos)
+            rest = f.read(size) + rest
+            cut = 0
+            if pos > 0:
+                cut = rest.find(b'\n') + 1  # bytes before the first newline may belong to an earlier line
+                if not cut:
+                    continue
+            lines, offset, found = rest[cut:].split(b'\n')[:-1], pos + cut, []
+            for line in lines:
+                found.append((offset, line))
+                offset += len(line) + 1
+            yield from reversed(found)
+            rest = rest[:cut]
+
+
 def belongs(cwd, project):
     return Path(cwd).resolve().is_relative_to(project)
 
@@ -68,8 +90,15 @@ class Codex:
     name = 'codex'
     spawn_tools = {'collaboration.spawn_agent'}
     conflict = 'raise'
-    prescan = False
     rewrite_hint = ''
+
+    @staticmethod
+    def replay_from(path, start):
+        return None  # evidence needs no state from before the page
+
+    @staticmethod
+    def repeats(path, start, end):
+        return []
 
     @staticmethod
     def roots():
@@ -174,9 +203,30 @@ class Claude:
     name = 'claude'
     spawn_tools = {'Agent', 'Task'}
     conflict = 'max'  # one message is split over several records whose usage grows until the last one
-    prescan = False
     rewrite_hint = (' Claude Code appends to its transcripts, so a changed prefix means the file was edited,'
                     ' replaced or restored.')
+
+    @staticmethod
+    def replay_from(path, start):
+        return None
+
+    def repeats(self, path, start, end):
+        """Offsets in [start, end) of records Claude Code wrote again: a record UUID already in the file, or an
+        assistant record whose every text and tool_use block that message already had."""
+        uuids, blocks, out = set(), set(), []
+        for offset, _, event in read(path, 0, end, self.check):
+            message = event.get('message') if isinstance(event.get('message'), dict) else {}
+            keys = []
+            if event.get('type') == 'assistant' and message.get('id') and isinstance(message.get('content'), list):
+                keys = [(message['id'], b.get('id') or b.get('text')) for b in message['content']
+                        if isinstance(b, dict) and b.get('type') in ('text', 'tool_use')]
+            again = event.get('uuid') in uuids or bool(keys) and all(k in blocks for k in keys)
+            if again and offset >= start:
+                out.append(offset)
+            if event.get('uuid'):
+                uuids.add(event['uuid'])
+            blocks.update(keys)
+        return out
 
     @staticmethod
     def roots():
@@ -209,7 +259,7 @@ class Claude:
             if record.get('cwd'):
                 cwd = record['cwd']
                 break
-        if not cwd or not first_session:
+        if not cwd or not (first_session or subagent):
             raise ValueError('No complete Claude Code record with cwd yet: ' + str(path))
         if subagent:
             try:
@@ -219,11 +269,20 @@ class Claude:
             owner = path.parent.parent.name
             agent_id = agent_id or path.stem.removeprefix('agent-')
             # A fork gets copies of its parent's subagent transcripts; they keep the parent's sessionId.
-            return {'id': agent_id if first_session == owner else f'{agent_id}@{owner}', 'cwd': [cwd],
+            own = first_session in (None, owner, agent_id)
+            return {'id': agent_id if own else f'{agent_id}@{owner}', 'cwd': [cwd],
                     'parent': owner, 'subagent': True, 'created': created,
                     'agent': info.get('agentType') if isinstance(info, dict) else None}
-        # A fork starts with the parent's records, which keep the parent's sessionId.
-        return {'id': path.stem, 'cwd': [cwd], 'parent': first_session if first_session != path.stem else None,
+        # A fork starts with the parent's records, which keep the parent's sessionId; look a little past a
+        # first record of its own in case the fork writes one before the copies.
+        parent = None
+        for n, (_, _, record) in enumerate(read(path, check=self.check)):
+            if n >= 20:
+                break
+            if record.get('sessionId') not in (None, path.stem):
+                parent = record['sessionId']
+                break
+        return {'id': path.stem, 'cwd': [cwd], 'parent': parent,
                 'subagent': False, 'created': created, 'agent': None}
 
     @staticmethod
@@ -239,9 +298,11 @@ class Claude:
         if event.get('isCompactSummary'):
             return True
         if row.get('subagent'):
-            owner = Path(row['path']).parent.parent.name
-            return (event.get('agentId') not in (None, row['native_id'].split('@')[0])
-                    or event.get('sessionId') not in (None, owner))
+            agent_id, _, copy = row['native_id'].partition('@')
+            if event.get('agentId') not in (None, agent_id):
+                return True
+            # An original belongs to its agent whatever sessionId it carries; a fork's copy keeps the parent's.
+            return bool(copy) and event.get('sessionId') not in (None, copy)
         return event.get('sessionId') not in (None, row['native_id'])
 
     def items(self, event, row, ctx):
@@ -313,10 +374,28 @@ class Agy:
     name = 'agy'
     spawn_tools = {'invoke_subagent'}
     conflict = 'first'
-    prescan = True  # tool results carry no call id and are paired with calls by step order
     rewrite_hint = (' agy rewrites a conversation when it is compacted (agy conversations compact);'
                     ' do not compact conversations before they are reviewed.')
     transcript = Path('.system_generated/logs/transcript_full.jsonl')
+
+    @staticmethod
+    def replay_from(path, start):
+        """Tool results carry no call id and pair with the calls of the latest planner step, so a page replays
+        from that step: found by reading backwards, not by parsing the whole prefix again."""
+        for offset, line in lines_before(path, start):
+            if b'PLANNER_RESPONSE' not in line:
+                continue
+            try:
+                value = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(value, dict) and value.get('type') == 'PLANNER_RESPONSE':
+                return offset
+        return 0
+
+    @staticmethod
+    def repeats(path, start, end):
+        return []
 
     def __init__(self):
         self.known = {}
