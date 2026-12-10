@@ -29,7 +29,7 @@ class ExportTests(unittest.TestCase):
         self.assertIn('/self-reflection', content)
         self.assertIn('${CLAUDE_SKILL_DIR}', content)
         self.assertNotIn('<skill>', content)
-        self.assertIn('Codex JSONL', content)
+        self.assertIn('Codex JSONL, Claude Code transcripts and agy transcripts', content)
         self.assertFalse((destination / 'agents').exists())
         self.assertEqual([p.relative_to(destination).as_posix() for p in destination.rglob('*.json')], ['assets/report-template.json'])
         self.assertTrue((destination / 'assets/report.html').is_file())

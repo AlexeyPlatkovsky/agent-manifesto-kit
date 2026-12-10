@@ -107,7 +107,7 @@ agentkit sync session-retro --provider claude,codex
 python3 .claude/skills/session-retro/scripts/install_hooks.py
 ```
 
-Review new portions of Codex session history with persistent checkpoints and an offline HTML report history:
+Review new portions of Codex, Claude Code and agy session history with persistent checkpoints and an offline HTML report history:
 
 ```bash
 agentkit sync self-reflection --provider claude,codex
@@ -116,8 +116,10 @@ agentkit sync self-reflection --provider claude,codex
 The [Self Reflection skill](collection/skills/self-reflection/SKILL.md) includes Python helpers,
 tests and report templates. It reviews instructions and delegation, carries open episodes and
 recommendations between runs, and keeps logs and review state local. Requires Python 3.10+
-on macOS/Linux. Both providers can run it; the input format remains Codex JSONL, not native
-Claude transcripts. Unlike the single-session `session-retro` digest above, it incrementally
+on macOS/Linux. Either install target (Claude or Codex) can run it; one review reads Codex JSONL,
+Claude Code transcripts (including subagents) and agy (Antigravity CLI) transcripts, with token
+metrics kept per provider. Claude Code keeps transcripts only for `cleanupPeriodDays` (30 days by
+default), and agy conversations without a transcript cannot be reviewed. Unlike the single-session `session-retro` digest above, it incrementally
 reviews project history and publishes a cumulative report with a date/time selector.
 The bundled Claude exporter also supports an explicitly chosen project or global install.
 

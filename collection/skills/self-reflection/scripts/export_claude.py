@@ -17,7 +17,8 @@ def install(project=None):
         files.append(source / '.gitignore')
     files += sorted((source / 'scripts').glob('*.py'))
     files += sorted((source / 'tests').glob('*.py'))
-    files += [source / 'assets/report.html', source / 'assets/report-template.json', source / 'references/report-format.md']
+    files += [source / 'assets/report.html', source / 'assets/report-template.json', source / 'references/report-format.md',
+              source / 'references/providers.md']
     payload = {}
     for path in files:
         if path.is_symlink():
@@ -26,7 +27,8 @@ def install(project=None):
     text = payload[Path('SKILL.md')].decode('utf-8')
     text = text.replace('`$self-reflection`', '`/self-reflection`')
     text = re.sub(r'<skill>/([\w./-]+)', lambda m: '"${CLAUDE_SKILL_DIR}/' + m[1] + '"', text)
-    note = 'This Claude Code package reviews Codex JSONL; it does not parse native Claude Code transcripts.'
+    note = ('This Claude Code package reviews Codex JSONL, Claude Code transcripts and agy transcripts; Claude Code keeps'
+            ' transcripts for cleanupPeriodDays only, and agy conversations without a transcript cannot be reviewed.')
     if note not in text:
         text = text.replace('# Self Reflection\n', '# Self Reflection\n\n' + note + '\n', 1)
     payload[Path('SKILL.md')] = text.encode('utf-8')

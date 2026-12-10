@@ -78,7 +78,7 @@ class ReflectionTests(unittest.TestCase):
         other = self.logs / 'second.jsonl'
         self.append({'type': 'session_meta', 'payload': {'id': 's2', 'cwd': str(self.project), 'timestamp': '2026-01-03T00:00:00Z'}}, other)
         a = self.prepare()
-        self.assertEqual({row['session'] for row in a['ranges']}, {'s1', 's2'})
+        self.assertEqual({row['session'] for row in a['ranges']}, {'codex:s1', 'codex:s2'})
         self.assertEqual(a['ranges'][0]['events'], 32)
         self.assertFalse(a['summary']['capped'])
         self.finish(a)
@@ -87,14 +87,14 @@ class ReflectionTests(unittest.TestCase):
         self.assertEqual(b['summary']['already_reviewed'], 2)
         self.message('later')
         c = self.prepare()
-        self.assertEqual([(row['session'], row['events']) for row in c['ranges']], [('s1', 1)])
+        self.assertEqual([(row['session'], row['events']) for row in c['ranges']], [('codex:s1', 1)])
         self.assertEqual(c['summary']['already_reviewed'], 1)
 
     def test_session_filter_is_repeatable_and_unknown_id_fails(self):
         other = self.logs / 'second.jsonl'
         self.append({'type': 'session_meta', 'payload': {'id': 's2', 'cwd': str(self.project)}}, other)
-        self.assertEqual({row['session'] for row in self.prepare(session=['s1', 's2'])['ranges']}, {'s1', 's2'})
-        self.assertEqual([row['session'] for row in self.prepare(session='s2')['ranges']], ['s2'])
+        self.assertEqual({row['session'] for row in self.prepare(session=['s1', 'codex:s2'])['ranges']}, {'codex:s1', 'codex:s2'})
+        self.assertEqual([row['session'] for row in self.prepare(session='s2')['ranges']], ['codex:s2'])
         with self.assertRaises(ValueError):
             self.prepare(session=['s1', 'nope'])
 

@@ -4,6 +4,35 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 1.8.8 - 2026-12-10
+
+### Changed
+
+- `self-reflection` reads Claude Code and agy (Antigravity CLI) sessions as well as Codex ones.
+  - One batch covers all three providers by default; `--provider` narrows it and
+    `--logs provider=<directory>` sets explicit roots (a bare directory is still a Codex root).
+  - Claude Code: main transcripts and subagent transcripts are their own sessions, found by the
+    recorded working directory; a message split over several records is charged once, with the largest
+    usage seen; subagent transcripts copied into a fork are their own `<agentId>@<fork>` sessions; API
+    request copies, injected attachments and thinking blocks are left out; history copied into a fork
+    and compaction summaries are marked as inherited context.
+  - agy: transcripts from `brain/<id>/.system_generated/logs/transcript_full.jsonl`; workspace,
+    parent and agent name come from `conversation_summaries.db`, opened read only; tool results are
+    paired with the calls of the latest planner step by order; conversations without a transcript are
+    reported as coverage gaps.
+  - Session IDs become `provider:id`. A state written by the Codex-only helper is migrated on first use
+    and keeps its reviewed positions; the migration is one-way (1.8.7 cannot read a migrated state), and
+    a batch prepared by the old helper must be prepared again. The first run after the upgrade also
+    selects all retained Claude Code and agy history; `--provider codex` keeps the earlier scope.
+  - Token metrics are normalised (input without cache, cache read, cache write, output, reasoning) and
+    reported per provider, never summed across providers; the report page shows a column pair per
+    provider and the provider of each reviewed range. Earlier reports still render.
+  - A changed reviewed prefix still stops `prepare`; the message names the provider and, for agy,
+    conversation compaction as the likely cause.
+  - Evidence items have the same fields for every provider. `coverage.providers` records which
+    providers a batch selected.
+  - New `scripts/providers.py`, `references/providers.md` and `tests/test_providers.py`.
+
 ## 1.8.7 - 2026-12-02
 
 ### Changed
