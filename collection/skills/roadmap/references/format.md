@@ -4,7 +4,7 @@
 
 | File | Role |
 | --- | --- |
-| `.taskpilot/items/*.yaml` | Source: items (`id` like `AV-12`, `type`, `status`, `parent_id`, `links.blocks`, `links.relates_to`, `created_at`, `updated_at`). Key `items_dir` in the plan overrides the folder. |
+| `.taskpilot/items/*.yaml` | Source: items (`id` like `AV-12`, `type`, `status`, `parent_id`, `links.blocks`, `links.relates_to`, `created_at`, `updated_at`; shown in the task card: `description`, `dor`, `dod`, `tags`, `priority`, `created_by`). Key `items_dir` in the plan overrides the folder. |
 | `docs/roadmap_plan.json` | Hand-edited plan (below). `--plan PATH` overrides the location. |
 | `docs/roadmap.html` | Generated page, tracked in git, deterministic. Key `output` or `--out` overrides the path. |
 | `.claude/skills/roadmap/` | The copied skill: `scripts/roadmap.py`, `assets/template.html`, `assets/post-commit.sh`. |
@@ -33,12 +33,24 @@ digits of the sha256 of the template text (CRLF normalised to LF; `template_id()
 from the same template carry the same id. The data is
 `<script type="application/json" id="roadmap-data">{...}</script>` (every `<` escaped as `\u003c` so item text can never end the script, one row per line) with keys
 `schema` (1), `title`, `lang`, `now` (latest event, ISO), `id_prefixes`, `milestones`, `phases` (with `done`/`total`),
-`summary` (`{leaves: {status: n}, done, total}` over shown leaf rows) and `rows`. `<title>` is `<title>: roadmap`
+`summary` (`{leaves: {status: n}, done, total}` over shown leaf rows) and `rows` (one per shown item in tree order:
+`id`, `title`, `type`, `status`, `priority`, `parent`, `children`, `depth`, `counts`, `created`, `updated`, `desc`,
+`tags`, `dor` and `dod` (lists of strings, empty when absent), `author` (`created_by` or null), `blocks`, `relates`,
+`rework_of`, `bars`, `ticks`, `history`, optional `summary` and `phase`; new row keys may be added within schema 1). `<title>` is `<title>: roadmap`
 (`<title>: роадмап` for `ru`).
 
 Dates and ticks come from the local git history (`HEAD` for statuses, all local branches for commits naming ids), so
 a page is reproducible only from a checkout that has the same branches; `check` in a fresh clone may report
 `output-stale` until the branches exist locally.
+
+## The page
+
+Rows with subtasks have a fold button (keyboard-accessible) at every depth; Alt+click folds or unfolds the whole chain
+below, and the header has Fold all / Unfold all. "Fold finished" folds groups whose leaves are all closed until the
+user unfolds them. Clicking a task (its title, row or bar) opens its card in a modal: status, type, priority, dates,
+author, tags, parent, blocks / blocked by / relates / rework links (they open the linked card), description, DoR, DoD,
+subtasks with their statuses, and the history (bars, statuses in git, commits). Esc, the close button or the backdrop
+close it, and focus returns to the task's row. A plan block's card opens beside the chart it filters, not over it. Fold state is kept in `localStorage` where the page may use it (not in Astro Preview's sandbox).
 
 ## Keeping roadmaps consistent
 
