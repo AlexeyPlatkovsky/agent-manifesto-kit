@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 1.8.10 - 2026-12-16
+
+### Added
+
+- `handoff`: saves the state of a session as a short document for the next one, from an English template
+  (goal, state, decisions, rejected approaches, next steps, verification, open questions), and ends with a
+  prompt to paste into the new session. `scripts/handoff.py` names the file
+  `docs/handoffs/<model>_<YYYY-MM-DD>_<HH-MM-SS>.md` and keeps the five newest handoffs (`--keep` changes it);
+  files with other names are never deleted.
+
 ## 1.8.8 - 2026-12-10
 
 ### Changed

@@ -146,6 +146,16 @@ The [Roadmap skill](collection/skills/roadmap/SKILL.md) installs `scripts/roadma
 reference. The generated page is self-contained and carries its template id and data, so tools such as
 Astro Preview can list it, and `check --template-from` reports a project whose template drifted.
 
+Hand a session's work over to a new session without relying on context compaction:
+
+```bash
+agentkit sync handoff --provider claude,codex
+```
+
+The [Handoff skill](collection/skills/handoff/SKILL.md) writes a short document with the goal, state,
+decisions, rejected approaches and next steps to `docs/handoffs/<model>_<date>_<time>.md`, and its
+script keeps only the five newest ones.
+
 Run an art direction pass on a game, bringing its look closer to the concept art:
 
 ```bash
