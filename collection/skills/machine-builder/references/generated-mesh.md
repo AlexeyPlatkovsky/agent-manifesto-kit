@@ -2,6 +2,22 @@
 
 The user approved an image-to-3D mesh as the form reference. That approval covers the form itself, so the approved pieces go into the model as the generator made them. The script removes what is superfluous and closes what is open. It does not redraw, smooth, straighten or rebuild a piece "after the mesh": a builder that does so drifts from the form in steps too small for a reviewer to name (see `field-lessons.md`).
 
+Contents: Steps · What the script may do · Fidelity · Checks that do not apply · Edge highlights · Do not
+
+## Steps
+
+1. Measure before promising anything: number of separate pieces, triangles, open edges, materials and UVs, scale, how far the two halves differ (mean, 95th percentile, maximum, in centimetres), and the overlay against the concept. Report where the mesh departs from the concept and let the user choose which of the two is the reference (unattended: the mesh, as the route names it).
+2. Agree with the user what stays and what is replaced (for example: keep hull and legs, replace the guns with kit guns). What stays is approved as form: its geometry does not change. On `solids+generated_mesh` the agreement also names the joints to be rebuilt as solids and says for each replaced part whether it becomes a solid or a kit part. Unattended: everything stays, and a replacement or a solid joint you would propose is a question in section 9 of the unit brief.
+3. Build from the untouched source file by script, never by hand. A kept piece stays as the generator made it; by default the script only:
+   - scales to the project's metres, puts contact parts on the ground and the origin on the main rotation axis;
+   - sorts the pieces into rigid parts by rules, pivots at the joint centres; cuts only where a piece spans a joint or crosses into a neighbouring zone;
+   - removes what is hidden inside neighbours and caps open edges;
+   - replaces the parts the user rejected with kit parts and adds what the project's decisions require and the mesh lacks;
+   - sets materials by the project's contract instead of a baked texture, shading by angle, baked occlusion.
+4. Anything that moves, adds or removes a vertex of a kept piece beyond step 3 changes the approved form: mirroring one half onto the other, smoothing or straightening, reducing triangles, cutting seams, rebuilding a zone "after the mesh" (the full list is the table below). Each needs the user's word for that zone, asked with a "mesh | model" sheet of the zone from one camera with its fidelity line; a proposal built for the sheet is a variant (Canon in `SKILL.md`) and does not enter the model before that word. Unattended, do none of them and record the question in section 9 of the unit brief. A triangle count over `budgets.tris_lod0` is not decimated away: report it with the options (raise the budget in the spec, reduce a named zone, replace a zone) and leave that one `validate.py` failure open until the user chooses; unattended, change neither the mesh nor the budget and name the open failure in the report. Raising the budget on the user's word is a recorded spec change, not a lowered threshold. Kept pieces go unchanged into LOD1 and LOD2 unless the user allows reducing them there.
+5. Check the form by number, per zone, with `scripts/mesh_fidelity.py`: every source vertex outside the declared cuts is still in place (0 lost, or the build script exits non-zero through `mesh_fidelity.require`), and the line prints how many vertices the cuts removed and how far the model's vertices are from the source surface (median, 95th percentile, maximum, count off the surface). Each cut and each vertex off the surface has a named cause: a joint, a neighbouring zone, a cap, an added part.
+6. Run `validate.py`. A generated mesh was never engineered, so expect real conflicts: parts that interpenetrate at a joint, a centre of mass outside the support, no room for a rotation. Report each one with numbers and options; do not hide it with an allowed contact unless the user decides the joint stays fixed. Unattended: a conflict that a part of your own resolves (an added or kit part moved or resized) is fixed there. For the rest change no kept piece and add no allowed contact; record each with its numbers and options as a question in section 9 of the unit brief, name the open failures in the report and go on. The rest stance comes from the assembly, not from the mesh: check it in a side view.
+
 ## What the script may do to a kept piece
 
 | By default | Only on the user's word for that zone |
@@ -37,7 +53,7 @@ print(mesh_fidelity.line("head", r))        # FIDELITY head (rebuilt): deviation
 - `deviation_mm`: the distance from every model vertex to the source surface — median, 95th percentile and maximum. `off_surface` counts the model vertices further than the tolerance from it.
 - Every vertex off the surface has a named cause: a cap, a cut face, a part added by the project's decision. Print the causes with their counts next to the line (in the example, the 96 are cap vertices).
 - A zone the user allowed to be rebuilt has no kept vertices: call `compare(..., rebuilt=True)` and report only its deviation, which informs the user's decision and has no threshold. Bodies with few large faces have few vertices: add face centres to `model_verts`.
-- Give the numbers to the reviewer (`SKILL.md`, section 7). Frames alone do not show a form that has drifted by a few centimetres.
+- Give the numbers to the reviewer (`review.md`). Frames alone do not show a form that has drifted by a few centimetres.
 
 ## Checks that do not apply
 

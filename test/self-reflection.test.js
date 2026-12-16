@@ -10,6 +10,8 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILL = "collection/skills/self-reflection";
 const resources = ["scripts/reflect.py", "scripts/report.py", "scripts/providers.py", "scripts/export_claude.py",
   "assets/report.html", "assets/report-template.json", "references/report-format.md", "references/providers.md",
+  "references/review-procedure.md", "references/session-retro.md", "scripts/session_digest.py", "scripts/retro_hook.py",
+  "scripts/install_hooks.py",
   "tests/test_reflect.py", "tests/test_report.py", "tests/test_providers.py", "tests/test_export_claude.py"];
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
 

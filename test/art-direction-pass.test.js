@@ -9,7 +9,8 @@ import { execFileSync } from "node:child_process";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILL = "collection/skills/art-direction-pass";
 const resources = ["scripts/compare.py", "scripts/metrics.py", "scripts/test_tools.py", "assets/presets.json",
-  "assets/visual_capture.gd", "agents/openai.yaml"];
+  "assets/visual_capture.gd", "scripts/snapshot.sh", "references/capture-and-tools.md",
+  "references/direction-docs.md", "references/iterate-and-codify.md", "agents/openai.yaml"];
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
 
 test("Art Direction Pass installs complete copies for both providers and passes lint", () => {
@@ -23,7 +24,7 @@ test("Art Direction Pass installs complete copies for both providers and passes 
       for (const resource of ["SKILL.md", ...resources]) {
         // Sync points the Codex copy's documented paths at its own skills directory.
         const source = readFileSync(join(ROOT, SKILL, resource), "utf8");
-        const expected = base === ".agents/skills" && resource === "SKILL.md"
+        const expected = base === ".agents/skills" && resource.endsWith(".md")
           ? source.replaceAll(".claude/skills/", ".agents/skills/") : source;
         assert.equal(readFileSync(join(installed, resource), "utf8"), expected, resource);
       }

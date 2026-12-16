@@ -92,8 +92,6 @@ description: Generate humanoid animation clips locally with NVIDIA Kimodo (nativ
 
 ## Output Contract
 
-Skill: kimodo-motion - output below
-
 | Take | Model mean / max (mm) | After post max (mm) | Post move (mm) | Hold-release step vs raw (mm/frame) | Content verdict | Use |
 | --- | --- | --- | --- | --- | --- | --- |
 

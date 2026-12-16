@@ -1,72 +1,26 @@
 ---
 name: test-review
-description: Reviews and strengthens tests during the TDD green or refactor phase. Use after initial tests pass to ensure comprehensive coverage before handoff.
+description: Read-only review of tests - do they protect the behavior they claim, what is missing, what will be flaky. Use after the first tests pass and before handoff, or when a suite is distrusted.
 ---
 
-## Scope
+# Test Review
 
-- Review tests after the initial implementation passes. Identify coverage, maintainability, flakiness, and convention issues before the task is closed.
-- Use after baseline tests pass or validation evidence is available to evaluate test quality.
+Read-only: recommend, do not edit tests, product code or expectations. Read the code under test together with the
+tests, and take the current pass or fail result from a run, not from a claim.
 
-## Prerequisites
+Check, in this order:
 
-Before reviewing tests, confirm:
-- The test files, diff, branch, or artifact set in scope can be identified and read.
-- The code under test can be inspected.
-- Initial test validation has passed, or the current validation result is available.
-- Relevant project test conventions, commands, and expected behavior can be inspected.
+- **Protection**: would the test fail if the behavior broke? Look for assertions on mocks, tautologies, swallowed
+  errors, snapshots nobody reads, and conditions that skip the assertion.
+- **Gaps**: error paths, boundaries, permissions, empty and repeated input, and the regression that started the work.
+- **Flakiness**: time, order, randomness, network, shared files or state, sleeps.
+- **Level**: a rule tested through the UI, or an integration hidden behind mocks.
+- **Upkeep**: setup or helpers that hide what is tested; a break with the project's conventions.
 
-If the scope is unclear, ask the smallest clarifying question before reviewing.
+Report duplication only where it hides behavior or will drift.
 
-## Safety Constraints
+## Output
 
-- Do not edit, create, delete, stage, or commit files.
-- Do not add, remove, or refactor tests during test review.
-- Do not change production code or test expectations.
-- Do not invent coverage claims that are not supported by inspected tests, code, or validation output.
-
-## Stop Conditions
-
-Stop and report the review as blocked when a prerequisite remains unavailable after minimal clarification, or when the requested action violates Safety Constraints.
-
-## Procedure
-
-1. Confirm scoped tests have current passing validation evidence when available.
-2. Identify edge cases and regression scenarios not covered during initial test creation.
-3. Recommend missing test cases for edge scenarios, error paths, and boundary conditions.
-4. Identify readability and maintainability improvements while preserving existing behavior.
-5. Evaluate overall test coverage and identify any remaining gaps.
-
-Evaluate tests on:
-- correctness: the test verifies the behavior it claims to protect
-- maintainability: setup, naming, assertions, and fixtures are clear and localized
-- simplicity and duplication risk: repeated setup, helpers, or cases are flagged only when they obscure behavior, increase maintenance risk, or create behavior-drift risk
-- flakiness risk: timing, ordering, external services, randomness, filesystem, network, or environment coupling
-- convention alignment: file placement, naming, structure, and project test patterns
-
-## Verification
-
-Before emitting the review, verify:
-- Each finding is tied to a specific test, assertion, setup pattern, or missing behavior.
-- Findings distinguish confirmed defects from risks and open questions.
-- Recommended additions describe the scenario and expected assertion, not implementation steps.
-- Remaining coverage gaps are explicit and not presented as completed work.
-
-## Output Contract
-
-Emit:
-
-`Skill: test-review - output below`
-
-Then include:
-
-| Field | Content |
-| --- | --- |
-| Status | `completed`, `skipped`, or `blocked` |
-| Scope | Test files, diff, branch, or artifact set reviewed |
-| Sources Read | Tests, code under test, docs, conventions, or validation evidence inspected |
-| Initial Test Status | Passing, failing, unavailable, or not applicable |
-| Findings | Prioritized findings for correctness, maintainability, flakiness, and convention alignment |
-| Recommended Additions | Missing edge cases, regression scenarios, or assertions, or `none` |
-| Assumptions | Inferences used, or `none` |
-| Blockers | Missing scope, unreadable context, unavailable validation, or `none` |
+Findings by priority, each tied to a test and line or to a missing behavior, with defects kept apart from risks.
+Recommended additions name the scenario and the expected assertion. Then the run result used and the gaps that
+remain. When a pipeline waits for the result, start with `Skill: test-review - output below`.

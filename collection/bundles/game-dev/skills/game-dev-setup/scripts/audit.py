@@ -157,7 +157,7 @@ def audit(root):
 def suggest(r):
     """Companion capabilities whose signals were found, with the signal; the user decides.
 
-    roadmap, astro-preview and session-retro are always offered: every game gets phases, a portal
+    roadmap, astro-preview and self-reflection are always offered: every game gets phases, a portal
     entry with wiki and README, and retros.
     """
     out = [{"name": "roadmap", "kind": "skill", "why": "always offered: phases and milestones from Taskpilot"}]
@@ -180,7 +180,8 @@ def suggest(r):
         out.append({"name": "sfx-creator", "kind": "skill", "why": f"{a['audio']} audio files"})
     if r["engine"] == "threejs":
         out.append({"name": "qa-automation", "kind": "bundle", "why": "browser game: Playwright e2e"})
-    out.append({"name": "session-retro", "kind": "bundle", "why": "always offered: retro after a session, then fix skills"})
+        out += [{"name": n, "kind": "skill", "why": "required by qa-automation"} for n in ("test-writer", "playwright-cli")]
+    out.append({"name": "self-reflection", "kind": "skill", "why": "always offered: retro after a session, then fix skills"})
     return out
 
 

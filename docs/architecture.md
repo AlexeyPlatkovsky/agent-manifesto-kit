@@ -23,7 +23,7 @@ copied files using the consumer project's local instructions and documentation.
 | Product collection | Claude-native source assets shipped to consumers | `collection/` |
 | Blender bundle | Profile-based asset workflow, evidence/usage helpers, reference and retarget capabilities, conditional independent review | `collection/bundles/blender-3d/`; workflow nested inside `blender-asset` for sync portability |
 | Game dev bundle | Project audit and approved setup, per-role delegation, balance/pyramid/size checks copied into the consumer's `tools/game-dev/`, task skills with engine profiles | `collection/bundles/game-dev/`; runtime nested inside `game-dev-setup` for sync portability; Python standard library (`openpyxl` for XLSX) |
-| Session retro bundle | Local digest preparation, read-only analysis, optional deterministic Stop-hook nudge | `collection/bundles/session-retro/`; Python standard library |
+| Self-reflection skill | Checkpointed review of AI session history, single-session digest, optional deterministic Stop-hook nudge | `collection/skills/self-reflection/`; Python standard library |
 | Workshop layer | Repository-local skills, agents, pipelines, conventions, and docs | `.claude/` |
 
 ## Data Model

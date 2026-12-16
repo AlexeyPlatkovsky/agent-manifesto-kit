@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILLS = {
-  "sfx-creator": ["agents/openai.yaml"],
+  "sfx-creator": ["references/recipes.md", "agents/openai.yaml"],
   mixamo: ["scripts/mixamo.py", "scripts/test_mixamo.py", "agents/openai.yaml"],
 };
 const dirOf = (name) => `collection/skills/${name}`;
@@ -36,7 +36,7 @@ test("sfx-creator and mixamo install complete copies for both providers; mixamo'
         for (const resource of ["SKILL.md", ...resources]) {
           // Sync points the Codex copy's documented paths at its own skills directory.
           const source = readFileSync(join(ROOT, dirOf(name), resource), "utf8");
-          const expected = base === ".agents/skills" && resource === "SKILL.md"
+          const expected = base === ".agents/skills" && resource.endsWith(".md")
             ? source.replaceAll(".claude/skills/", ".agents/skills/") : source;
           assert.equal(readFileSync(join(installed, resource), "utf8"), expected, `${base}/${name}/${resource}`);
         }

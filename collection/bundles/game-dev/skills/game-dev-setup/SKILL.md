@@ -37,7 +37,8 @@ The stop conditions apply at every step and halt it.
    skills and agents it lists, and the README. Note what each rule is for.
 2. **Ask** only what the audit cannot answer, one question at a time:
    genre and the shape of its balance data (see "Balance source" below), the commit policy
-   (`on-request` or `after-checks`), the preview policy (`in-game` or `web-page`), the current
+   (`on-request` or `after-checks`), the preview policy (`in-game` or `web-page`), the test range
+   policy (`required`, `optional` or `none`), the current
    phase if `docs/roadmap_plan.json` does not say it, and the test and run commands if none are
    evident. Defaults are in `references/config.md`; offer them as the first option.
 3. **Propose** one table, nothing written yet:
@@ -64,7 +65,7 @@ The stop conditions apply at every step and halt it.
      `agentkit sync <name> --provider <providers>`; leave out what has no signal.
 4. **Apply** after approval, in this order:
    `python3 .claude/skills/game-dev-setup/scripts/install.py --project . --engine <e> --genre <g>
-   --phase <p> --balance <json|xlsx> --commit <p> --preview <p> [--test-command CMD] [--run-command CMD]`
+   --phase <p> --balance <json|xlsx> --commit <p> --preview <p> --test-range <p> [--test-command CMD] [--run-command CMD]`
    (run it with `--dry-run` first and show the output), then the approved removals and fixes,
    then companions, Taskpilot and Astro Preview steps. `install.py` never rewrites an existing
    `game-dev.json`: edit the approved keys in the file, then run it again to re-render the section.
@@ -90,7 +91,7 @@ The game always reads JSON from `balance.data`. Choose the source by the data's 
 
 ## Output contract
 
-Emit `Skill: game-dev-setup - output below`, then:
+Report:
 
 | Field | Content |
 | --- | --- |

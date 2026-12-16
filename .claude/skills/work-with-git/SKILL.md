@@ -1,99 +1,39 @@
 ---
 name: work-with-git
-description: "Governs project-local Git work for every feature or bug fix: inspect state, decide whether the current branch is related, create and initially push a feat/amk-NNN or fix/amk-NNN branch when approved, and handle explicit commit/push requests safely."
+description: "Project-local Git rules for every feature or bug fix: whether the current branch fits, creating and publishing a feat/amk-NNN or fix/amk-NNN branch, and explicit commit or push requests. Use before implementation and for any Git state change."
 ---
 
 # Work With Git
 
-## Scope
-
-- Govern Git inspection, branch selection/creation, staging, commits, and pushes for this
-  repository.
-- Use this skill before implementing any new feature or bug fix.
-- Keep Git actions separate from feature implementation and Taskpilot record authoring.
-
-## Prerequisites
-
-- Verify Git with `git --version`.
-- Taskpilot reference: <https://www.npmjs.com/package/@alexey_platkovsky/taskpilot>; verify
-  the workspace with `taskpilot --json validate`.
-- Confirm the repository is a worktree, current branch, upstream, and working-tree state with:
-  `git status --short`, `git branch --show-current`, and `git branch -vv`.
-- Identify the canonical Taskpilot item and its type before proposing a new branch.
-- Inspect `taskpilot --json validate` before branch-related work.
-- If the current branch, Taskpilot item, or requested Git operation is unclear, stop and ask.
-
-## Authorization Rules
-
-- Read-only inspection is allowed when relevant to the task.
-- Never commit unless the user explicitly requests a commit.
-- Never push work commits or changes unless the user explicitly requests that push.
-- Never push directly to `main`.
-- Approval to create a new branch includes permission to push the newly created branch reference
-  immediately. That initial push must contain no new work commit; it only publishes the branch
-  at its base commit. Do not treat this as permission to push later changes.
-- Never use `git add -A` or `git add .` without explicit approval for every changed file.
-- Never discard, reset, clean, stash, overwrite, merge, rebase, pull, or switch with uncommitted
-  changes unless the user explicitly approves the exact operation and risk.
-- Never force-push or rewrite history. If explicitly approved, use `--force-with-lease` only
-  after reporting the exact remote and branch.
+`AGENTS.md` (Work Standards) owns the branch names, the commit and push permissions and the rule for bugs found on a
+feature branch. This skill is the procedure.
 
 ## Branch Decision
 
-1. Determine the current branch and inspect the working tree before any branch operation.
-2. Treat the current branch as related only when its Taskpilot segment matches the requested
-   item or the item is an explicit direct parent/child/related record of the branch's item.
-3. If the current branch is related, continue on it after reporting the relationship. A bug found
-   while working on a feature branch counts as related once it is a Taskpilot `bug` item linked to
-   the feature: fix it on the feature branch instead of creating a `fix/` branch.
-4. If the current branch is `main`, or is unrelated to the requested work, ask whether to create
-   a new branch or use the current branch. Do not decide silently.
-5. If uncommitted changes exist and a branch switch or creation is needed, stop and ask the user
-   to commit, stash, or abort. Do not perform any of those operations implicitly.
+1. Look at `git status --short`, `git branch -vv` and the Taskpilot item for the work.
+2. The current branch fits when its `amk-NNN` is the requested item, or that item's parent, child or linked record:
+   continue on it and say why.
+3. On `main` or an unrelated branch, ask whether to create a branch or continue. If uncommitted changes would be
+   carried or lost by a switch, ask what to do with them.
+4. No suitable item: propose one and wait for approval.
 
 ## Branch Creation
 
-When the user approves a new branch:
-
-1. Fetch the latest remote refs with `git fetch origin` and confirm the default branch.
-2. Create locally from `origin/main` using the Taskpilot item type:
-   - Feature: `feat/amk-NNN-task-title`
-   - Bug: `fix/amk-NNN-task-title`
-3. Inspect the new branch and working tree.
-4. Push only the new branch reference with:
-   `git push --set-upstream origin <branch-name>`.
-5. Inspect the upstream state and report that no work commit was pushed.
-
-If no suitable Taskpilot item exists, stop and ask before creating one. A branch name uses the
-Taskpilot ID in lowercase with a three-digit numeric suffix, for example `amk-036`.
+`git fetch origin`, then create from `origin/main`, or from the base the user names:
+`feat/amk-NNN-<slug>` for a feature, `fix/amk-NNN-<slug>` for a bug, with a three-digit number. Publish only the new
+reference with `git push --set-upstream origin <branch>`; if the base is ahead of the remote, ask first, because the
+push would publish work commits. Other names are rejected by `.githooks/pre-push`.
 
 ## Commits And Pushes
 
-- For an explicit commit request, inspect the diff, stage only task-relevant files, inspect
-  `git diff --cached --name-only`, commit with a why-focused message, and report the hash.
-- For an explicit push request, confirm the target remote and branch, inspect outgoing commits,
-  push once, and verify the remote/upstream state.
-- Perform one consequential Git operation at a time. Inspect state after each operation.
-- If any Git command fails, stop immediately and report the exact error; do not attempt recovery.
+- Commit or push work only on an explicit request. Stage the task's files by name and read
+  `git diff --cached --name-only` before committing. The message says why.
+- Discarding, resetting, cleaning, stashing, rebasing, merging and history rewriting need the user's word for that
+  operation. A force push additionally uses `--force-with-lease`.
+- A failed Git command: find the cause and fix it when the fix is local and loses nothing (a stale ref, a missing
+  upstream). Conflicts, rejected pushes and authentication go to the user with the exact error.
 
-## Output Contract
+## Output
 
-Emit:
-
-`Skill: work-with-git - output below`
-
-Then include:
-
-| Field | Content |
-| --- | --- |
-| Status | `completed`, `skipped`, or `blocked` |
-| Operation | Git operation requested and performed |
-| Branch State | Current branch and upstream |
-| Working Tree | Clean, dirty, or blocked summary |
-| Staged Files | Files staged, or `none` |
-| Commit | Commit hash/message, or `none` |
-| Push | Initial branch reference or explicitly requested remote push, or `none` |
-| Authorization | User approval supporting each state-changing operation |
-| Blockers / Errors | Exact Git error, missing approval, or `none` |
-
-If no commit or work-change push occurred, state that explicitly.
+`Skill: work-with-git - output below`, then the branch and upstream, what was done and on whose approval, the commit
+hash or pushed reference if any, and whether the working tree is clean.

@@ -24,7 +24,7 @@ Use it for every AI tool working in this repository. Tool-specific files are ada
 1. User instructions in the active conversation.
 2. This root contract.
 3. `.claude/docs/project_specification.md`.
-4. Relevant `.docs/` planning or task files.
+4. Relevant `docs/` context and the Taskpilot item of the work.
 5. `.manifesto/MANIFEST.md`, `.manifesto/IMPLEMENTATION.md`, and relevant `.manifesto/conventions/`.
 6. On-demand `.claude/` capabilities.
 
@@ -61,16 +61,15 @@ Before creating, editing, or deleting files, classify the task out loud.
 
 Non-trivial routed work must include:
 - a visible manager routing artifact
-- a validation report
+- validation evidence per planned gate (`kit-task-complete`, validation part)
 - documentation maintenance when project behavior, structure, commands, workflows, domain facts, or known failure modes changed
-- a kit-task-complete closure table
+- the `kit-task-complete` closure table
 
 ## Capability Registry
 
 - Manager: `.claude/kit-manager.md`
 - Skill: `.claude/skills/kit-brainstorm/SKILL.md`
 - Skill: `.claude/skills/kit-documentation-maintenance/SKILL.md`
-- Skill: `.claude/skills/validation-report/SKILL.md`
 - Skill: `.claude/skills/kit-task-complete/SKILL.md`
 - Skill: `.claude/skills/skill-authoring/SKILL.md`
 - Skill: `.claude/skills/work-with-git/SKILL.md`
@@ -87,7 +86,7 @@ Non-trivial routed work must include:
 - SDD pipelines: `.claude/pipelines/sdd-adopt.md`, `.claude/pipelines/sdd-bootstrap.md`
 - SDD feature-planning pipeline: `.claude/pipelines/sdd-feature-planning.md`
 
-Load only the capability needed for the current gate or task. Skills and agents under `.claude/` are also directly invocable through Claude Code's native Skill/Agent tools; the `kit-` prefix on `kit-brainstorm`, `kit-documentation-maintenance`, and `kit-task-complete` avoids name collisions with the product skills of the same base name shipped under `collection/skills/`.
+Load only the capability needed for the current gate or task. Skills and agents under `.claude/` are also directly invocable through Claude Code's native Skill/Agent tools; the `kit-` prefix keeps `kit-brainstorm` and `kit-documentation-maintenance` apart from the product skills of the same base name under `collection/skills/`.
 
 Pipelines under `.claude/pipelines/` are pre-baked routing plans the manager adopts when their "When to Apply" matches the request. They sequence existing skills and agents; they do not implement step logic and do not replace `kit-manager`.
 

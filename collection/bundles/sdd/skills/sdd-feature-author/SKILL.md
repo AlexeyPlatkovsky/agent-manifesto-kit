@@ -1,71 +1,25 @@
 ---
 name: sdd-feature-author
-description: Scaffolds or updates one feature folder (requirements, tasks, scenarios) as a unit in a docs/ SDD tree, with stable feature, requirement, task, and scenario IDs and traceability links. Use when adding or revising a feature.
+description: Creates or revises one feature folder of a docs/ SDD tree - requirements, tasks and scenarios together, with stable IDs and links between them. Use when a feature is added or changed.
 ---
 
-## Scope
+# SDD Feature Author
 
-- Create or revise exactly one feature folder per run at `features/F<NNN>_<short-name>/`,
-  producing or updating `requirements.md`, `tasks.md`, and `scenarios.md` together.
-- Assign and preserve IDs per the doc-set convention: feature `F<NNN>`, requirement
-  `F<NNN>-R<n>`, task `F<NNN>-T<n>`, scenario `F<NNN>-S<n>`.
-- Maintain traceability: each requirement links up to an `idea.md` scope item or
-  `roadmap.md` entry, and down to at least one task and one scenario.
-- Do not edit main or extension docs, rebuild `INDEX.md`, or renumber existing IDs.
+One folder per run: `features/F<NNN>_<short-name>/` with `requirements.md`, `tasks.md` and `scenarios.md`. The bundle's
+`sdd-doc-set` convention defines the schema and IDs; the templates are in `templates/features/F000_template/`.
 
-## Required Environment
+1. New feature: the next free `F<NNN>`. Revision: keep the folder and every existing ID; mark dropped items as superseded
+   instead of renumbering.
+2. `requirements.md`: summary, the `idea.md` scope item or `roadmap.md` entry it serves, requirements `F<NNN>-R<n>` with
+   acceptance criteria that can be observed, constraints, and what is out of scope.
+3. `tasks.md`: tasks `F<NNN>-T<n>`, each linked to its requirements, with status and dependencies.
+4. `scenarios.md`: Gherkin scenarios `F<NNN>-S<n>` linked to requirements, and a manual checklist.
+5. Every requirement has at least one task and one scenario; report those that do not.
 
-This skill ships in the SDD bundle and depends on files that travel with it:
-- the `sdd-doc-set` convention (feature-folder schema, ID scheme, traceability spine);
-- the feature templates under the bundle's `templates/features/F000_template/`.
+Ask when requirements contradict each other, when the feature serves nothing in `idea.md` or `roadmap.md`, or when its
+name collides with another feature. Other documents and `INDEX.md` stay untouched.
 
-If either is unavailable, report it as a blocker before writing.
+## Output
 
-## Inputs
-
-- Feature intent and short name.
-- The `idea.md` scope item or `roadmap.md` entry the feature serves.
-- Mode: `new` or `revise` (with the existing feature ID when revising).
-
-## Procedure
-
-Apply the Stop Conditions throughout; halt and report when any is met.
-
-1. Determine the feature ID: in `new` mode use the next free sequential `F<NNN>`; in
-   `revise` mode use the existing folder. Build the slug `F<NNN>_<short-name>`.
-2. Write `requirements.md`: summary, the served `idea`/`roadmap` link, requirements with
-   `F<NNN>-R<n>` IDs, acceptance criteria, constraints, and explicit out-of-scope.
-3. Write `tasks.md`: tasks with `F<NNN>-T<n>` IDs, each linked to the requirement(s) it
-   implements, with status and dependencies.
-4. Write `scenarios.md`: Gherkin scenarios with `F<NNN>-S<n>` IDs linked to requirements,
-   plus a manual verification checklist.
-5. Verify each requirement has at least one task and one scenario. Flag any requirement,
-   task, or scenario that lacks a link as a traceability gap.
-6. Note that `INDEX.md` needs re-syncing. Do not edit `INDEX.md` here.
-
-## Stop Conditions
-
-Stop and report a blocker when:
-- a requirement cannot be traced up to an `idea.md` or `roadmap.md` item;
-- two stated requirements directly conflict;
-- the chosen feature ID or slug collides with an existing feature.
-
-## Output Contract
-
-Emit:
-
-`Skill: sdd-feature-author - output below`
-
-Then include:
-
-| Field | Content |
-| --- | --- |
-| Status | `completed`, `blocked`, or `skipped` |
-| Feature | `F<NNN>_<short-name>` |
-| Mode | `new` or `revise` |
-| Requirements | Count and IDs |
-| Tasks | Count and IDs |
-| Scenarios | Count and IDs |
-| Traceability gaps | Requirements without a task or scenario, or `none` |
-| INDEX sync needed | `yes` |
-| Blockers | Unresolved issues, or `none` |
+`Skill: sdd-feature-author - output below`, then the folder, new or revised, requirement, task and scenario IDs,
+traceability gaps, that `INDEX.md` needs a sync, and any blocker.

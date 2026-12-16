@@ -30,6 +30,8 @@ Typical signals:
 - Tool, API, CLI, MCP, or service usage is generic, stale, or not checked against available schemas or current official documentation
 - The artifact is tied to a specific project but should become reusable kit content
 
+For skills, `.claude/docs/skill-template.md` decides first. Missing stop conditions, "never do" lists, verification steps, output tables or an output header are gaps only where that template asks for them: a destructive, irreversible or outward action, an input that cannot be found, or a later stage that waits for the result. Do not propose adding what the template leaves out.
+
 ## Boundaries
 
 Do not use this agent to:

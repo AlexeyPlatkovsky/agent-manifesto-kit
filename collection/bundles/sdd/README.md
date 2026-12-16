@@ -37,7 +37,7 @@ convention is the single source of truth. This README does not restate it.
 ## Recommended companions
 
 `RECOMMENDS.md` lists optional capabilities from the general collection that complement the
-spec-to-build-to-verify loop (brainstorm, business-analyst, implement-feature, test-writer,
+spec-to-build-to-verify loop (brainstorm, test-writer, test-review,
 code-reviewer, and so on). None are required — the bundle works on its own. `kit-adopt` and
 the SDD pipelines surface them as opt-in suggestions at install time and after the spec docs
 are created.

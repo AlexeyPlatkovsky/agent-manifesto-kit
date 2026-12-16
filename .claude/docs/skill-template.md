@@ -1,85 +1,78 @@
 # Skill Template
 
-Use this template for project-internal skills under `collection/skills/<name>/SKILL.md`.
+Use this template for skills under `collection/skills/`, `collection/bundles/*/skills/` and `.claude/skills/`.
 
-AI skill guidance treats a skill as a directory with a required `SKILL.md` file. The file starts with YAML frontmatter, then Markdown instructions. The `description` is the invocation signal: it should state what the skill does and the situations that make it relevant.
+A skill is a directory with a required `SKILL.md`: YAML frontmatter, then Markdown instructions. Readers are
+current frontier models (2026: Claude 5, GPT-6, Gemini 4). Write what they cannot know, not how to work well.
 
-Do not add a separate invocation-use section unless a provider target explicitly requires it. Put invocation criteria in `description`. Put operational limits in `Scope`, `Boundaries`, `Stop Conditions`, or the procedure section.
+## Limits
+
+`test/skill-format.test.js` checks these:
+
+- `SKILL.md` is at most 8192 bytes. Detail that only some runs need goes to `references/`, one level deep,
+  linked from `SKILL.md` with the condition for reading it ("Read X before the first zone").
+- `description` is at most 500 characters and valid YAML; quote it when it contains a colon and a space.
+- `name` equals the folder name. It names the capability, not a persona.
+- Links to files inside the skill resolve.
+
+A reference file over 100 lines starts with a table of contents.
 
 ## File Shape
 
 ```markdown
 ---
 name: <lowercase-hyphenated-name>
-description: <what this skill does and the situations where it should be used>
+description: <what it does, when to use it, when not to if a neighbour is close>
 ---
 
-## Scope
+# <Title>
 
-- <What this skill may handle>
+<One or two sentences: the result and the boundary.>
 
-## Procedure
+## Prerequisites      (only with an external tool, CLI, MCP server or service: install, verify, link)
 
-1. <Concrete step>
-2. <Concrete step>
-3. <Concrete step>
+## Procedure          (numbered only when the order matters; otherwise goals and rules)
 
-## Output Contract
+## Boundaries         (what needs the user's word, what is out of scope)
 
-Emit:
-
-`Skill: <name> - output below`
-
-Then include:
-
-<Required fields, table, or response shape. If the skill's output is the file change itself, state that explicitly.>
+## Output             (what the report must contain)
 ```
 
-Add a `## Prerequisites` section when the skill depends on an external tool, CLI, MCP server, or third-party service, covering install and verify steps and a link to the tool.
+Only the frontmatter and a body are required. Leave out a section that would state the obvious.
 
-## Minimal Example
+## What to Write
 
-```markdown
----
-name: changelog-update
-description: Appends a new entry to CHANGELOG.md when the user finishes a release-worthy change and wants the changelog reflected.
----
+- Facts: tools, commands, paths, formats, versions, thresholds, licences, measured results.
+- Decisions the owner made and the reason in a few words.
+- Failure modes seen in real runs, with the fix.
+- Checks with a concrete pass condition: a command, a number, a frame to look at.
+- Exact sequences only for fragile operations, preferably as a script.
 
-## Scope
+## What to Leave Out
 
-- Add a single dated entry under the Unreleased or current version heading.
+- Habits current models already have: read the code first, follow conventions, run the tests, do not invent facts,
+  do not overwrite unrelated work, verify before reporting.
+- The same rule in several sections (`Safety`, `Stop Conditions`, `Verification`, `Output`). State it once.
+- Stops for ordinary obstacles. Ask for confirmation only before an action that is destructive, irreversible,
+  visible outside the project, or beyond the request, and when a missing input cannot be found or safely assumed.
+  For anything else: say what to do, continue with the unaffected part, report the gap.
+- `never` and `must` without a reason. A model reads them as absolute; write the exception or the reason.
+- Standing orders to delegate or to review everything. Tie them to size or risk.
+- Ready-made output tables for human readers. Name the facts the report needs.
+- Model names, unless the skill runs that model. Keep those in one configurable place.
 
-## Procedure
+## Output Header
 
-1. Read CHANGELOG.md and locate the target heading.
-2. Insert a bullet describing the change under the correct category (Added, Changed, Fixed, Removed).
-3. Save the file.
+Emit `Skill: <name> - output below` only when a pipeline or manager waits for the result as a gate. Then state the
+fields that the next step reads. Otherwise the report is plain text.
 
-## Output Contract
+## Related Rules
 
-Emit:
-
-`Skill: changelog-update - output below`
-
-Then state the file edited and the bullet that was inserted.
-```
-
-## Authoring Notes
-
-- Keep the skill focused on one repeatable execution workflow.
-- Keep routing and cross-agent sequencing outside skills.
-- Keep copy-pasteable collection skills minimal; avoid optional frontmatter and project-local references unless they are required for the skill to work.
-- Reference supporting files by path when they exist so the agent knows when to load them (for example: `See examples/foo.md for a worked case.`).
-- Move long examples, schemas, or reference material into sibling files instead of bloating `SKILL.md`.
-- Use `description` for discovery and invocation boundaries; use body sections for execution.
-- Keep the artifact under the 150-line guideline unless extra length is justified by clarity, correctness, safety, or output contracts.
-
-## Claude Documentation Basis
-
-- Claude Code skills are directories containing a `SKILL.md` entrypoint with YAML frontmatter and Markdown instructions.
-- Claude uses the skill description to decide when to load a skill automatically.
-- Supporting files such as scripts, references, assets, examples, and templates are optional and should be referenced from `SKILL.md`.
+- Routing and cross-agent sequencing stay outside skills, in a pipeline or the manager.
+- Skills under `collection/` follow `.claude/conventions/capability-portability.md`.
 
 Sources:
 - https://code.claude.com/docs/en/skills
-- https://claude.com/docs/skills/how-to
+- https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
+- https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra
+- https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2

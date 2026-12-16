@@ -60,11 +60,7 @@ Run the commands from the project root. Check the Stop Conditions before step 2;
 
 ## Output Contract
 
-Emit:
-
-`Skill: handoff - output below`
-
-Then include:
+Report:
 
 | Field | Value |
 | --- | --- |

@@ -342,7 +342,8 @@ class InstallAndAuditTests(Project):
         self.assertEqual(report["engine"], "threejs")
         self.assertEqual(report["hardcoded_models"][0]["models"], ["gpt-6.2-sol"])
         names = {s["name"] for s in report["suggest"]}
-        self.assertTrue({"art-direction-pass", "sfx-creator", "qa-automation", "astro-preview"} <= names)
+        self.assertTrue({"art-direction-pass", "sfx-creator", "qa-automation", "test-writer", "playwright-cli",
+                         "astro-preview"} <= names)
         self.assertEqual(report["game_dev"]["runtime"]["delegate.py"], "missing")
         quiet(install.main, ["--project", str(self.root), "--engine", "threejs"])
         self.write("tools/game-dev/pyramid.py", "# adapted\n")
