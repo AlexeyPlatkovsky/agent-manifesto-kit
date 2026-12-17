@@ -50,5 +50,5 @@ description: Write and organize game code - domain modules, a simulation separat
 
 ## Output contract
 
-Emit `Skill: game-code - output below`, then: modules touched, data files and schemas added or
+Report modules touched, data files and schemas added or
 changed, tests added (with level), and the check.py lines.

@@ -17,16 +17,18 @@ def install(project=None):
         files.append(source / '.gitignore')
     files += sorted((source / 'scripts').glob('*.py'))
     files += sorted((source / 'tests').glob('*.py'))
-    files += [source / 'assets/report.html', source / 'assets/report-template.json', source / 'references/report-format.md',
-              source / 'references/providers.md']
+    files += sorted((source / 'references').glob('*.md'))
+    files += [source / 'assets/report.html', source / 'assets/report-template.json']
     payload = {}
     for path in files:
         if path.is_symlink():
             raise ValueError('Skill source files must not be symlinks: ' + str(path))
         payload[path.relative_to(source)] = path.read_bytes()
+    # Only SKILL.md gets ${CLAUDE_SKILL_DIR} expanded when it loads; references keep the <skill> placeholder it defines.
     text = payload[Path('SKILL.md')].decode('utf-8')
     text = text.replace('`$self-reflection`', '`/self-reflection`')
     text = re.sub(r'<skill>/([\w./-]+)', lambda m: '"${CLAUDE_SKILL_DIR}/' + m[1] + '"', text)
+    text = text.replace('`<skill>` is this skill\'s folder.', '`<skill>` in the references is this skill\'s folder, `${CLAUDE_SKILL_DIR}`.')
     note = ('This Claude Code package reviews Codex JSONL, Claude Code transcripts and agy transcripts; Claude Code keeps'
             ' transcripts for cleanupPeriodDays only, and agy conversations without a transcript cannot be reviewed.')
     if note not in text:

@@ -114,9 +114,10 @@ Flag acceptance-test artifacts that can generate expectations and passing observ
 ### Concision Checks
 
 For every instruction artifact:
-- If it exceeds the 150-line guideline, decide whether the extra length is justified by clarity, correctness, safety, or necessary output contracts.
+- Skills: `SKILL.md` is at most 8192 bytes and follows `.claude/docs/skill-template.md`, including its list of what to leave out. Flag generic working habits, stops for ordinary obstacles, unconditional delegation and absolutes without a reason as `Concision` or `Over-constraint` findings.
+- Other artifacts: if one exceeds the 150-line guideline, decide whether the extra length is justified by clarity, correctness, safety, or necessary output contracts.
 - Suggest concrete trimming only when content is duplicated, overly explanatory, project-specific, better owned by another artifact, or too detailed for the artifact layer.
-- Do not recommend removing required prerequisites, stop triggers, safety constraints, output contracts, verification steps, or error handling unless they can be merged without weakening behavior.
+- Do not recommend removing prerequisites, confirmation for destructive or outward actions, measured thresholds, licences or owner decisions. Generic verification reminders and output tables that no later step reads may go.
 - When trimming is possible, use the `Area` value `Concision` and include the smallest safe trim in `Suggested fix`.
 
 ## Output Contract

@@ -1,6 +1,6 @@
 # Unit brief
 
-The unit brief is one file, `assets/units/<id>/BRIEF.md`: what must not be lost, what the machine consists of, the order to build it in and what it will be accepted by. Whoever builds or reviews the machine without having seen the discussion works from it. Start it in Phase 1 from the user's request and the references (sections 1–4 and 9), complete it with the spec (sections 5–8), and extend it after every user decision. The user reads and corrects it before anything is built.
+The unit brief is one file, `assets/units/<id>/BRIEF.md`: what must not be lost, what the machine consists of, the order to build it in and what it will be accepted by. Whoever builds or reviews the machine without having seen the discussion works from it. Start it in the concept phase from the user's request and the references (sections 1–4 and 9), complete it with the spec (sections 5–8), and extend it after every user decision. The user reads and corrects it before anything is built.
 
 Why a separate file: decisions live in `docs/art/units.md`, numbers in the spec, parts in the part breakdown. A builder and a reviewer need one entry point that links to those and retells none of them.
 

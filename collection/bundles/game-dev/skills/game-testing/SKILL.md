@@ -1,13 +1,13 @@
 ---
 name: game-testing
-description: Test a game with a real pyramid - many unit tests of rules and data, fewer component and integration tests, a few end-to-end playthroughs; run only what a change can affect while working, keep every system in a test range, and check the shape with a script. Use when adding or changing tests, fixing a regression, or when tests are slow, flaky or top-heavy.
+description: Test a game with a real pyramid - many unit tests of rules and data, fewer component and integration tests, a few end-to-end playthroughs; run only what a change can affect while working, and check the shape with a script. Use when adding or changing tests, fixing a regression, or when tests are slow, flaky or top-heavy.
 ---
 
 # Game testing
 
 ## Prerequisites
 
-- `game-dev.json` (`engine`, `tests`, `commands.test`) and `tools/game-dev/` from `game-dev-setup`.
+- `game-dev.json` (`engine`, `tests`, `commands.test`, `policies.test_range`) and `tools/game-dev/` from `game-dev-setup`.
 - The engine profile in skill `game-code` names the folders, suffixes and runners.
 
 ## Rules
@@ -38,21 +38,28 @@ description: Test a game with a real pyramid - many unit tests of rules and data
 
 ## Test range
 
-The main menu has New Game, Test Range, Settings and Exit (unfinished entries greyed out). In the
-test range every system is reachable: spawn units or objects for either side, tune data values
-live with sliders, toggle debug overlays, read FPS, collapse sections. A new system without a
-test-range entry is not done. The engine profile in `game-code` says how to build it. The
-user's manual checks happen there; give them a short numbered list of what to check.
+A test range is a scene where each system can be tried alone: spawn units or objects for either side,
+tune data values live with sliders, toggle debug overlays, read FPS. The project decides with
+`policies.test_range` in game-dev.json:
+
+- `required`: the range opens from the main menu, and a new or changed system gets its entry in the
+  same change.
+- `optional` (default): keep an existing range current; propose one when systems are hard to reach by
+  playing.
+- `none`: use the game itself or a debug command.
+
+The engine profile in `game-code` says how to build it. Give the user a short numbered list of what
+to check by hand, there or in the game.
 
 ## Procedure
 
 1. List the behaviors the change adds or alters; pick the level for each.
 2. Write the failing test first for a bug or a new rule; watch it fail for the right reason.
 3. Implement, run the affected tests, then `pyramid.py`.
-4. Add or update the test-range entry for a new or changed system.
+4. Update the test range as `policies.test_range` asks.
 5. Run `check.py` and report its lines.
 
 ## Output contract
 
-Emit `Skill: game-testing - output below`, then: tests added or changed per level, the
+Report tests added or changed per level, the
 pyramid line (`test declarations: ...`), what was run while working, and the check.py lines.

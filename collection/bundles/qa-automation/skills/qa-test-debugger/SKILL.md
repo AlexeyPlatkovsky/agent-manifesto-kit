@@ -1,60 +1,24 @@
 ---
 name: qa-test-debugger
-description: Reproduces, diagnoses, and minimally fixes failing or flaky automated tests while preserving evidence about whether the cause is product code, test code, environment, or unknown.
+description: Reproduces, diagnoses and minimally fixes failing or flaky automated tests, with evidence whether the cause is the product, the test, data or the environment. Use for a red or unstable test; not for new coverage.
 ---
 
-## Scope
+# QA Test Debugger
 
-- Investigate failing, flaky, or suspicious automated tests.
-- Apply the smallest safe fix when the root cause is clear and within the approved task scope.
+A test is changed only when the test is wrong. Deleted or weakened assertions, refreshed snapshots, longer timeouts and
+retries hide product defects. They need evidence that the expected behavior changed or the test was incorrect.
 
-## Boundaries
+1. Reproduce with the narrowest command, in the environment that failed where possible. For a flaky test, repeat it
+   and vary order, parallelism and timing until you have a failure rate to compare with after the fix.
+2. If it does not reproduce, work from artifacts: trace, video, log, CI settings, recent changes. Say that the diagnosis is
+   indirect.
+3. Classify the cause with the bundle's `qa-verification` convention: product defect, test defect, selector drift,
+   fixture or data, environment, timing, or unknown.
+4. Fix the cause when it is clear and within the task. For a product defect outside the task, report it and leave the
+   test red. With an unknown cause, report what was ruled out instead of trying changes.
+5. Run the test again, a flaky one as often as before, and the tests that share the changed code or fixture.
 
-- Do not delete or weaken assertions to make tests pass.
-- Do not update snapshots, fixtures, or expectations unless evidence shows the expected behavior intentionally changed.
-- Do not mask product defects by changing tests.
-- Do not run broad suites before a targeted reproduction unless project conventions require it.
+## Output
 
-## Stop Conditions
-
-Stop and report blocked when:
-
-- the failing command, scenario, or artifact cannot be identified
-- the failure cannot be reproduced and no useful artifacts exist
-- required credentials, services, browsers, or dependencies are unavailable
-- the likely fix requires a product decision outside the approved task
-
-## Procedure
-
-If any stop condition applies, halt the procedure and report the blocker under the output
-contract.
-
-Apply Boundaries throughout; if the requested fix requires violating one, stop and report
-`blocked`.
-
-1. Record the failing command, scenario, environment, and available artifacts.
-2. Reproduce with the narrowest command or browser flow.
-3. Inspect test code, product code, fixtures, configuration, and artifacts relevant to the failure.
-4. Classify the likely cause as product defect, test defect, selector drift, fixture/data issue, environment blocker, flaky timing risk, or unknown.
-5. Apply a minimal fix only when the cause is clear and in scope.
-6. Re-run targeted verification and report any residual risk.
-
-## Output Contract
-
-Emit:
-
-`Skill: qa-test-debugger - output below`
-
-Then include:
-
-| Field | Content |
-| --- | --- |
-| Status | `completed`, `skipped`, or `blocked` |
-| Failure Scope | Test, command, scenario, or artifact investigated |
-| Reproduction | Command or browser flow and observed result |
-| Root Cause Classification | Product defect, test defect, selector drift, fixture/data issue, environment blocker, flaky timing risk, unknown |
-| Changed Files | Files changed with one-line reason, or `none` |
-| Verification | Commands run and pass/fail/skipped/blocked status |
-| Evidence | Logs, screenshots, traces, reports, or code references |
-| Residual Risk | Remaining uncertainty, or `none` |
-| Blockers | Missing context, unavailable environment, or out-of-scope decision, or `none` |
+`Skill: qa-test-debugger - output below`, then the test and command, how it was reproduced, the cause class with its
+evidence, files changed and why, the runs after the fix, and the remaining risk or blocker.

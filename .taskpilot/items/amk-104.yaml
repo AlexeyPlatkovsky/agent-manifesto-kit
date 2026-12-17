@@ -1,0 +1,22 @@
+schema_version: 1
+id: amk-104
+title: Revise all kit skills for current models (2.0.0)
+priority: normal
+type: feature
+status: in_progress
+created_at: '2026-12-16T19:58:14Z'
+updated_at: '2026-12-16T19:58:14Z'
+description: 'Problem: many skills repeat what current models do by themselves, stop work too early or exceed 8 KB. Scope: remove, merge, split and compact the skills in collection/ and .claude/ as the owner approved on 2026-12-16, add game-performance and game-playtest, release 2.0.0. Non-goals: CLI changes, skills installed outside this repository, the vendored .manifesto/.'
+created_by: Claude
+dor:
+- The audit of 2026-12-16 read every SKILL.md and gave a table of what to remove, merge, split, rewrite and compact.
+- Owner approved all proposed changes, a branch from feat/amk-102-handoff and version 2.0.0 on 2026-12-16.
+dod:
+- Every SKILL.md in collection/ and .claude/ is at most 8192 bytes, and a test checks size, description, name and links.
+- Removed and merged skills are named nowhere outside CHANGELOG.md and history, except in migration notes.
+- Thresholds, commands, scripts, licences and owner decisions of the split skills are kept in SKILL.md or references/.
+- The reported defects are fixed (machine-builder YAML, invalid JSON-LD advice, .docs/ references).
+- game-performance and game-playtest ship in the game-dev bundle.
+- README, CHANGELOG with a migration command, bundle docs, package.json and package-lock.json describe 2.0.0.
+- npm test passes; instruction-evaluator and artifact-acceptance-tester findings are resolved or reported.
+- No work commit, push or PR without the owner's request.

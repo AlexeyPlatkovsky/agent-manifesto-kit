@@ -2,7 +2,7 @@
 
     python3 install.py --project DIR --engine godot|threejs|other [--genre G] [--phase P]
         [--balance json|xlsx] [--commit on-request|after-checks] [--preview in-game|web-page]
-        [--test-command CMD] [--run-command CMD] [--dry-run] [--force | --force-file PATH ...]
+        [--test-range required|optional|none] [--test-command CMD] [--run-command CMD] [--dry-run] [--force | --force-file PATH ...]
 
 1. Copies the runtime (gamedev_config, delegate, balance, pyramid, instruction_size, check and
    prompts/) into tools/game-dev/. A copy that differs from this kit version is reported and
@@ -43,6 +43,11 @@ PREVIEW_TEXT = {
     "web-page": "show visual and UI changes on a local web page (cards, before/after labels, a short numbered "
                 "list of what to check).",
 }
+TEST_RANGE_TEXT = {
+    "required": "every new or changed system is reachable in the test range",
+    "optional": "keep an existing test range current",
+    "none": "the project has no test range",
+}
 
 
 def copy_runtime(root, dry, force, force_files, log):
@@ -68,7 +73,7 @@ def copy_runtime(root, dry, force, force_files, log):
 
 def new_config(args):
     cfg = {"version": 1, "engine": args.engine, "genre": args.genre or "", "phase": args.phase,
-           "policies": {"commit": args.commit, "preview": args.preview},
+           "policies": {"commit": args.commit, "preview": args.preview, "test_range": args.test_range},
            "models": gamedev_config.DEFAULTS["models"],
            "balance": {**gamedev_config.DEFAULTS["balance"], "source": args.balance},
            "commands": {"test": args.test_command or "", "run": args.run_command or ""},
@@ -96,7 +101,8 @@ def section_text(cfg):
               else "JSON imported from the XLSX workbooks in `" + balance["workbooks"] + "`; edit the workbooks")
     return template.format(engine=cfg["engine"], genre=cfg["genre"] or "unset", phase=cfg["phase"],
                            data=balance["data"], balance=source, commit=COMMIT_TEXT[cfg["policies"]["commit"]],
-                           preview=PREVIEW_TEXT[cfg["policies"]["preview"]])
+                           preview=PREVIEW_TEXT[cfg["policies"]["preview"]],
+                           test_range=TEST_RANGE_TEXT[cfg["policies"]["test_range"]])
 
 
 def write_section(root, cfg, dry, log):
@@ -137,6 +143,7 @@ def main(argv=None):
     p.add_argument("--balance", choices=gamedev_config.BALANCE_SOURCES, default="json")
     p.add_argument("--commit", choices=gamedev_config.COMMIT_POLICIES, default="on-request")
     p.add_argument("--preview", choices=gamedev_config.PREVIEW_POLICIES, default="in-game")
+    p.add_argument("--test-range", choices=gamedev_config.TEST_RANGE_POLICIES, default="optional")
     p.add_argument("--test-command")
     p.add_argument("--run-command")
     p.add_argument("--dry-run", action="store_true")

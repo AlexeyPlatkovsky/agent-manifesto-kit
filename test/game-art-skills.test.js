@@ -8,12 +8,17 @@ import { execFileSync, spawnSync } from "node:child_process";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILLS = {
-  "concept-scene-builder": ["references/field-lessons.md", "scripts/grid_overlay.py", "scripts/crop.py",
+  "concept-scene-builder": ["references/field-lessons.md", "references/foundations.md",
+    "references/kit-and-layout.md", "references/assets.md", "references/defect-pass.md",
+    "references/assembly-and-look.md", "scripts/snapshot.sh", "scripts/grid_overlay.py", "scripts/crop.py",
     "scripts/blend.py", "scripts/test_tools.py", "agents/openai.yaml"],
   "machine-builder": ["assets/spec.example.yaml", "scripts/validate.py", "scripts/solidkit.py", "scripts/section.py",
     "scripts/mesh_fidelity.py", "references/brief.md", "references/solids.md", "references/generated-mesh.md",
-    "references/field-lessons.md", "agents/openai.yaml"],
-  "concept-asset-builder": ["references/wear-language.md", "references/field-lessons.md",
+    "references/field-lessons.md", "references/foundations.md", "references/concept.md", "references/profiles.md",
+    "references/blueprint.md", "references/detailing.md", "references/review.md",
+    "references/export-and-validation.md", "scripts/snapshot.sh", "agents/openai.yaml"],
+  "concept-asset-builder": ["references/reference-and-spec.md", "references/wear-description.md",
+    "references/build-and-transfer.md", "references/review.md", "references/wear-language.md", "references/field-lessons.md",
     "references/examples/postbox_blender.py", "assets/templates/agent_brief.md", "assets/templates/rubric.json",
     "assets/templates/zones.json", "scripts/init_workspace.sh", "scripts/wear_stats.py", "scripts/overlay_masks.py", "scripts/codex_review.sh",
     "scripts/measure_silhouette.py", "scripts/blender/studio.py", "scripts/threejs/studio.js", "scripts/godot/capture.gd",

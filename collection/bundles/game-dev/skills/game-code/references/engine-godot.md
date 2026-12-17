@@ -40,6 +40,6 @@ tools/                 # headless and Blender scripts, tools/game-dev/
 
 ## Test range
 
-A `scenes/test_range/` scene behind the main menu's Test Range entry; sliders write into the data
+When `policies.test_range` asks for one: a `scenes/test_range/` scene behind the main menu's Test Range entry; sliders write into the data
 registry at runtime, overlays are `CanvasLayer` nodes toggled from the range panel. What the range
 must offer is in skill `game-testing`.

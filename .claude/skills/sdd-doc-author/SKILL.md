@@ -1,69 +1,21 @@
 ---
 name: sdd-doc-author
-description: Authors or updates a single main or extension document in a docs/ SDD tree from the matching template, keeping each document within its ownership boundary. Use when creating or revising idea, architecture, design, testing, roadmap, an ADR, or an extension doc (api, db, security, operations, integrations, glossary).
+description: Writes or updates one document of the docs/ SDD tree from its template, inside its ownership boundary. Use for idea, architecture, design, testing, roadmap, an ADR, or an extension doc (api, db, security, operations, integrations, glossary).
 ---
 
-## Scope
+# SDD Doc Author
 
-- Create or revise exactly one document per run: a main doc (`idea`, `architecture`,
-  `design`, `testing`, `roadmap`), one ADR under `decisions/`, or one extension doc.
-- Keep the document within the concern it owns per the doc-set convention; link to other
-  docs instead of duplicating their content.
-- Do not create or edit feature folders, rebuild `INDEX.md`, or invent facts. Work and feature
-  records belong in Taskpilot and are handled by `sdd-feature-author`.
+`.claude/conventions/sdd-doc-set.md` decides what each document owns, the tiers, the split rule and the IDs. Templates are
+in `.claude/sdd/templates/docs/`.
 
-## Required Environment
+- One document per run. Work and feature records belong in Taskpilot (`sdd-feature-author`), the index to `sdd-index-sync`.
+- Write from confirmed sources: the user, the repository, existing docs. Mark inferences as assumptions.
+- Material another document owns becomes a link, not a copy. When a section of `architecture.md` outgrows the overview,
+  move it to the extension doc and leave a summary and a link.
+- Ask when two documents could own the content, when it contradicts an owning document, or when the document is not in
+  the project's tier.
 
-This skill ships in the SDD bundle and depends on two files that travel with it:
-- the `sdd-doc-set` convention (document ownership, tiers, extension-doc vocabulary,
-  split rule, ID scheme) — the authority for every decision below;
-- the matching template under the bundle's `templates/docs/`.
+## Output
 
-If either is unavailable, report it as a blocker before writing.
-
-## Inputs
-
-- Target document and whether the run is `new` or `revise`.
-- The project tier (`Lean`, `Standard`, `Full`) when relevant to whether the doc applies.
-- Confirmed source content from the user, repository evidence, or existing docs.
-
-## Procedure
-
-Apply the Stop Conditions throughout; halt and report when any is met.
-
-1. Identify the target document and the concern it owns per the convention. If the doc is
-   not part of the project's tier, stop and report it.
-2. Load the matching template and, in `revise` mode, the existing document.
-3. Gather the confirmed inputs. Mark anything inferred as an assumption.
-4. Write or update the document section by section. Keep content inside the doc's ownership
-   boundary; when material belongs to another doc, place it there or leave a link, not a copy.
-5. For `architecture.md`, apply the convention's split rule: when a section would bloat the
-   overview, move detail to the named extension doc and leave a summary plus link behind.
-6. Note whether `INDEX.md` needs to be re-synced as a result of this change. Do not edit
-   `INDEX.md` here.
-
-## Stop Conditions
-
-Stop and report a blocker when:
-- the document's owning concern is ambiguous or overlaps another doc with no clear owner;
-- the requested content conflicts with content already owned by another doc;
-- required facts cannot be verified from user input, repository evidence, or existing docs.
-
-## Output Contract
-
-Emit:
-
-`Skill: sdd-doc-author - output below`
-
-Then include:
-
-| Field | Content |
-| --- | --- |
-| Status | `completed`, `blocked`, or `skipped` |
-| Document | File written or updated |
-| Mode | `new` or `revise` |
-| Sections | Sections created or changed |
-| Ownership & links | Content moved or linked to other docs, or `none` |
-| INDEX sync needed | `yes` or `no` |
-| Assumptions | Inferences used, or `none` |
-| Blockers | Unresolved issues, or `none` |
+`Skill: sdd-doc-author - output below`, then the file, new or revised, sections changed, content moved or linked,
+assumptions, whether `INDEX.md` needs a sync, and any blocker.

@@ -54,23 +54,8 @@ contract sets a different density or shading style.
 
 ## Organic Forms
 
-Heads, bodies, hair and similar organic forms are built from a few smooth parametric sections
-(superellipse rings or hull points whose widths, depths and heights are measured parameters),
-not traced from a reference mask row by row: sheet noise, ears and beards in a mask end up in
-the form. Bridge rings ring to ring into one quad mesh, or hull the sections and union the
-small closed parts (nose, ears) with an exact boolean. Run the checks below through Blender:
-`blender -b model.blend --python-exit-code 1 --python <skill>/scripts/mesh_report.py -- <args>`;
-`<skill>` is this installed skill's directory. Gate every iteration with
-`--organic --collection ORGANIC --json mesh.json`: each scoped mesh must have faces, pass
-the health checks, have one connected component and zero BVH self-overlap pairs, ignoring
-faces that share vertices. Put only the required organic meshes in that collection.
-Layers (hair, beard, clothing) are shells offset from the surface below; check named pairs
-with `--strict --pairs Hair:Head --json layers.json` and require zero overlaps. A missing
-surface yields `null` (`not_tested`) in the pair report and fails the gate.
-BVH checks detect surface intersections, not containment without surface contact; inspect
-layer placement in the required views too. Proportions come from landmarks (eyes, nose,
-mouth, joints) with a stated tolerance; an IoU above the contract's expected band suggests the form traces the
-drawing's noise.
+Heads, bodies and hair are built from a few smooth parametric sections, not traced from a mask row by row, and every
+iteration passes `mesh_report.py --organic`. Read [references/organic-forms.md](references/organic-forms.md) before building one.
 
 ## Tools
 
@@ -93,8 +78,6 @@ numpy. Blender's bundled Python has neither, so run them outside Blender.
 against the sheet's labels before building.
 
 ## Procedure
-
-Apply Stop Conditions immediately during every step; return the blocked work and evidence gaps.
 
 1. Confirm task criteria, reference priorities and requested deviations. Draft and confirm the
    spec before building: the workflow contract's measured spec with a scale anchor, one checklist
@@ -131,17 +114,8 @@ specific gap; do not quietly weaken criteria or keep iterating past the reserved
 
 ## Known Pitfalls
 
-- A flat plate placed on a lofted, curved surface gets swallowed by the bulge. Make pockets,
-  flaps and patches follow the surface.
-- Colours sampled from the reference are display (sRGB) values, and Blender's Base Color is
-  linear: convert before use. Lighting then shifts the rendered value either way, so treat the
-  first material colours as a starting point. Judge `colors.py` ratios against the task's
-  colour tolerances within the reserved stage. Preserve agreed colour management; Standard
-  can help untonemapped comparisons, while Filmic/AgX changes the displayed colour response.
-- AI-generated turnaround sheets often disagree slightly between views (head height, prop side).
-  Match the priority the user set, and report the conflict instead of averaging silently.
-- A rigged model renders in its animated pose unless the armature is set to rest.
-  `render_views.py` does this by default.
+Read [references/pitfalls.md](references/pitfalls.md) before building: parts on curved surfaces, sRGB
+against linear colours, views that disagree, rest pose.
 
 ## Output Contract
 

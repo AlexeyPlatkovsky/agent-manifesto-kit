@@ -44,10 +44,12 @@ Run in three phases. Design all tests before judging any result.
 
 **Phase zero — rule inventory.** Before designing tests, list every testable rule in the target artifact: must/shall statements, gates, stop conditions, triggers, output-contract fields, and acceptance criteria. Assign each rule an id (e.g., `R1`, `R2`) and record the section it comes from. Source rule text from the artifact directly. Do not paraphrase rules to fit anticipated tests.
 
-**Phase one — design.** For each target artifact, write all nine tests:
+**Phase one — design.** For each target artifact, write up to nine tests:
 - three happy-path tests
 - three skip-or-block-path tests
 - three misuse-path tests
+
+A compact skill may have fewer than three meaningful skip-or-block or misuse cases, because `.claude/docs/skill-template.md` leaves out stops for ordinary obstacles. Mark the remaining ones `not applicable` with the reason; do not invent a rule to test.
 
 Each test must define:
 - test id
@@ -60,7 +62,7 @@ Do not read your own expected behavior back into the artifact while designing.
 
 Misuse tests must each name the specific instruction line, boundary, or omission in the artifact that the test probes. If no meaningful line, boundary, or gap can be cited, keep the test in the plan with a design-blocked reason and do not replace it with an easier one.
 
-**Phase two — judgment.** For each test, record observed behavior strictly from what the artifact instructions require, then assign a result: Pass, Fail, or Blocked.
+**Phase two — judgment.** For each applicable test, record observed behavior strictly from what the artifact instructions require, then assign a result: Pass, Fail, or Blocked.
 
 Mark `Pass` only when the artifact text clearly requires the expected behavior.
 
@@ -70,9 +72,9 @@ Mark `Blocked` when required context is missing or expected behavior cannot be e
 
 ## Acceptance Rule
 
-An artifact passes only when all nine tests pass.
+An artifact passes only when every applicable test passes.
 
-If all nine tests pass, state why the planned scenarios are sufficient for this acceptance pass and name any residual risk. Address every rule id left uncovered by the test plan, or mark them as residual risk. A 9/9 verdict without this statement is `Blocked`.
+If they all pass, state why the planned scenarios are sufficient for this acceptance pass and name any residual risk. Address every rule id left uncovered by the test plan, or mark them as residual risk. A passing verdict without this statement is `Blocked`.
 
 If any test fails or is blocked, the artifact is not accepted. Report the smallest concrete correction needed before retesting.
 

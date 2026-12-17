@@ -16,7 +16,7 @@ description: Delegate game work to the roles in game-dev.json through tools/game
 | Role | Runs in | Writes | Use for |
 | --- | --- | --- | --- |
 | image | Codex (`models.image`) | one PNG under `paths.generated_art` plus its `.prompt.md` | concepts (3-4 variants for the user to pick), object sheets, textures |
-| code review | the other agent (`models.code_review` / `claude_review`) | nothing | every non-trivial code change before it is reported done |
+| code review | the other agent (`models.code_review` / `claude_review`) | nothing | a risky code change (see Rules), or on the user's request |
 | visual review | the other agent, fresh context (`models.visual_review` / `claude_review`) | nothing | any result that must match a concept or reference |
 | worker subagent | the session's own tool | the files of its task | a self-contained task the session can verify afterwards |
 
@@ -40,8 +40,12 @@ python3 tools/game-dev/delegate.py review visual --brief brief.md --attach shot.
 
 ## Rules
 
-- **Nothing is accepted by the context that made it.** The reviewer's findings are claims: check
-  each against the code or image, fix the real ones, say which you rejected and why.
+- **Review by risk.** Get an independent code review when a change touches saves, networking, the
+  simulation's rules, shared systems or data formats, is large, or has no test that would catch a mistake.
+  Otherwise tests and `check.py` are enough. A result that must match a concept gets a visual review,
+  because its author no longer sees the differences.
+- **Findings are claims.** Check each against the code or image, fix the real ones, say which you
+  rejected and why.
 - **At most three review rounds** for one piece of work; then stop and show the user what is left.
 - **Do not delegate tiny work.** A rename, a recolor or a one-line fix stays in the session.
 - **A worker's report is a claim.** Verify its result (tests, check.py, a look at the output)
@@ -54,5 +58,5 @@ python3 tools/game-dev/delegate.py review visual --brief brief.md --attach shot.
 
 ## Output contract
 
-Emit `Skill: game-delegation - output below`, then per run: role, tool and model (from the
+Report per run: role, tool and model (from the
 script's `Reviewer:` or `Generator:` line), inputs, output path, accepted and rejected findings.

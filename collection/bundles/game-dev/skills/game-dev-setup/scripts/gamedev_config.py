@@ -13,6 +13,7 @@ ENGINES = ("godot", "threejs", "other")
 PHASES = ("pre-alpha", "alpha", "beta", "release")
 COMMIT_POLICIES = ("on-request", "after-checks")
 PREVIEW_POLICIES = ("in-game", "web-page")
+TEST_RANGE_POLICIES = ("required", "optional", "none")
 BALANCE_SOURCES = ("json", "xlsx")
 TOOLS = ("codex", "claude")
 ROLES = ("image", "code_review", "visual_review", "claude_review")
@@ -50,7 +51,7 @@ DEFAULTS = {
     "engine": "other",
     "genre": "",
     "phase": "pre-alpha",
-    "policies": {"commit": "on-request", "preview": "in-game"},
+    "policies": {"commit": "on-request", "preview": "in-game", "test_range": "optional"},
     # Defaults only: the project owns these values and changes them here, never in scripts.
     "models": {
         "image": {"tool": "codex", "model": "gpt-6.2-sol", "effort": "high"},
@@ -112,6 +113,7 @@ def validate(cfg):
     policies = cfg.get("policies") or {}
     one_of("policies.commit", policies.get("commit"), COMMIT_POLICIES)
     one_of("policies.preview", policies.get("preview"), PREVIEW_POLICIES)
+    one_of("policies.test_range", policies.get("test_range"), TEST_RANGE_POLICIES)
     one_of("balance.source", (cfg.get("balance") or {}).get("source"), BALANCE_SOURCES)
     for role in ROLES:
         spec = (cfg.get("models") or {}).get(role)

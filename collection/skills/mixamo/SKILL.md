@@ -101,7 +101,7 @@ it (walks, runs); the script prints whether it applied. Bones are named `mixamor
 
 ## Output Contract
 
-Emit `Skill: mixamo - output below`, then state:
+Report:
 
 - character id, rig status and skeleton LOD (bone count if checked);
 - every downloaded file with its Mixamo animation name, product id, skin and in-place flags;

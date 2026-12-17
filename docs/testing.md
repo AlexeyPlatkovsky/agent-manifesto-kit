@@ -32,11 +32,13 @@ verification scenarios and evidence in the relevant Taskpilot feature item.
   path rewriting, duplicate and name-clash refusal, and missing descriptions.
 - Sync covers native layouts for both providers, the lock file, update-in-place, local-edit and
   unowned-file protection, `--force`, item and provider removal, and `--dry-run`.
-- Bundle scripts with logic of their own are tested from the Node suite: the `session-retro`
-  digest, Stop hook and installer run against synthetic Claude Code and Codex logs (skipped
+- Bundle scripts with logic of their own are tested from the Node suite: the
+  `self-reflection` session digest, Stop hook and installer run against synthetic Claude Code and Codex logs (skipped
   when `python3` is unavailable). Coverage includes private pending-tool state, partial/truncated
   logs, bounded summaries, native adoption/sync, executed hook wrappers, default/shared settings,
   preview, installation/removal, unrelated-hook preservation and invalid threshold flags.
+- `test/skill-format.test.js` checks every shipped and workshop skill: `SKILL.md` size (8192 bytes),
+  frontmatter that a strict YAML parser accepts, description length, name, and links to existing files.
 - Adoption option parsing covers space/equals provider forms and rejects malformed arguments
   before writing. Package preview checks that Python bytecode is excluded from `collection/`.
   Temporary packaging fixtures retain the real manifest's package-selection fields but omit

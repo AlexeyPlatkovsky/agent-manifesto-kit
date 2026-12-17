@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Performance"
+  short_description: "Measure frame time against a budget, find the cause, fix and recheck"
+  default_prompt: "Use $game-performance to find out why this scene is slow and bring it into budget."

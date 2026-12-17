@@ -34,11 +34,34 @@ jobs:
         (contains(github.event.comment.body, '/oc') || contains(github.event.comment.body, '/opencode'))
       )
     runs-on: ubuntu-latest
+    # Backstop for a stalled model call or an exhausted OpenCode quota;
+    # without it GitHub cancels the job only after 6 hours.
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+
+      # OpenCode has no shell here, so the diff is prepared for it. Both files live in
+      # .git/ to keep the work tree clean: OpenCode commits whatever it finds changed.
+      - name: Prepare the diff
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          git fetch --no-tags --depth=2 origin "refs/pull/$PR_NUMBER/merge"
+          git diff FETCH_HEAD^1 FETCH_HEAD > .git/opencode-review.diff
+          cat > .git/opencode-review.md <<'EOF'
+          # Review environment
+
+          You have read-only access: you can read, glob and grep files inside this repository.
+          There is no shell, and you cannot create or change files, run tests or open other paths.
+
+          - The full pull request diff is in `.git/opencode-review.diff`. Read it first, in parts if it is long.
+          - The repository files show the surrounding code. Open only the ones the diff makes relevant.
+          - Give the result as your final message. State what you could not check instead of trying to run it.
+          EOF
 
       - name: OpenCode review
         uses: sst/opencode/github@latest
@@ -53,3 +76,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          # Read-only. Everything not listed is denied, so nothing is left to "ask":
+          # nobody can answer a permission prompt in CI and the run would hang on it.
+          OPENCODE_PERMISSION: >-
+            {"*": "deny", "read": "allow", "glob": "allow", "grep": "allow",
+            "edit": "deny", "bash": "deny", "task": "deny", "external_directory": "deny"}
+          OPENCODE_CONFIG_CONTENT: >-
+            {"instructions": ["${{ github.workspace }}/.git/opencode-review.md"]}

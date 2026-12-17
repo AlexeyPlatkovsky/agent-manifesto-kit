@@ -12,6 +12,7 @@ key name.
 | `phase` | `pre-alpha` | `pre-alpha`, `alpha`, `beta`, `release` |
 | `policies.commit` | `on-request` | `on-request` or `after-checks` (commit each finished piece once check.py passes) |
 | `policies.preview` | `in-game` | `in-game` or `web-page` |
+| `policies.test_range` | `optional` | `required` (every new or changed system gets an entry), `optional` (keep an existing range current) or `none` |
 | `models.image` | codex `gpt-6.2-sol` `high` | image generation; always Codex |
 | `models.code_review` | codex `gpt-6.2-sol` `high` | independent code review, read-only |
 | `models.visual_review` | codex `gpt-6.2-sol` `high` | fresh-context visual review, read-only |

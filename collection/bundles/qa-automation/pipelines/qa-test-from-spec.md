@@ -31,7 +31,7 @@ If any Stop Condition applies, halt the pipeline and report the blocker instead 
 | --- | --- | --- |
 | 1. Intake | direct - confirm scope, target behavior, and available commands | concise scope note |
 | 2. Explore | `Agent: qa-explorer` | `Agent: qa-explorer - output below` |
-| 3. Write tests | `Skill: qa-test-writer` | `Skill: qa-test-writer - output below` |
+| 3. Write tests | `Skill: test-writer` (general collection) | `Skill: test-writer - output below` |
 | 4. Review tests | `Agent: qa-test-reviewer` | `Agent: qa-test-reviewer - output below` |
 | 5. Verify | direct - run gates defined by `qa-verification` and project commands | validation evidence |
 | 6. Documentation impact | direct - update or report docs impact if test commands, workflows, or behavior changed | docs impact note |

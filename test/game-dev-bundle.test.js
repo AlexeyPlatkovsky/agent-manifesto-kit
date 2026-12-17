@@ -8,7 +8,8 @@ import { execFileSync } from "node:child_process";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const BUNDLE = "collection/bundles/game-dev";
-const SKILLS = ["game-dev-setup", "game-planning", "game-code", "game-testing", "game-delegation"];
+const SKILLS = ["game-dev-setup", "game-planning", "game-code", "game-testing", "game-delegation", "game-performance",
+  "game-playtest"];
 const AGENTS = ["game-code-reviewer", "game-visual-reviewer", "game-image-generator"];
 const SETUP_RESOURCES = ["scripts/audit.py", "scripts/install.py", "scripts/check.py", "scripts/delegate.py",
   "scripts/balance.py", "scripts/pyramid.py", "scripts/instruction_size.py", "scripts/gamedev_config.py",
@@ -87,8 +88,7 @@ test("game-dev setup installs a lean, idempotent configuration into a Godot proj
 
 test("game-dev and its always-offered companions stay within the bundle's own instruction limits", () => {
   const skills = [...SKILLS.map((n) => join(ROOT, BUNDLE, "skills", n, "SKILL.md")),
-    ...["roadmap", "astro-preview"].map((n) => join(ROOT, "collection/skills", n, "SKILL.md")),
-    join(ROOT, "collection/bundles/session-retro/skills/session-retro/SKILL.md")];
+    ...["roadmap", "astro-preview", "self-reflection"].map((n) => join(ROOT, "collection/skills", n, "SKILL.md"))];
   for (const file of skills) {
     const text = readFileSync(file, "utf8");
     assert.ok(text.length <= 10000, `${file}: ${text.length} chars`);

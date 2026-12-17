@@ -4,6 +4,67 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.0 - 2026-12-16
+
+The skills were revised for current models (Claude 5, GPT-6, Gemini 4). They now hold facts, decisions, thresholds
+and known failures, and leave out working habits those models have anyway.
+
+### Migration
+
+`agentkit sync` stops in a project whose `.agentkit-lock.json` names an item that no longer exists. Run this once per
+project; a name the project does not have only prints a warning:
+
+```bash
+agentkit sync --remove explain-code,implement-feature,refactor-code,task-discovery,task-validation,business-analyst,task-complete,memory-management,meta-tags-optimizer,schema-markup-generator,frontend-impeccable-polish,session-retro
+```
+
+- `session-retro`: if its Stop hook is registered, first run `install_hooks.py --remove` of the old copy, or after the
+  migration `agentkit sync self-reflection` and then its `install_hooks.py`, which replaces the old entry (add `--shared` if the hook was installed that way).
+- `qa-automation`: add `agentkit sync test-writer playwright-cli` (or `adopt` each); the bundle no longer has its own copies.
+  If you adopted the bundle's pipelines, refresh them with `agentkit adopt qa-automation --force`; it overwrites local edits in the bundle.
+- Copies made with `agentkit adopt` are in no lock file; delete the folders of the removed skills by hand, also
+  `qa-test-writer`, `qa-playwright-cli` and the `retro-analyst` agent.
+- A locally modified copy of a removed skill is kept by `sync` unless `--force` is given.
+
+### Removed
+
+- `explain-code`, `implement-feature`, `refactor-code`, `task-discovery`, `task-validation`, `business-analyst`,
+  `task-complete` and `memory-management`: current models do this without a skill.
+- `meta-tags-optimizer` and `schema-markup-generator` (the latter also advised comments inside JSON-LD, which is invalid).
+
+### Changed
+
+- **Merged:** `qa-playwright-cli` into `playwright-cli`, `qa-test-writer` into `test-writer` (red phase or coverage),
+  `frontend-impeccable-polish` into `frontend-impeccable-design`, and the `session-retro` bundle with its
+  `retro-analyst` agent into `self-reflection` as a quick retro of one session, with the same digest script and Stop hook.
+- **Every `SKILL.md` is at most 8192 bytes.** Nine larger skills keep the procedure and the rules in `SKILL.md` and have the detail in
+  `references/`: `machine-builder`, `concept-scene-builder`, `concept-asset-builder`, `art-direction-pass`, `self-reflection`,
+  `sfx-creator`, `astro-preview`, `blender-reference-model` and `blender-mocap-retarget`.
+- `frontend-impeccable-design` is rewritten: the list of default looks is up to date, and most absolute bans became choices that need a reason.
+- Shorter: `review-code`, `test-writer`, `test-review`, `qa-test-debugger`, `work-with-git`, `documentation-maintenance`, `frontend-audit`,
+  `prepare-release-notes`, `pencil-design`, `playwright-cli`, `kit-adopt` and the three `sdd-*` skills. Confirmation is asked for
+  destructive, irreversible or outward actions, not for ordinary errors.
+- The `Skill: <name> - output below` header stays only where a pipeline or manager waits for it.
+- `game-dev`: an independent code review depends on risk instead of following every non-trivial change; smaller tasks than one per
+  feature are created when the user wants them; `policies.test_range` in `game-dev.json` (`required`, `optional`, `none`; default
+  `optional`) replaces the mandatory test range. Set `required` to keep the former rule.
+
+### Added
+
+- `game-performance` (`game-dev` bundle): frame budget for the target devices, measuring in Godot and Three.js, finding the cost,
+  usual fixes.
+- `game-playtest` (`game-dev` bundle): playing the build as an evaluator with evidence, and short playtests for the user.
+- `scripts/snapshot.sh` in `machine-builder`, `concept-scene-builder` and `art-direction-pass`: records and restores working-tree states
+  without commits. It replaces the shell function the three skills carried in their text.
+
+### Fixed
+
+- `machine-builder`: the `description` was not valid YAML for strict parsers.
+
+### Internal
+
+- `test/skill-format.test.js` checks the size, frontmatter, name and links of every skill.
+
 ## 1.8.10 - 2026-12-16
 
 ### Added

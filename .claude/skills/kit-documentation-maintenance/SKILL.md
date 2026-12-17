@@ -1,51 +1,20 @@
 ---
 name: kit-documentation-maintenance
-description: Checks whether completed non-trivial project changes require documentation updates and applies narrow updates when behavior, interfaces, workflows, or structure changed.
+description: Checks whether a completed non-trivial change in this repository needs documentation updates and makes the narrow ones. Use after changes to behavior, commands, structure, workflows or shipped capabilities.
 ---
 
 # Documentation Maintenance
 
-## Purpose
+Start from the actual diff. Documentation roots: `README.md`, `CHANGELOG.md`, `docs/`,
+`.claude/docs/project_specification.md`, bundle READMEs and `RECOMMENDS.md`, `collection/NOTICE.md`.
 
-Keep Agent Manifesto Kit documentation synchronized with completed changes.
+- A changed or removed capability: search all roots for its name, including examples and tables.
+- Update only what the change made wrong or incomplete. Docs state facts; behavioral rules stay in `AGENTS.md`,
+  skills and conventions.
+- If code and docs disagree and the diff does not settle which is right, report the conflict instead of choosing.
 
-## Template Reference
+## Output
 
-This skill follows `.claude/docs/skill-template.md`.
-
-## Scope
-
-- Run after non-trivial work that changes project behavior, interfaces, commands, architecture, workflows, repository structure, domain facts, or known failure modes.
-- Skip pure discussion or inventory work.
-- Skip documentation-only work that already updated the affected docs.
-- Skip trivial edits with no developer-visible or user-visible effect.
-
-## Inputs
-
-- Summary of actual changes made.
-- Relevant diff or changed file list.
-- Authoritative docs from `.claude/docs/project_specification.md`, `.docs/`, and `README.md`.
-
-## Procedure
-
-1. Identify what changed from the actual diff or executed steps.
-2. Locate the smallest relevant documentation roots.
-3. Decide whether docs are affected.
-4. If the needed documentation update is clear and in scope, update only affected docs.
-5. If docs should change but the update is unclear or risky, report the blocker instead of guessing.
-
-## Output Contract
-
-Emit:
-
-`Skill: kit-documentation-maintenance - output below`
-
-Include:
-
-| Status | Docs Checked | Result |
-| --- | --- | --- |
-
-Status must be one of:
-- documentation updated
-- documentation checked and no update needed
-- documentation update needed but blocked
+`Skill: kit-documentation-maintenance - output below`, then one status: `documentation updated`,
+`documentation checked and no update needed`, or `documentation update needed but blocked`, with the files checked and
+changed and, when blocked, the decision needed.
