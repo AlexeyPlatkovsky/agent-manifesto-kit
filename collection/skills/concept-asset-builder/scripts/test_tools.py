@@ -97,7 +97,7 @@ class ToolsTest(unittest.TestCase):
         zones = json.loads((self.ws / "reference/zones.json").read_text())
         zones["height_m"] = 2.0
         zones["bands"] = {"all": [0.0, 2.0]}
-        # the synthetic chip is ~12x16 cm: the chip window must be wider than the chips (see SKILL.md Phase 3 traps)
+        # the synthetic chip is ~12x16 cm: the chip window must be wider than the chips (see the traps in references/wear-description.md)
         zones["chip"]["window_m"] = 0.3
         (self.ws / "reference/zones.json").write_text(json.dumps(zones))
         run(sys.executable, "-B", "tools/wear_stats.py", cwd=self.ws)

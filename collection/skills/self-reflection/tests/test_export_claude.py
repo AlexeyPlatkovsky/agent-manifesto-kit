@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -28,9 +29,12 @@ class ExportTests(unittest.TestCase):
         content = (destination / 'SKILL.md').read_text()
         self.assertIn('/self-reflection', content)
         self.assertIn('${CLAUDE_SKILL_DIR}', content)
-        self.assertNotIn('<skill>', content)
+        self.assertNotIn('<skill>/', content)
         self.assertIn('Codex JSONL, Claude Code transcripts and agy transcripts', content)
         self.assertFalse((destination / 'agents').exists())
+        for target in re.findall(r'\]\((references/[^)]+)\)', content):
+            self.assertTrue((destination / target).is_file(), target)
+        self.assertTrue((destination / 'scripts/session_digest.py').is_file())
         self.assertEqual([p.relative_to(destination).as_posix() for p in destination.rglob('*.json')], ['assets/report-template.json'])
         self.assertTrue((destination / 'assets/report.html').is_file())
         self.assertFalse(any(destination.rglob('*.pyc')))

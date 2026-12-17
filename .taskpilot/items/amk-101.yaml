@@ -14,4 +14,4 @@ dor:
 dod:
 - collection/skills/roadmap carries the new template.html, roadmap.py, unit tests and format.md section; the kit's own SKILL.md and post-commit.sh stay as they are.
 - python3 -m unittest for the skill and npm test pass; artifact-acceptance-tester reviews the changed output contract.
-- Version 1.8.9 in package.json, package-lock.json and CHANGELOG.md; committed on feat/amk-101-roadmap-fold-and-task-card; no push, PR or release without the owner's request.
+- Version 2.0.1 in package.json, package-lock.json and CHANGELOG.md; committed on feat/amk-101-roadmap-fold-and-task-card; no push, PR or release without the owner's request.

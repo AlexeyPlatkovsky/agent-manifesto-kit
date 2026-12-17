@@ -8,9 +8,10 @@
 - Code is split into domain modules. Gameplay numbers and content live in `{data}` ({balance}),
   never in logic. Layout, data and engine rules: skill `game-code`.
 - Write each test at the lowest pyramid level that catches the behavior. While working, run the
-  tests the change can affect; every system is reachable in the test range. Skill `game-testing`.
-- Images are generated, and code and visuals are reviewed, by the roles in `game-dev.json` through
-  `tools/game-dev/delegate.py`; nothing is accepted by the context that made it. Skill `game-delegation`.
+  tests the change can affect; {test_range}. Skill `game-testing`. Frame budget: skill
+  `game-performance`; trying the build as a player: skill `game-playtest`.
+- Images are generated, and risky code and visuals that must match a concept are reviewed, by the roles
+  in `game-dev.json` through `tools/game-dev/delegate.py`. Skill `game-delegation`.
 - Text for AI readers (instructions, prompts, code comments) is English. Player-facing text lives
   in localization files.
 - Commits: {commit}

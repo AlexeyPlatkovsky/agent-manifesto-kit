@@ -41,7 +41,7 @@ tools/                 # simulations, Blender scripts, tools/game-dev/
 
 ## Test range
 
-A `?range` route behind the main menu's Test Range entry; sliders write into the loaded data at
+When `policies.test_range` asks for one: a `?range` route behind the main menu's Test Range entry; sliders write into the loaded data at
 runtime, and the stats panel shows FPS and `renderer.info` draw calls. What the range must offer
 is in skill `game-testing`. Profile written against Vitest 3, Playwright 1.5x and three.js r17x;
 check the project's versions.

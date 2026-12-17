@@ -48,6 +48,19 @@ Refresh previously synced project capabilities separately, from each project:
 agentkit sync
 ```
 
+### Upgrade to 2.0.0
+
+Version 2.0.0 removes ten skills and merges four more items into others. `agentkit sync` stops in a project whose
+`.agentkit-lock.json` still names one of the items below, so run this once per project. Names that the project
+does not have only print a warning:
+
+```bash
+agentkit sync --remove explain-code,implement-feature,refactor-code,task-discovery,task-validation,business-analyst,task-complete,memory-management,meta-tags-optimizer,schema-markup-generator,frontend-impeccable-polish,session-retro
+```
+
+Copies made with `agentkit adopt` are in no lock file: delete those folders by hand, also `qa-test-writer` and `qa-playwright-cli`. Replacements, and the steps for `session-retro` and the QA skills, are in the
+[changelog](CHANGELOG.md).
+
 ## Quick Start
 
 List available capabilities:
@@ -70,10 +83,12 @@ Adopt the Spec-Driven Development bundle for Claude:
 agentkit adopt sdd --provider claude
 ```
 
-Adopt the QA Automation bundle for browser and automated-test workflows:
+Adopt the QA Automation bundle together with the two general skills its pipelines use:
 
 ```bash
 agentkit adopt qa-automation --provider claude
+agentkit adopt test-writer --provider claude
+agentkit adopt playwright-cli --provider claude
 ```
 
 Keep skills and agents synced into both Claude and Codex locations of a project:
@@ -100,13 +115,6 @@ Supply the application's checkout once through
 `ASTRO_PREVIEW_DIR` or project context. The skill reuses its local server and catalog;
 Agentkit installs the instructions, while the application is installed separately.
 
-Get retro suggestions after significant sessions (optional Stop-hook nudge for both tools):
-
-```bash
-agentkit sync session-retro --provider claude,codex
-python3 .claude/skills/session-retro/scripts/install_hooks.py
-```
-
 Review new portions of Codex, Claude Code and agy session history with persistent checkpoints and an offline HTML report history:
 
 ```bash
@@ -119,8 +127,15 @@ recommendations between runs, and keeps logs and review state local. Requires Py
 on macOS/Linux. Either install target (Claude or Codex) can run it; one review reads Codex JSONL,
 Claude Code transcripts (including subagents) and agy (Antigravity CLI) transcripts, with token
 metrics kept per provider. Claude Code keeps transcripts only for `cleanupPeriodDays` (30 days by
-default), and agy conversations without a transcript cannot be reviewed. Unlike the single-session `session-retro` digest above, it incrementally
-reviews project history and publishes a cumulative report with a date/time selector.
+default), and agy conversations without a transcript cannot be reviewed. The full review works through
+project history incrementally and publishes a cumulative report with a date/time selector. The same skill
+has a quick retro of one finished session from a compact digest, and an optional Stop hook for Claude Code
+and Codex that suggests it after a session with many failures, repeated scripts or corrections:
+
+```bash
+python3 .claude/skills/self-reflection/scripts/install_hooks.py
+```
+
 The bundled Claude exporter also supports an explicitly chosen project or global install.
 
 Generate humanoid clips locally with NVIDIA Kimodo, starting and ending in a rig's own poses:
@@ -145,6 +160,16 @@ The [Roadmap skill](collection/skills/roadmap/SKILL.md) installs `scripts/roadma
 `check`, `path`), one shared template (English and Russian), a post-commit hook and the format
 reference. The generated page is self-contained and carries its template id and data, so tools such as
 Astro Preview can list it, and `check --template-from` reports a project whose template drifted.
+
+Hand a session's work over to a new session without relying on context compaction:
+
+```bash
+agentkit sync handoff --provider claude,codex
+```
+
+The [Handoff skill](collection/skills/handoff/SKILL.md) writes a short document with the goal, state,
+decisions, rejected approaches and next steps to `docs/handoffs/<model>_<date>_<time>.md`, and its
+script keeps only the five newest ones.
 
 Run an art direction pass on a game, bringing its look closer to the concept art:
 
@@ -183,11 +208,11 @@ agentkit sync game-dev --provider claude,codex
 
 The [Game Dev bundle](collection/bundles/game-dev/README.md) starts with `game-dev-setup`: it audits
 the project, proposes what to add, fix or remove, and after approval writes a short AGENTS.md
-section, `game-dev.json` (engine, phase, a model per role, commit and preview policies) and a
+section, `game-dev.json` (engine, phase, a model per role, commit, preview and test-range policies) and a
 `tools/game-dev/` runtime: one check command, a test-pyramid check, balance checks (JSON schemas or
 XLSX imported to JSON), an instruction-size check, and Codex image generation plus cross-agent code
-and visual reviews. Four task skills cover planning by phase with Taskpilot, code and data layout
-with Godot 4 and Three.js profiles, testing and delegation. It offers companions such as
+and visual reviews. Six task skills cover planning by phase with Taskpilot, code and data layout
+with Godot 4 and Three.js profiles, testing, delegation, performance against a frame budget, and playtests. It offers companions such as
 `roadmap`, `astro-preview`, `blender-3d`, `sfx-creator` and `mixamo` only when the project needs them.
 
 Make game sounds with a local sfx-factory, and rig humanoids through Mixamo:

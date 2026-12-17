@@ -1,7 +1,7 @@
 # Field lessons (from real runs)
 
 Each rule comes from a correction the user had to make or a fix that worked. Read the section for the asset you are
-building before its first iteration. Short rules are repeated in SKILL.md; the recipes live only here.
+building before its first iteration. Short rules are repeated in SKILL.md and assets.md; the recipes live only here.
 
 ## Process
 

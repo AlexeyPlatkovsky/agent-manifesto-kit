@@ -2,7 +2,7 @@
 
 Optional capabilities from the collection that complement the Game Dev bundle. None are required.
 The audit (`game-dev-setup/scripts/audit.py`, `suggest`) maps each touchpoint below to a signal;
-`roadmap`, `astro-preview` and `session-retro` have none and are always offered, `brainstorm` is
+`roadmap`, `astro-preview` and `self-reflection` have none and are always offered, `brainstorm` is
 offered on request.
 
 See `../kit-adopt/conventions/recommended-companions.md` for the declaration format.
@@ -18,7 +18,7 @@ See `../kit-adopt/conventions/recommended-companions.md` for the declaration for
 | `machine-builder` | skill | `collection/skills/machine-builder/` | Mechs, vehicles, turrets or aircraft to model |
 | `mixamo` | skill | `collection/skills/mixamo/` | Humanoid models that need a rig and animation clips |
 | `sfx-creator` | skill | `collection/skills/sfx-creator/` | Audio files exist or sounds are planned, with a local sfx-factory |
-| `qa-automation` | bundle | `collection/bundles/qa-automation/` | Browser game: Playwright e2e creation, debugging and review |
-| `session-retro` | bundle | `collection/bundles/session-retro/` | Retro after a session, then fix the skills it exposed |
+| `qa-automation` | bundle | `collection/bundles/qa-automation/` | Browser game: Playwright e2e creation, debugging and review; install the skills `test-writer` and `playwright-cli` with it |
+| `self-reflection` | skill | `collection/skills/self-reflection/` | Retro after a session, then fix the skills it exposed |
 | `brainstorm` | skill | `collection/skills/brainstorm/` | Open design decisions with several valid paths |
 | `code-reviewer` | agent | `collection/agents/code-reviewer.md` | Only one of the Codex and Claude CLIs is available: a fresh-context review in the same tool |

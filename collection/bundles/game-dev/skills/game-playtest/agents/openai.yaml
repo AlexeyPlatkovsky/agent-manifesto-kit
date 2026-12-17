@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Playtest"
+  short_description: "Play the build as an evaluator and report what a player would hit"
+  default_prompt: "Use $game-playtest to play this build and tell me how the current mechanic works for a new player."

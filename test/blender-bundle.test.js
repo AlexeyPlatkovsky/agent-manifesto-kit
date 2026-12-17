@@ -28,6 +28,10 @@ test("Blender profiles sync to both providers and preserve a locally adapted wor
       }
       assert.ok(existsSync(join(dir, base, "blender-reference-model/scripts/mesh_report.py")));
       assert.ok(existsSync(join(dir, base, "blender-mocap-retarget/scripts/verify_gltf.py")));
+      for (const reference of ["blender-reference-model/references/organic-forms.md",
+        "blender-reference-model/references/pitfalls.md", "blender-mocap-retarget/references/pitfalls.md"]) {
+        assert.ok(existsSync(join(dir, base, reference)), reference);
+      }
     }
     const reviewer = readFileSync(join(dir, ".codex/agents/visual-reviewer.toml"), "utf8");
     assert.match(reviewer, /sandbox_mode = "read-only"/);

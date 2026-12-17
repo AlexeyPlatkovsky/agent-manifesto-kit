@@ -1,6 +1,6 @@
 # Game Dev
 
-A starter setup for AI-assisted game development, installed into any game project in one pass: phase-based planning with a Taskpilot tracker and roadmap, domain-organized code with balance in data, a checked test pyramid and test range, Codex image generation and independent code and visual reviews configured per role, Astro Preview registration, and offers of the 3D, art and sound companions the project actually needs.
+A starter setup for AI-assisted game development, installed into any game project in one pass: phase-based planning with a Taskpilot tracker and roadmap, domain-organized code with balance in data, a checked test pyramid with an optional test range, frame budgets and playtests, Codex image generation and independent code and visual reviews configured per role, Astro Preview registration, and offers of the 3D, art and sound companions the project actually needs.
 
 ## Contents
 
@@ -12,7 +12,9 @@ A starter setup for AI-assisted game development, installed into any game projec
 | `game-dev-setup/references/config.md` | Every `game-dev.json` key and its default |
 | `game-planning` skill | Phases (pre-alpha, alpha, beta, release), tracker shape and granularity, roadmap upkeep |
 | `game-code` skill | Domain modules, simulation apart from presentation, balance in JSON or XLSX, Godot 4 and Three.js profiles |
-| `game-testing` skill | Test pyramid, affected-only runs, balance simulations, test range |
+| `game-testing` skill | Test pyramid, affected-only runs, balance simulations, optional test range |
+| `game-performance` skill | Frame budget for the target devices, measuring in Godot and Three.js, finding the cost, usual fixes |
+| `game-playtest` skill | Play the build as an evaluator, with evidence; prepare short playtests for the user |
 | `game-delegation` skill | Image, code review and visual review roles; what stays in the main session |
 | `game-code-reviewer`, `game-visual-reviewer`, `game-image-generator` agents | Thin wrappers around `tools/game-dev/delegate.py` |
 | `RECOMMENDS.md` | Companion skills and bundles that setup offers when the project shows a need |
@@ -36,7 +38,7 @@ else is a proposal row the user approves: Taskpilot clean-up, the roadmap plan, 
 portal and wiki, companions. Rules that do not apply to the project are proposed for removal;
 rules a script can check become checks.
 
-Sync installs all five skills; agents load only the skill a task needs and only the engine
+Sync installs all seven skills; agents load only the skill a task needs and only the engine
 profile `game-dev.json` names, so unused parts cost nothing at run time.
 
 ## Install and requirements

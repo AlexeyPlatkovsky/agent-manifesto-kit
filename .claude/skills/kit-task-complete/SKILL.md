@@ -1,41 +1,30 @@
 ---
 name: kit-task-complete
-description: Produces the required closure table after non-trivial routed work completes validation, review, and documentation gates.
+description: Closes non-trivial routed work in this repository with one report - validation evidence per planned gate, then the closure table. Use as the last step of a routed plan, and earlier for the validation part alone when a review waits for evidence.
 ---
 
 # Task Complete
 
-## Purpose
+One report replaces the former separate validation and closure artifacts. Skip it for trivial direct work.
 
-Close non-trivial routed work by reporting what actually happened and confirming required visible artifacts exist.
+## Validation
 
-## Template Reference
+`Skill: kit-task-complete - output below (validation)`
 
-This skill follows `.claude/docs/skill-template.md`.
+One line per gate planned by `kit-manager`: the gate, `passed`, `failed`, `skipped` or `blocked`, and the evidence (command
+and result, inspection, reviewer verdict). A skipped or blocked gate needs its reason. Summarize long output. End
+with the area that stays unverified, if any.
 
-## Scope
+## Closure
 
-- Use as the final step for non-trivial routed work after validation, review, and documentation maintenance gates are complete or explicitly skipped.
-- Skip trivial direct work.
-- Skip work that did not go through routed execution.
-- Report closure as blocked when a required planned output artifact is missing.
-
-## Procedure
-
-1. Review the manager plan.
-2. Confirm every planned routed handoff has its expected visible output artifact.
-3. Include every executed, skipped, blocked, or changed planned step.
-4. If a required artifact is missing, report closure as blocked and name the missing artifact.
-
-## Output Contract
-
-Emit:
-
-`Skill: kit-task-complete - output below`
-
-Then provide exactly this three-column table:
+`Skill: kit-task-complete - output below (closure)`
 
 | Step | Skill / Agent | Comment |
-|------|---------------|---------|
+| --- | --- | --- |
 
-Do not add columns or rename columns.
+- Keep exactly these three columns (`.manifesto/protocols/task_complete.md`).
+- One row per planned step, also when it was skipped, changed or blocked, with the reason in `Comment`.
+- For a routed handoff, `Comment` names its visible artifact, for example `Agent: instruction-evaluator - output above`.
+- When a required artifact is missing, write `Blocked:` and its name instead of declaring completion.
+
+Report what happened, not the ideal plan, and add no new steps here.

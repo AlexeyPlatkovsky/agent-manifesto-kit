@@ -13,14 +13,28 @@ below is also copyable on its own, subject to the dependencies listed.
 | Item | Type | Path | Depends on |
 | --- | --- | --- | --- |
 | `qa-verification` | convention | `conventions/qa-verification.md` | - |
-| `qa-playwright-cli` | skill | `skills/qa-playwright-cli/` | - |
-| `qa-test-writer` | skill | `skills/qa-test-writer/` | `qa-verification` |
 | `qa-test-debugger` | skill | `skills/qa-test-debugger/` | `qa-verification` |
 | `qa-explorer` | agent | `agents/qa-explorer.md` | `qa-verification` |
 | `qa-test-reviewer` | agent | `agents/qa-test-reviewer.md` | `qa-verification` |
 | `qa-test-from-spec` | pipeline | `pipelines/qa-test-from-spec.md` | skills + agents + `qa-verification` |
 | `qa-test-debug` | pipeline | `pipelines/qa-test-debug.md` | skills + agents + `qa-verification` |
-| Recommended companions | manifest | `RECOMMENDS.md` | optional companions only |
+| Companions | manifest | `RECOMMENDS.md` | two required, the rest optional |
+
+## Required Companions
+
+Two general skills of the collection do part of the work; install them with the bundle:
+
+- `test-writer` (`collection/skills/test-writer/`): stage 3 of `qa-test-from-spec`.
+- `playwright-cli` (`collection/skills/playwright-cli/`): live browser evidence for `qa-explorer` and debugging.
+
+```bash
+agentkit adopt qa-automation
+agentkit adopt test-writer
+agentkit adopt playwright-cli
+```
+
+`agentkit sync qa-automation test-writer playwright-cli` keeps the skills and agents in sync, but not the
+pipelines and the convention.
 
 ## Workflow Shape
 
@@ -37,12 +51,11 @@ not implement step logic themselves.
 ## Recommended Companions
 
 `RECOMMENDS.md` lists optional general collection capabilities that complement QA
-automation work, especially documentation maintenance, final validation, closure, code
-review, and frontend audit or polish. None are required for the bundle to be copied.
+automation work, especially documentation maintenance, code review and frontend audit.
 
 ## How to Copy
 
 - Whole bundle: copy `collection/bundles/qa-automation/` into your project's capability area.
 - A single item: copy its file or folder plus anything in the "Depends on" column.
 - For live browser exploration, install and verify Playwright CLI before using
-  `qa-playwright-cli`.
+  `playwright-cli`.

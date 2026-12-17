@@ -1,0 +1,13 @@
+schema_version: 1
+id: amk-111
+title: OpenCode PR review hangs until GitHub's 6-hour limit
+priority: normal
+type: bug
+status: in_progress
+created_at: '2026-12-17T09:14:21Z'
+updated_at: '2026-12-17T09:14:22Z'
+description: 'The CI review asked for a permission (external_directory, for /tmp or /) that nobody can answer in CI, or waited for the OpenCode Go weekly quota to reset; with no timeout GitHub cancelled the job after 6 hours (seven hung runs from 2026-11-27 to 2026-12-16). Fix in .github/workflows/opencode.yml: read, glob and grep only, every other permission denied instead of asked, the PR diff prepared by a workflow step because the model has no shell, and a 20-minute job limit.'
+links:
+  relates_to:
+  - amk-104
+created_by: claude

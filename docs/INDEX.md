@@ -37,6 +37,7 @@ progress are canonical in Taskpilot project `amk`.
 | `amk-62` | Explicit CLI self-update |
 | `amk-66` | Blender instruction refinements for the pending 1.6.0 release (F009 continuation) |
 | `amk-69` | Reproducible organic-mesh and surface-overlap validation |
+| `amk-104` | Revision of all kit skills for current models, 2.0.0 |
 
 ## Decision Log
 

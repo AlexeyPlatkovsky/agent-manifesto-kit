@@ -4,7 +4,7 @@
 
 The helper generates `version`, `id`, `created_at`, `timezone`, `project`, `coverage`, `metrics` and `continuity`. `finish` checks batch identity/coverage/metrics and the full continuity snapshot against the archive under the checkpoint lock. Stale continuity snapshots fail validation. `created_at`/`timezone` are validated as timestamp/timezone values.
 
-AI-authored fields contain plain text, not HTML or Markdown. The review, evidence and privacy requirements are defined in [the skill](../SKILL.md).
+AI-authored fields contain plain text, not HTML or Markdown. The review, evidence and privacy requirements are defined in [the skill](../SKILL.md) and the [review procedure](review-procedure.md).
 
 | Field | Content |
 | --- | --- |

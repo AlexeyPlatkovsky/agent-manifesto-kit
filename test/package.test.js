@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
-test("npm package ships the retro bundle without Python bytecode", () => {
+test("npm package ships the retro scripts without Python bytecode", () => {
   const dir = mkdtempSync(join(tmpdir(), "akt-package-"));
   try {
     const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -17,12 +17,12 @@ test("npm package ships the retro bundle without Python bytecode", () => {
     delete manifest.scripts;
     writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
     cpSync(join(ROOT, ".gitignore"), join(dir, ".gitignore"));
-    const bundle = "collection/bundles/session-retro";
+    const skill = "collection/skills/self-reflection";
     mkdirSync(join(dir, "collection"));
     cpSync(join(ROOT, "collection/.npmignore"), join(dir, "collection/.npmignore"));
-    cpSync(join(ROOT, bundle), join(dir, bundle), { recursive: true });
-    const scripts = `${bundle}/skills/session-retro/scripts`;
-    mkdirSync(join(dir, scripts, "__pycache__"));
+    cpSync(join(ROOT, skill), join(dir, skill), { recursive: true });
+    const scripts = `${skill}/scripts`;
+    mkdirSync(join(dir, scripts, "__pycache__"), { recursive: true });
     writeFileSync(join(dir, scripts, "__pycache__/session_digest.pyc"), "fixture bytecode");
     writeFileSync(join(dir, scripts, "retro_hook.pyc"), "fixture bytecode");
     const [preview] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
@@ -30,8 +30,7 @@ test("npm package ships the retro bundle without Python bytecode", () => {
     }));
     const paths = preview.files.map((file) => file.path);
     for (const path of [
-      `${bundle}/README.md`, `${bundle}/agents/retro-analyst.md`,
-      `${bundle}/skills/session-retro/SKILL.md`,
+      `${skill}/SKILL.md`, `${skill}/references/session-retro.md`,
       ...["session_digest.py", "retro_hook.py", "install_hooks.py"].map((file) => `${scripts}/${file}`),
     ]) assert.ok(paths.includes(path), `package is missing ${path}`);
     assert.ok(!paths.some((path) => path.includes("__pycache__") || path.endsWith(".pyc")));

@@ -42,7 +42,7 @@ Do not advance past a stage whose expected visible artifact is missing.
 
 ## Revision Rules
 
-- If reproduction is blocked, stop and report the blocker with available evidence.
+- If the failure cannot be reproduced and no useful artifacts exist, stop and report the blocker.
 - If root cause is `unknown`, stop after diagnosis unless the user approves an exploratory fix.
 - If review reports blocking findings, return to diagnosis and fix. Repeat at most two cycles.
 - If verification fails for the same reason after two fix cycles, stop and surface the remaining failure.

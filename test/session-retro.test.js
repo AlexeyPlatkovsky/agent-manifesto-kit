@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const SCRIPTS = fileURLToPath(new URL("../collection/bundles/session-retro/skills/session-retro/scripts/", import.meta.url));
+const SCRIPTS = fileURLToPath(new URL("../collection/skills/self-reflection/scripts/", import.meta.url));
 const CLI = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 const hasPython = spawnSync("python3", ["--version"]).status === 0;
 const opts = { skip: hasPython ? false : "python3 not available" };
@@ -190,9 +190,10 @@ test("Stop hook finds a Codex log by session id when transcript_path is null", o
 
 test("install_hooks registers the hook for both tools idempotently and removes it cleanly", opts, () => {
   withTmp((dir) => {
-    execFileSync("node", [CLI, "sync", "session-retro", "--dest", dir], { stdio: "pipe" });
+    execFileSync("node", [CLI, "sync", "self-reflection", "--dest", dir], { stdio: "pipe" });
     const existing = { permissions: { allow: ["Bash(ls:*)"] }, hooks: { Stop: [{ hooks: [{ type: "command", command: "python3 tools/retro_hook.py" }] }] } };
     writeFileSync(join(dir, ".claude/settings.local.json"), JSON.stringify(existing));
+    mkdirSync(join(dir, ".codex"), { recursive: true });
     writeFileSync(join(dir, ".codex/hooks.json"), JSON.stringify(existing));
     py("install_hooks.py", ["--dest", dir]);
     py("install_hooks.py", ["--dest", dir, "--", "--min-tool-calls", "60"]);
@@ -200,15 +201,15 @@ test("install_hooks registers the hook for both tools idempotently and removes i
     assert.deepEqual(claude.permissions, existing.permissions);
     const commands = claude.hooks.Stop.flatMap((g) => g.hooks.map((h) => h.command));
     assert.equal(commands.length, 2, "the other hook stays and the retro hook is not duplicated");
-    assert.ok(commands.some((c) => c.includes('f="$CLAUDE_PROJECT_DIR"/.claude/skills/session-retro/scripts/retro_hook.py') && c.includes("--min-tool-calls 60")));
+    assert.ok(commands.some((c) => c.includes('f="$CLAUDE_PROJECT_DIR"/.claude/skills/self-reflection/scripts/retro_hook.py') && c.includes("--min-tool-calls 60")));
     const codex = JSON.parse(readFileSync(join(dir, ".codex/hooks.json"), "utf8"));
     assert.equal(codex.hooks.Stop.length, 2);
-    assert.match(codex.hooks.Stop[1].hooks[0].command, /\.agents\/skills\/session-retro\/scripts\/retro_hook\.py;/);
+    assert.match(codex.hooks.Stop[1].hooks[0].command, /\.agents\/skills\/self-reflection\/scripts\/retro_hook\.py;/);
     assert.match(codex.hooks.Stop[1].hooks[0].command, /python3 "\$f" --provider codex/);
 
     const log = join(dir, "s1.jsonl");
     writeFileSync(log, jsonl(claudeLog()));
-    const cmd = commands.find((c) => c.includes("/skills/session-retro/scripts/retro_hook.py"));
+    const cmd = commands.find((c) => c.includes("/skills/self-reflection/scripts/retro_hook.py"));
     const result = execFileSync("sh", ["-c", cmd], {
       cwd: dir, input: JSON.stringify({ session_id: "s1", transcript_path: log }), encoding: "utf8",
       env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", CLAUDE_PROJECT_DIR: dir, XDG_CACHE_HOME: join(dir, "cache") },
@@ -222,11 +223,27 @@ test("install_hooks registers the hook for both tools idempotently and removes i
   });
 });
 
+test("install_hooks replaces and removes the entry of the former session-retro bundle", opts, () => {
+  withTmp((dir) => {
+    execFileSync("node", [CLI, "sync", "self-reflection", "--dest", dir], { stdio: "pipe" });
+    const old = { hooks: { Stop: [{ hooks: [{ type: "command", command: 'f="$CLAUDE_PROJECT_DIR"/.claude/skills/session-retro/scripts/retro_hook.py; python3 "$f"' }] }] } };
+    const file = join(dir, ".claude/settings.local.json");
+    writeFileSync(file, JSON.stringify(old));
+    py("install_hooks.py", ["--dest", dir, "--provider", "claude"]);
+    const commands = JSON.parse(readFileSync(file, "utf8")).hooks.Stop.flatMap((g) => g.hooks.map((h) => h.command));
+    assert.equal(commands.length, 1);
+    assert.match(commands[0], /skills\/self-reflection\/scripts/);
+    writeFileSync(file, JSON.stringify(old));
+    py("install_hooks.py", ["--dest", dir, "--provider", "claude", "--remove"]);
+    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {});
+  });
+});
+
 test("installer previews without writing, supports shared settings, and skips missing scripts", opts, () => {
   withTmp((dir) => {
     assert.match(py("install_hooks.py", ["--dest", dir]), /skipped claude/);
     assert.ok(!existsSync(join(dir, ".claude")));
-    execFileSync("node", [CLI, "sync", "session-retro", "--dest", dir], { stdio: "pipe" });
+    execFileSync("node", [CLI, "sync", "self-reflection", "--dest", dir], { stdio: "pipe" });
     assert.match(py("install_hooks.py", ["--dest", dir, "--shared", "--dry-run"]), /settings\.json would become/);
     assert.ok(!existsSync(join(dir, ".claude/settings.json")));
     assert.ok(!existsSync(join(dir, ".codex/hooks.json")));
@@ -299,10 +316,7 @@ test("hook leaves partial lines for later and resets counters after log truncati
 
 test("installed Claude and Codex hook commands nudge without blocking", opts, () => {
   withTmp((dir) => {
-    execFileSync("node", [CLI, "adopt", "session-retro", "--provider=codex", "--dest", dir], { stdio: "pipe" });
-    assert.ok(!existsSync(join(dir, ".claude")));
-    assert.match(readFileSync(join(dir, ".codex/agents/retro-analyst.toml"), "utf8"), /sandbox_mode = "read-only"/);
-    execFileSync("node", [CLI, "sync", "session-retro", "--dest", dir], { stdio: "pipe" });
+    execFileSync("node", [CLI, "sync", "self-reflection", "--dest", dir], { stdio: "pipe" });
     py("install_hooks.py", ["--dest", dir, "--", "--min-tool-calls", "1", "--repeat-fail", "2"]);
     for (const [provider, config, records] of [
       ["claude", ".claude/settings.local.json", claudeLog()],

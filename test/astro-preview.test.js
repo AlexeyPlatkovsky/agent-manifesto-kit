@@ -8,7 +8,8 @@ import { execFileSync } from "node:child_process";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILL = "collection/skills/astro-preview";
-const resources = ["scripts/portal.py", "scripts/test_portal.py", "references/manifest.md", "references/update.md"];
+const resources = ["scripts/portal.py", "scripts/test_portal.py", "references/manifest.md", "references/update.md",
+  "references/previewing.md"];
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
 
 test("Astro Preview installs complete copies for both providers and passes lint", () => {
@@ -22,7 +23,7 @@ test("Astro Preview installs complete copies for both providers and passes lint"
       for (const resource of ["SKILL.md", ...resources]) {
         // Sync points the Codex copy's documented paths at its own skills directory.
         const source = readFileSync(join(ROOT, SKILL, resource), "utf8");
-        const expected = base === ".agents/skills" && resource === "SKILL.md"
+        const expected = base === ".agents/skills" && resource.endsWith(".md")
           ? source.replaceAll(".claude/skills/", ".agents/skills/") : source;
         assert.equal(readFileSync(join(installed, resource), "utf8"), expected, resource);
       }

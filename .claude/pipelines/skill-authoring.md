@@ -29,9 +29,9 @@ The pipeline is a routing artifact. It sequences existing skills and agents. It 
 | 4. Structural review | `Agent: instruction-evaluator` | `Agent: instruction-evaluator - output below` |
 | 5. Enrichment (conditional) | `Agent: artifact-enricher` | `Agent: artifact-enricher - output below` — only when stage 4 surfaces under-specification |
 | 6. Acceptance test | `Agent: artifact-acceptance-tester` | `Agent: artifact-acceptance-tester - output below` |
-| 7. Validation | `Skill: validation-report` | `Skill: validation-report - output below` |
+| 7. Validation | `Skill: kit-task-complete` (validation part) | `Skill: kit-task-complete - output below (validation)` |
 | 8. Documentation maintenance | `Skill: kit-documentation-maintenance` | `Skill: kit-documentation-maintenance - output below` |
-| 9. Closure | `Skill: kit-task-complete` | `Skill: kit-task-complete - output below` |
+| 9. Closure | `Skill: kit-task-complete` | `Skill: kit-task-complete - output below (closure)` |
 
 Do not advance past a stage whose expected visible artifact is missing.
 
@@ -48,18 +48,19 @@ Load only the smallest relevant set:
 - `.manifesto/IMPLEMENTATION.md`
 - target `SKILL.md` when in `revise` mode
 
-## Manifesto Fit Checklist
+## Fit Checklist
 
-Stages 3 through 6 verify that the produced skill conforms:
+Stages 3 through 6 verify the produced skill against `.claude/docs/skill-template.md`:
 
-- **One job.** The skill is atomic — one repeatable execution workflow it can be judged against.
-- **No embedded routing.** Cross-skill or cross-agent sequencing lives in a pipeline or manager, not in the skill body.
-- **Discovery signal.** `description` states both what the skill does and the situations that make it relevant.
-- **Output contract present.** Body includes a literal `Skill: <name> - output below` header followed by concrete fields, a table, or an explicit statement that the file change is the output.
-- **Scope and stop conditions explicit.** Use boundaries and halt triggers are present when the skill performs consequential work.
-- **Prerequisites declared.** When the skill depends on an external tool, CLI, MCP server, or third-party service, the `Prerequisites` section names install and verify steps and links the tool.
-- **Portability honored.** Skills under `collection/skills/` are project-agnostic per `.claude/conventions/capability-portability.md`. Skills under `.claude/skills/` may reference local authorities by path.
-- **Concision.** Artifact stays at or under the 150-line guideline unless extra length is justified by clarity, correctness, safety, or output contracts.
+- **One job, no routing.** Sequencing of skills or agents lives in a pipeline or the manager.
+- **Worth its tokens.** It states facts, decisions, failure modes and checks a current model does not have, once each.
+- **Stops are rare.** Confirmation only for destructive, irreversible, outward or unrequested actions, or a missing
+  input that cannot be found.
+- **Nothing lost.** A revision keeps thresholds, commands, licences and owner decisions, in `SKILL.md` or `references/`.
+- **Output header** only when a later stage waits for the result.
+- **Prerequisites declared** for external tools: install, verify, link.
+- **Portable** when it ships under `collection/`.
+- **Limits** hold: `npm test` runs `test/skill-format.test.js`.
 
 ## Stop Conditions
 

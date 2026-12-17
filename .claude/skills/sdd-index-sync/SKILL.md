@@ -1,61 +1,20 @@
 ---
 name: sdd-index-sync
-description: Rebuilds docs/INDEX.md from the current context-document tree and its canonical Taskpilot work/feature records.
+description: Rebuilds docs/INDEX.md from the context documents that exist, the ADRs and the Taskpilot items of project amk. Use after a document, ADR or feature item was added, renamed or removed.
 ---
 
-## Scope
+# SDD Index Sync
 
-- Regenerate `docs/INDEX.md` only, from the present docs tree and Taskpilot project `amk`.
-- Register the main and extension docs that exist, the Taskpilot tracking pointer, and ADRs.
-- Do not create or edit `docs/features/`; do not invent Taskpilot statuses or duplicate item
-  descriptions in the index.
+Regenerate only `docs/INDEX.md`, from `.claude/sdd/templates/docs/` and the layout in `.claude/conventions/sdd-doc-set.md`:
 
-## Required Environment
+- the document map with the main and extension docs that exist;
+- the Taskpilot pointer table: stable IDs and a short scope, no type, status or description
+  (`taskpilot --json item list --project amk < /dev/null`);
+- the decision log with each `docs/decisions/ADR-*` and its recorded status.
 
-This skill depends on:
-- the local `sdd-doc-set` convention (context layout, ownership, tiers, and IDs);
-- the `docs/INDEX.md` template under `.claude/sdd/templates/docs/`;
-- a valid `.taskpilot/project.yaml` for project `amk`.
+Keep hand-written "read when" texts and notes. Do not invent a status: report an ADR without one, a stale
+`docs/features/` reference, or an indexed item that Taskpilot does not have.
 
-If the docs root or Taskpilot project cannot be located, report it as a blocker.
+## Output
 
-## Inputs
-
-- The `docs/` root.
-- The current Taskpilot item list for project `amk`.
-
-## Procedure
-
-Apply the Stop Conditions throughout; halt immediately when any is met.
-
-1. Scan the docs root for present main and extension docs.
-2. Scan `decisions/` for `ADR-*` files and read each status.
-3. List canonical Taskpilot items for project `amk`; include only stable IDs and short scope
-   pointers in the index. Do not duplicate Taskpilot type or status.
-4. Render `INDEX.md` from the template with the context-document map, Taskpilot tracking
-   pointer, and decision log.
-5. Preserve human-curated "read when" descriptions and notes where they already exist.
-6. Flag any stale `docs/features/` reference or missing Taskpilot item named by the index.
-
-## Stop Conditions
-
-- Stop if the docs root is missing or is not recognizable.
-- Stop if Taskpilot validation reports errors.
-- Stop if the index would need invented statuses or duplicated feature content.
-
-## Output Contract
-
-Emit:
-
-`Skill: sdd-index-sync - output below`
-
-Then include:
-
-| Field | Content |
-| --- | --- |
-| Status | `completed`, `blocked`, or `skipped` |
-| Docs registered | Count and names |
-| Taskpilot items registered | IDs and scope pointers |
-| ADRs registered | Count and IDs |
-| Gaps flagged | Stale references or tracking gaps, or `none` |
-| Blockers | Unresolved issues, or `none` |
+`Skill: sdd-index-sync - output below`, then documents, items and ADRs registered, and the gaps found.

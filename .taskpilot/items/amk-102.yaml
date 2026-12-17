@@ -1,0 +1,19 @@
+schema_version: 1
+id: amk-102
+title: Add the handoff skill
+priority: normal
+type: feature
+status: in_progress
+created_at: '2026-12-16T14:54:59Z'
+updated_at: '2026-12-16T14:54:59Z'
+description: 'A portable skill that saves a session''s result as a short handoff document for the next session, instead of relying on auto-compaction. Scope: collection/skills/handoff with SKILL.md, an English template and a script that names the file docs/handoffs/<model>_<date>_<time>.md and keeps only the newest handoffs (5 by default). Non-goals: a resume command, scheduled cleanup, committing handoffs, changing .gitignore.'
+created_by: Claude
+dor:
+- Owner asked for the skill (2026-12-16) and confirmed the decision summary - template, file naming, retention of 5, no commits, version 1.8.10 and this branch.
+- No existing kit skill or Taskpilot item covers session handoffs.
+dod:
+- /handoff writes docs/handoffs/<model>_<YYYY-MM-DD>_<HH-MM-SS>.md from the template and prints a prompt for the next session.
+- The script keeps the newest 5 handoffs by the time in their names (--keep changes it) and never deletes a file whose name does not match the format.
+- Script unit tests and npm test pass, including installation for Claude and Codex.
+- instruction-evaluator and artifact-acceptance-tester accept the skill.
+- README, CHANGELOG, package.json and package-lock.json describe 1.8.10; no work commit, push or PR without the owner's request.

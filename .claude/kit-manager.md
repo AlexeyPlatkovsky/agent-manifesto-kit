@@ -50,10 +50,10 @@ Include:
 | Authorities to load | concrete files |
 | Pipeline adopted | pipeline name, or `none` |
 | Selected next step | capability or direct implementation step |
-| Validation gate | expected `Skill: validation-report - output below` artifact |
+| Validation gate | planned checks; expected `Skill: kit-task-complete - output below (validation)` artifact |
 | Review gate | agent and expected artifact, or `not required` |
 | Documentation maintenance | required / not required |
-| Completion gate | expected `Skill: kit-task-complete - output below` artifact |
+| Completion gate | expected `Skill: kit-task-complete - output below (closure)` artifact |
 | Blockers | none, or concrete blocker |
 
 Do not advance across a routed handoff when the expected visible artifact is missing.
