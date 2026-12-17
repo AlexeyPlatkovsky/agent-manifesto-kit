@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.1 - 2026-12-17
+
+### Changed
+
+- `roadmap`: tasks with subtasks fold and unfold at every level of the chain (a keyboard-accessible
+  button per row, Alt+click for the whole chain below, Fold all / Unfold all in the header; turning
+  "fold finished" back on folds finished chains again).
+- `roadmap`: a click on a task (title, row or bar) opens its card in a modal: status, type, priority,
+  dates, author, tags, parent and links (blocks, blocked by, relates, rework; they open the linked card),
+  description, DoR, DoD, subtasks with statuses and the history. A plan block's card stays beside the
+  chart it filters. Focus returns to the task's row when the card closes.
+- `roadmap.py` puts `dor`, `dod` and `author` in every row (output contract schema 1, new row keys) and
+  its reader for machines without PyYAML handles folded lines, indented dashes, empty `[]` lists,
+  block scalars and ` #` comments as PyYAML does, so a page no longer depends on PyYAML being installed. Item ids, statuses and tags are escaped everywhere in the page.
+- The template changes its id: rebuild each project's page after `agentkit sync roadmap`.
+
 ## 2.0.0 - 2026-12-16
 
 The skills were revised for current models (Claude 5, GPT-6, Gemini 4). They now hold facts, decisions, thresholds

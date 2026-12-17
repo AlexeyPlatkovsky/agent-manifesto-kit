@@ -98,8 +98,9 @@ def load_yaml(text):
 
 
 def mini_yaml(text):
-    """The TaskPilot item subset: top-level scalars (plain or quoted, folded over indented lines), lists (tags:) and
-    one level of mappings of lists (links:)."""
+    """The TaskPilot item subset: top-level scalars (plain or quoted, folded over indented lines; | and > blocks),
+    lists (tags:, dor:, dod:; items folded over indented lines too; [] when empty) and one level of mappings of lists
+    (links:)."""
     def closed(v):
         q, rest = v[0], v[1:]
         return q in (rest.replace("''", "") if q == "'" else re.sub(r'\\.', "", rest))
@@ -110,30 +111,79 @@ def mini_yaml(text):
             return v[1:-1].replace("''", "'")
         return json.loads(v) if v[:1] == '"' else v
 
-    out, key, sub, lines, i = {}, None, None, text.splitlines(), 0
+    def indent(line):
+        return len(line) - len(line.lstrip())
+
+    def value(val, base=0):
+        """A value starting on this line; a quoted one may go on over the next lines, a block takes the lines
+        indented deeper than base (its key's or its list dash's column)."""
+        nonlocal i
+        if val in ("[]", "{}"):
+            return [] if val == "[]" else {}
+        if val[:1] in ("|", ">"):
+            body, cut = [], None
+            while i < len(lines) and (not lines[i].strip() or indent(lines[i]) > base):
+                if lines[i].strip() and cut is None:
+                    cut = indent(lines[i])  # the block's indent; deeper lines keep the rest
+                body.append(lines[i][cut or 0:] if lines[i].strip() else "")
+                i += 1
+            while body and not body[-1]:
+                body.pop()
+            if val[0] == ">":  # folded: lines join with spaces, a blank line is a line break
+                text, para = [], []
+                for b in body + [""]:
+                    if b and not b[0].isspace():
+                        para.append(b)
+                        continue
+                    if para:
+                        text.append(" ".join(para))
+                        para = []
+                    if b:
+                        text.append(b)
+                body = text
+            return "\n".join(body) + ("" if val.endswith("-") or not body else "\n")
+        if val[:1] in ("'", '"'):
+            while not closed(val) and i < len(lines):
+                part, i = lines[i].strip(), i + 1
+                val += "\n" if not part else ("" if val.endswith("\n") else " ") + part
+        return unquote(val) if val[:1] in ("'", '"') else plain(val)
+
+    def plain(v):
+        """An unquoted scalar ends at a comment: " #" (YAML), as PyYAML reads it."""
+        return re.split(r"\s#", v, maxsplit=1)[0].rstrip()
+
+    # dash: the column of the current list's dashes (its first item sets it); deeper "- " lines are folded text.
+    out, key, sub, sub_indent, dash, lines, i = {}, None, None, 0, None, text.splitlines(), 0
     while i < len(lines):
         line, i = lines[i], i + 1
-        if not line.strip():
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
+        target = out[key][sub] if sub else out.get(key)
+        is_item = line.lstrip().startswith("- ") and not isinstance(target, str) and (
+            indent(line) == dash if target else (indent(line) >= sub_indent if sub else True))
         if not line[0].isspace() and not line.startswith("- "):
             key, _, val = line.partition(":")
-            val, sub = val.strip(), None
-            if val[:1] in ("'", '"'):
-                while not closed(val) and i < len(lines):
-                    part, i = lines[i].strip(), i + 1
-                    val += "\n" if not part else ("" if val.endswith("\n") else " ") + part
-            out[key] = unquote(val) if val else None
-        elif line.lstrip().startswith("- "):
-            value = unquote(line.lstrip()[2:])
+            val, sub, dash = val.strip(), None, None
+            out[key] = value(val) if val else None
+        elif is_item:
+            dash = indent(line)
+            item = value(line.lstrip()[2:].strip(), dash)
             if sub:
-                out[key][sub].append(value)
+                out[key][sub].append(item)
             else:
-                out[key] = (out[key] or []) + [value]
-        else:
-            sub = line.strip().rstrip(":")
+                out[key] = (target if isinstance(target, list) else []) + [item]
+        elif (m := re.fullmatch(r"(\s+)([A-Za-z_][\w-]*):\s*(\[\])?", line)) and (
+                out.get(key) is None or isinstance(out[key], dict)):
+            sub, sub_indent, dash = m.group(2), len(m.group(1)), None
             if not isinstance(out.get(key), dict):
                 out[key] = {}
             out[key][sub] = []
+        else:  # a plain scalar or list item folded over an indented line (it may itself start with "- ")
+            part = plain(line.strip())
+            if isinstance(target, list) and target:
+                target[-1] = f"{target[-1]} {part}"
+            elif isinstance(target, str):
+                out[key] = f"{target} {part}"
     return out
 
 
@@ -386,6 +436,13 @@ def phase_of(rows, phases):
 
 # ---------------------------------------------------------------------------------------------- build
 
+def text_list(v):
+    """A TaskPilot list of statements (dor, dod) as strings; a single string counts as one."""
+    if v is None:
+        return []
+    return [str(x) for x in (v if isinstance(v, list) else [v]) if x is not None and str(x).strip()]
+
+
 def load_items(root, plan):
     items = {}
     for f in sorted(items_dir(root, plan).glob("*.yaml")):
@@ -444,7 +501,8 @@ def build(root, plan, now=None, items=None, out_path=None):
             "parent": d.get("parent_id") if d.get("parent_id") in items else None,
             "children": sorted(children.get(iid, []), key=idnum),
             "created": parse_time(d["created_at"]), "updated": parse_time(d["updated_at"]),
-            "desc": d.get("description") or "", "tags": d.get("tags") or [],
+            "desc": d.get("description") or "", "tags": text_list(d.get("tags")),
+            "dor": text_list(d.get("dor")), "dod": text_list(d.get("dod")), "author": d.get("created_by"),
             "blocks": [x for x in links.get("blocks", []) if x in items],
             "relates": [x for x in links.get("relates_to", []) if x in items],
             "rework_of": [x for x in plan.get("rework_of", {}).get(iid, []) if x in items],
@@ -514,7 +572,8 @@ def build(root, plan, now=None, items=None, out_path=None):
         pseudo = "loose"
         rows[pseudo] = {"id": pseudo, "title": STRINGS[lang]["loose"], "type": "group", "status": "",
                         "children": loose, "bars": [], "ticks": [], "blocks": [], "relates": [], "rework_of": [],
-                        "history": [], "parent": None, "desc": "", "tags": [], "created": None, "updated": None}
+                        "history": [], "parent": None, "desc": "", "tags": [], "created": None, "updated": None,
+                        "dor": [], "dod": [], "author": None}
         span(pseudo)
         rows[pseudo]["summary"]["s"] = min(first_start(i) for i in loose)
         for i in loose:

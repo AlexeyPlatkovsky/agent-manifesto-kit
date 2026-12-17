@@ -39,6 +39,62 @@ class MiniYaml(unittest.TestCase):
         self.assertEqual(d["tags"], ["a", "b"])
         self.assertEqual(d["links"], {"blocks": ["LM-2"], "relates_to": ["LM-3"]})
 
+    def test_folded_plain_scalars_and_list_items(self):
+        # What TaskPilot (PyYAML) writes for long text: plain scalars and list items folded over indented lines.
+        text = ("id: LM-1\ndescription: Adapt the gameplay into the\n  engraved style; extra levels\n  are out of scope.\n"
+                "dor:\n- Design book ready.\n- Runs in the required\n  new branch (small fixes: same: branch).\n"
+                "dod:\n- 'Quoted: item'\n- Plain item\nlinks:\n  blocks:\n  - LM-2\ncreated_by: codex\n")
+        d = roadmap.mini_yaml(text)
+        self.assertEqual(d["description"], "Adapt the gameplay into the engraved style; extra levels are out of scope.")
+        self.assertEqual(d["dor"], ["Design book ready.", "Runs in the required new branch (small fixes: same: branch)."])
+        self.assertEqual(d["dod"], ["Quoted: item", "Plain item"])
+        self.assertEqual(d["links"], {"blocks": ["LM-2"]})
+        self.assertEqual(d["created_by"], "codex")
+
+    def test_dash_continuations_empty_lists_and_blocks(self):
+        text = ("description: a long line wrapped before a dash\n  - tail words here\n"
+                "dor:\n- first item wrapped\n  - with a dash\n- 'quoted and\n  folded'\n"
+                "dod: []\ntags: []\nnotes: |-\n  line one\n\n  line two\nsummary: >\n  folded\n  text\n"
+                "links:\n  blocks:\n  - A-1\n  relates_to: []\n  rework:\n  - A-2\n")
+        d = roadmap.mini_yaml(text)
+        self.assertEqual(d["description"], "a long line wrapped before a dash - tail words here")
+        self.assertEqual(d["dor"], ["first item wrapped - with a dash", "quoted and folded"])
+        self.assertEqual((d["dod"], d["tags"]), ([], []))
+        self.assertEqual(d["notes"], "line one\n\nline two")
+        self.assertEqual(d["summary"], "folded text\n")
+        self.assertEqual(d["links"], {"blocks": ["A-1"], "relates_to": [], "rework": ["A-2"]})
+
+    def test_indented_dashes_and_block_indentation(self):
+        text = ("tags:\n  - a\n  - b\n    wrapped\ndescription: |\n  line1\n    indented\n  line3\n"
+                "links:\n  blocks:\n    - A-1\n    - A-2\n  relates_to:\n  - A-3\n")
+        d = roadmap.mini_yaml(text)
+        self.assertEqual(d["tags"], ["a", "b wrapped"])
+        self.assertEqual(d["description"], "line1\n  indented\nline3\n")
+        self.assertEqual(d["links"], {"blocks": ["A-1", "A-2"], "relates_to": ["A-3"]})
+        d = roadmap.mini_yaml("dor:\n  - |\n    a\n  - b\nlinks:\n  blocks:\n  - |\n    A-1\n  - A-2\n")
+        self.assertEqual(d["dor"], ["a\n", "b"])
+        self.assertEqual(d["links"], {"blocks": ["A-1\n", "A-2"]})
+
+    def test_comments_end_plain_scalars_like_pyyaml(self):
+        text = ("# a comment line\ntitle: Tags#1 policy # note\ndor:\n- The 2-4 tag count, # display policy\n"
+                "- 'quoted # kept'\ndescription: first part\n  second # gone\nstatus: done\n")
+        d = roadmap.mini_yaml(text)
+        self.assertEqual(d["title"], "Tags#1 policy")
+        self.assertEqual(d["dor"], ["The 2-4 tag count,", "quoted # kept"])
+        self.assertEqual(d["description"], "first part second")
+        self.assertEqual(d["status"], "done")
+        try:
+            import yaml
+        except ImportError:
+            return
+        self.assertEqual({k: d[k] for k in ("title", "dor", "description")},
+                         {k: yaml.safe_load(text)[k] for k in ("title", "dor", "description")})
+
+    def test_text_list(self):
+        self.assertEqual(roadmap.text_list(None), [])
+        self.assertEqual(roadmap.text_list("one"), ["one"])
+        self.assertEqual(roadmap.text_list(["a", None, " ", 3]), ["a", "3"])
+
 
 class Segments(unittest.TestCase):
     def item(self, status, created=0, updated=9):
@@ -292,6 +348,17 @@ class Build(RepoCase):
         self.assertEqual(rows["AV-1"]["children"], ["AV-2", "AV-3"])
         self.assertEqual(rows["AV-2"]["blocks"], ["AV-3"])
         self.assertEqual([t[2] for t in rows["AV-2"]["ticks"]], ["AV-2: first work"])
+
+    def test_rows_carry_the_items_ready_and_done_definitions(self):
+        self.repo.item("AV-9", "Defined", "task", "backlog", parent="AV-1",
+                       extra="dor:\n- Spec is ready.\ndod:\n- Works in the browser.\n- Tests\n  pass.\ncreated_by: codex\n")
+        self.repo.cli("build")
+        rows = {r["id"]: r for r in page_data(self.repo.out.read_text(encoding="utf-8"))["rows"]}
+        self.assertEqual(rows["AV-9"]["dor"], ["Spec is ready."])
+        self.assertEqual(rows["AV-9"]["dod"], ["Works in the browser.", "Tests pass."])
+        self.assertEqual(rows["AV-9"]["author"], "codex")
+        self.assertEqual((rows["AV-3"]["dor"], rows["AV-3"]["dod"], rows["AV-3"]["author"]), ([], [], None))
+        self.assertEqual((rows["loose"]["dor"], rows["loose"]["dod"]), ([], []))
 
     def test_language_changes_the_loose_group_and_template_strings(self):
         self.repo.cli("build")
