@@ -49,6 +49,13 @@ The stop conditions apply at every step and halt it.
    Actions are `add`, `fix`, `remove`, `keep`. Cover:
    - the AGENTS.md game-dev section and the Claude Code adapter;
    - `game-dev.json` and the runtime in `tools/game-dev/`;
+   - code limits (`code` in the audit), before any feature work: a linter and a formatter when the
+     project has none (the audit sees config files only; look into `package.json` and
+     `pyproject.toml` too), both in `commands.lint` whenever that is empty, and a pre-commit hook
+     that runs `code_size.py --staged` and the lint command;
+   - files over a limit: format the project first, because formatting makes packed files longer and
+     a baseline never rises. Then split, or record `python3 tools/game-dev/code_size.py --baseline`
+     and add a task per file. With a baseline already there, a new offender is split or fixed;
    - existing rules that duplicate the section, contradict it, belong to a finished phase, or
      can become a script check (propose the check);
    - model names hard-coded in scripts (`hardcoded_models`): point them at `game-dev.json`;
@@ -65,7 +72,7 @@ The stop conditions apply at every step and halt it.
      `agentkit sync <name> --provider <providers>`; leave out what has no signal.
 4. **Apply** after approval, in this order:
    `python3 .claude/skills/game-dev-setup/scripts/install.py --project . --engine <e> --genre <g>
-   --phase <p> --balance <json|xlsx> --commit <p> --preview <p> --test-range <p> [--test-command CMD] [--run-command CMD]`
+   --phase <p> --balance <json|xlsx> --commit <p> --preview <p> --test-range <p> [--lint-command CMD] [--test-command CMD] [--run-command CMD]`
    (run it with `--dry-run` first and show the output), then the approved removals and fixes,
    then companions, Taskpilot and Astro Preview steps. `install.py` never rewrites an existing
    `game-dev.json`: edit the approved keys in the file, then run it again to re-render the section.

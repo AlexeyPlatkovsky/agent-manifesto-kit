@@ -41,7 +41,8 @@ python3 tools/game-dev/delegate.py review visual --brief brief.md --attach shot.
 ## Rules
 
 - **Review by risk.** Get an independent code review when a change touches saves, networking, the
-  simulation's rules, shared systems or data formats, is large, or has no test that would catch a mistake.
+  simulation's rules, shared systems, data formats or per-frame code, is large, adds much code to a file over
+  `code.warn_lines`, or has no test that would catch a mistake.
   Otherwise tests and `check.py` are enough. A result that must match a concept gets a visual review,
   because its author no longer sees the differences.
 - **Findings are claims.** Check each against the code or image, fix the real ones, say which you

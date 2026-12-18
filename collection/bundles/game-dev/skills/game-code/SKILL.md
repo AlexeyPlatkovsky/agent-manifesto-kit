@@ -17,7 +17,8 @@ description: Write and organize game code - domain modules, a simulation separat
 
 - **Domain modules.** Group code by game domain (`combat/`, `units/`, `economy/`, `world/`,
   `ui/`, `audio/`), not by technical kind. One file, one responsibility; a file that needs "and"
-  to describe it is two files. Shared helpers live in a small `core/` and depend on nothing above.
+  to describe it is two files. `code_size.py` warns past 400 lines and fails past 600: at
+  the warning propose a split by responsibility, before the failure forces one. A part that reaches back into the whole `game` object is not split. Shared helpers live in a small `core/` and depend on nothing above.
 - **Simulation apart from presentation.** Rules and state change in plain code that renders
   nothing. Rendering, UI, audio and input read that state and send commands. Where the game
   needs replays, networking or reproducible tests, the simulation advances in fixed steps from a
@@ -31,11 +32,13 @@ description: Write and organize game code - domain modules, a simulation separat
   generated JSON; row 1 keys, row 2 a note with unit and range, rows from 3 data; sheets starting
   with `_` are notes. Run `python3 tools/game-dev/balance.py import`, commit workbook and JSON
   together; `import --check` fails on drift.
+- **Nothing created per frame or per shot.** Meshes, materials, vectors, arrays and nodes in the hot
+  path come from pools or reused scratch objects; the engine profile lists the traps.
 - **Player text** goes to the localization files with a key; code and data refer to the key.
 - **Names** come from the game's vocabulary in its design document; do not invent synonyms.
 - **No speculative systems.** Build what the current phase needs (`phase` in game-dev.json).
   Ask before inventing a mechanic the design does not describe.
-- **Comments** say why, briefly, in English. No commented-out code.
+- **Comments** say why, in English: at most two lines in code, five in a description. No commented-out code.
 
 ## Procedure
 

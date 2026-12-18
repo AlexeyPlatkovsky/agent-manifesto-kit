@@ -17,6 +17,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import audit  # noqa: E402
 import balance  # noqa: E402
+import check  # noqa: E402
+import code_size  # noqa: E402
 import delegate  # noqa: E402
 import gamedev_config  # noqa: E402
 import install  # noqa: E402
@@ -302,6 +304,214 @@ class SizeTests(Project):
         self.assertEqual((problems, skipped), ([], [".claude/skills/y/SKILL.md"]))
 
 
+class CodeSizeTests(Project):
+    def run_check(self, *flags):
+        return quiet(code_size.main, ["--project", str(self.root), *flags])
+
+    def test_file_length_warns_then_fails_and_skips_generated_code(self):
+        self.config(engine="threejs", code={"exclude": ["src/generated/*"]})
+        self.write("src/a.ts", "\n" * 400)
+        self.assertEqual(self.run_check(), (0, "code_size: 0 problem(s), 0 warning(s)\n"))
+        self.write("src/a.ts", "\n" * 401)
+        code, out = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertIn("warning: src/a.ts: 401 lines", out)
+        self.write("src/a.ts", "\n" * 600)
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/a.ts", "\n" * 601)
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("src/a.ts: 601 lines > 600", out)
+        self.write("src/a.ts", "")
+        for skipped in ("src/generated/map.ts", "node_modules/x/i.js", "tools/game-dev/x.py", ".claude/skills/x/y.py"):
+            self.write(skipped, "\n" * 900)
+        self.assertEqual(self.run_check()[0], 0)
+
+    def test_long_lines_fail_inside_shaders_but_not_for_imports_and_urls(self):
+        self.config(engine="threejs")
+        self.write("src/a.ts", "import { a } from '" + "x" * 150 + "';\n// https://example.com/" + "y" * 150 + "\n")
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/a.ts", "const FS = `\n" + "c" * 140 + "\n" + "c" * 141 + "\n`;\nimport 'a'; " + "b();" * 40 + "\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertNotIn("src/a.ts:2:", out)
+        self.assertIn("src/a.ts:3: 141 characters", out)
+        self.assertIn("src/a.ts:5:", out)
+
+    def test_comment_limits_differ_for_code_and_descriptions(self):
+        self.config(engine="threejs")
+        body = "export const a = 1;\nexport function f() {\n  run();\n%s  run();\n}\n"
+        self.write("src/a.ts", body % ("  // why\n" * 2))
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/a.ts", body % ("  // why\n" * 3))
+        self.assertIn("src/a.ts:4: comment of 3 lines > 2", self.run_check()[1])
+        doc = "const a = 1;\n/**\n" + " * text\n" * 5 + " */\nexport class B {}\n"
+        self.write("src/a.ts", doc)
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/a.ts", doc.replace(" */", " * text\n */"))
+        self.assertIn("src/a.ts:2: description of 6 lines > 5", self.run_check()[1])
+        self.write("src/a.ts", "")
+        self.write("src/hp.gd", "extends Node\n\n" + "# why\n" * 5 + "func hit():\n\tpass\n" + "\t# why\n" * 3 + "\tpass\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("src/hp.gd:10: comment of 3 lines", out)
+        self.assertNotIn("src/hp.gd:3:", out)
+
+    def test_suppressions_need_a_reason(self):
+        self.config(engine="threejs")
+        self.write("src/a.ts", "// eslint-disable-next-line no-console -- the CLI prints here\nlog();\n"
+                               "// @ts-expect-error three.js types lag behind\nx();\n")
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/a.ts", "/* eslint-disable max-lines */\nlog();\n// @ts-ignore\nx();\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertEqual(out.count("suppression without a reason"), 2)
+
+    def test_baseline_only_shrinks(self):
+        self.config(engine="threejs")
+        path = self.write("src/old.ts", "\n" * 700 + "x" * 200 + "\n")
+        self.assertEqual(self.run_check()[0], 1)
+        self.assertEqual(self.run_check("--baseline")[0], 0)
+        self.assertEqual(self.run_check()[0], 0)
+        path.write_text("\n" * 701 + "x" * 200 + "\n")
+        self.assertEqual(self.run_check("--baseline")[0], 1)
+        self.write("src/new.ts", "\n" * 700)
+        path.write_text("\n" * 650)
+        self.assertEqual(self.run_check("--baseline")[0], 1)
+        recorded = json.loads((self.root / "code-size-baseline.json").read_text())
+        self.assertEqual(recorded, {"code_size_baseline": {"src/old.ts": {"lines": [650]}}})
+        path.write_text("\n" * 660)
+        self.assertIn("the baseline allows 650", self.run_check()[1])
+        foreign = self.write("code-size-baseline.json", '{"hud": {"lines": [12, 24]}}')
+        self.assertEqual(self.run_check("--baseline")[0], 2)
+        self.assertIn("hud", foreign.read_text())
+
+    def test_baseline_does_not_cover_a_larger_problem_of_the_same_kind(self):
+        self.config(engine="threejs")
+        comment = "f();\n%sf();\n"
+        self.write("src/a.ts", "x" * 150 + "\n" + comment % ("// why\n" * 4))
+        self.run_check("--baseline")
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/a.ts", "y" * 2000 + "\n" + comment % ("// why\n" * 4))
+        self.assertIn("src/a.ts:1: 2000 characters", self.run_check()[1])
+        self.write("src/a.ts", "x" * 150 + "\n" + comment % ("// why\n" * 40))
+        self.assertIn("comment of 40 lines", self.run_check()[1])
+
+    def test_ordinary_commented_code_passes(self):
+        self.config(engine="godot")
+        why = "# why\n" * 4
+        self.write("src/hero.gd", "extends Node\n" + why + "\n# ---\n# Movement\n# ---\n" + why + "var hp := 1\n" + why
+                   + "@export var speed := 2\n" + why + "func _ready() -> void:\n\tpass\n")
+        why = "// why\n" * 4
+        self.write("src/water.gdshader", "shader_type spatial;\n" + why + "uniform float k;\n" + why + "void vertex() {\n}\n")
+        self.write("src/a.ts", "f();\n" + why + "let a = 1;\nclass A {\n" + why + "update(dt: number) {\n}\n}\n")
+        self.write("src/A.cs", "class A {\n" + why + "int Direction => 0;\n}\n")
+        self.write("src/B.cs", 'class B {\n  string a = @"x ""y""\n// 1\n// 2\n// 3\n";\n}\n')
+        self.write("src/r.ts", "const s = `${(() => {\n  if (a) /[/*]/.test(a);\n  f();\n  f();\n  return `${a / b / c}`;\n})()}`;\n")
+        self.write("src/doc.py", 'x = 1\nTEXT = """\n# one\n# two\n# three\n"""\n')
+        self.write("src/s.ts", "const s = `\n// a\n// b\n// c\n${f(`//`, {a: 1})}\n// d\n`;\nconst q = /[`'\"]/;\nf(); // x\n")
+        self.assertEqual(self.run_check(), (0, "code_size: 0 problem(s), 0 warning(s)\n"))
+
+    def test_comments_inside_functions_do_not_pass_as_descriptions(self):
+        self.config(engine="threejs")
+        for line in ("if (a) {", "const b = 1;", "for (const a of b) {", "run();"):
+            self.write("src/a.ts", "function f() {\n" + "  // why\n" * 3 + "  " + line + "\n}\n")
+            self.assertIn("src/a.ts:2: comment of 3 lines", self.run_check()[1], line)
+        self.write("src/a.ts", "")
+        self.write("src/a.css", "b { top: 0; }\na { /* one\ntwo\nthree */\n}\n")
+        self.assertIn("src/a.css:2: comment of 3 lines", self.run_check()[1])
+
+    def test_import_and_url_exemptions_are_not_a_way_around(self):
+        self.config(engine="threejs")
+        long = "a" * 150
+        self.write("src/a.ts", "import {\n  a,\n} from './" + long + "';\n")
+        self.write("src/b.py", "from x import " + ", ".join(["name"] * 40) + "\n")
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/a.ts", f'export default "{long}";\nexport const A = "{long}";\nconst u = `https://x.io/${{{long}}}`;\n')
+        self.assertEqual(self.run_check()[1].count("characters > 140"), 3)
+
+    def test_suppressions_in_other_tools_and_in_strings(self):
+        self.config(engine="threejs")
+        self.write("src/a.ts", 'const label = "@ts-ignore";\nf();\n// The matrix reads better in rows\n// prettier-ignore\nm();\n')
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/a.ts", "f();\n// prettier-ignore\nm();\n")
+        self.write("src/b.py", "x = 1\n# fmt: off\ny = [1,   2]\n# fmt: on\n")
+        self.write("src/a.css", "/* stylelint-disable-next-line color-no-hex */\n")
+        self.write("src/a.gd", "var a\n# gdlint: disable=max-file-lines\nvar b\n")
+        self.write("src/a.py", "x = 1  # type: ignore[arg-type]\ny = 1  # noqa: E501 -- a table row\nimport z  # noqa: E402\n")
+        self.assertEqual(self.run_check()[1].count("suppression without a reason"), 5)
+
+    def test_only_root_build_folders_and_addons_are_skipped(self):
+        self.config(engine="godot")
+        for skipped in ("build/a.ts", "addons/gut/a.gd", "game/addons/gut/a.gd"):
+            self.write(skipped, "\n" * 700)
+        self.assertEqual(self.run_check()[0], 0)
+        self.write("src/build/a.ts", "\n" * 700)
+        self.write("src/water.gdshaderinc", "\n" * 700)
+        self.assertEqual(self.run_check()[1].count("split it by responsibility"), 2)
+
+    def test_works_without_git(self):
+        self.config(engine="threejs")
+        self.write("src/a.ts", "\n" * 700)
+        with mock.patch.object(code_size.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertIn("src/a.ts: 700 lines", self.run_check()[1])
+            self.assertEqual(self.run_check("--staged")[0], 2)
+
+    def test_staged_checks_what_will_be_committed(self):
+        import shutil
+        import subprocess
+        if shutil.which("git") is None:
+            self.skipTest("git not installed")
+        self.config(engine="threejs")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        self.write("src/a.ts", "\n" * 601)
+        subprocess.run(["git", "add", "src/a.ts"], cwd=self.root, check=True)
+        self.write("src/a.ts", "short\n")
+        self.write("src/unstaged.ts", "\n" * 700)
+        out = self.run_check("--staged")[1]
+        self.assertIn("src/a.ts: 601 lines", out)
+        self.assertNotIn("unstaged.ts", out)
+        subprocess.run(["git", "add", "game-dev.json"], cwd=self.root, check=True)
+        self.config(engine="threejs", code={"exclude": ["src/a.ts"]})
+        self.assertEqual(self.run_check("--staged")[0], 2)
+
+    def test_bad_limits_are_reported(self):
+        self.config(code={"max_lines": "600", "exclude": "src"})
+        with self.assertRaises(gamedev_config.ConfigError) as error:
+            gamedev_config.load(self.root)
+        self.assertIn("code.max_lines", str(error.exception))
+        self.assertIn("code.exclude", str(error.exception))
+
+
+class CheckTests(Project):
+    def test_lint_is_required_for_threejs_and_warnings_stay_visible(self):
+        args = ["--project", str(self.root), "--skip-tests"]
+        self.write("src/a.ts", "\n" * 500)
+        self.config(engine="threejs")
+        code, out = quiet(check.main, args)
+        self.assertEqual(code, 1)
+        self.assertIn("[FAIL] lint: commands.lint is empty", out)
+        self.assertIn("[pass] code size\n    warning: src/a.ts: 500 lines", out)
+        self.config(engine="threejs", commands={"lint": "exit 0"})
+        self.assertEqual(quiet(check.main, args)[0], 0)
+        self.config(engine="threejs", commands={"lint": "exit 1"})
+        self.assertEqual(quiet(check.main, args)[0], 1)
+        self.config(engine="threejs", commands={"lint": "   "})
+        self.assertEqual(quiet(check.main, args)[0], 1)
+        self.config(engine="threejs", commands={"lint": True})
+        self.assertIn("commands.lint must be a string", quiet(check.main, args)[1])
+        self.config(engine="threejs", commands={"lint": "exit 0"})
+        self.write("src/b.ts", ("y" * 150 + "\n") * 50 + "\n" * 600)
+        out = quiet(check.main, args)[1]
+        self.assertIn("src/b.ts: 650 lines", out)
+        self.assertIn("earlier line(s) not shown", out)
+        self.write("src/b.ts", "")
+        self.config(engine="other")
+        code, out = quiet(check.main, args)
+        self.assertEqual(code, 0)
+        self.assertIn("[skip] lint", out)
+
+
 class InstallAndAuditTests(Project):
     def test_install_is_idempotent_and_keeps_text_outside_the_section(self):
         self.write("AGENTS.md", "# Game\n\nOwn rule.\n")
@@ -352,6 +562,16 @@ class InstallAndAuditTests(Project):
         self.write(".claude/skills/game-dev-setup/scripts/gamedev_config.py", "MODEL = 'gpt-6.2-sol'\n")
         files = [h["file"] for h in audit.audit(self.root)["hardcoded_models"]]
         self.assertEqual(files, ["scripts/img.sh"])
+
+    def test_audit_reports_the_missing_linter_and_files_over_the_limits(self):
+        self.write("src/game.ts", "\n" * 700)
+        code = audit.audit(self.root)["code"]
+        self.assertEqual((code["linter"], code["formatter"]), ([], []))
+        self.assertEqual(code["over_limit"], {"src/game.ts": {"lines": [700]}})
+        self.write(".oxlintrc.json", "{}")
+        self.write(".prettierrc.json", "{}")
+        code = audit.audit(self.root)["code"]
+        self.assertEqual((code["linter"], code["formatter"]), ([".oxlintrc.json"], [".prettierrc.json"]))
 
     def test_unknown_force_file_is_a_conflict(self):
         code, out = quiet(install.main, ["--project", str(self.root), "--engine", "other", "--force-file", "nope.py"])

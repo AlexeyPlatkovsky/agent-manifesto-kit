@@ -7,6 +7,8 @@
   Phases, roadmap and Taskpilot items: skill `game-planning`.
 - Code is split into domain modules. Gameplay numbers and content live in `{data}` ({balance}),
   never in logic. Layout, data and engine rules: skill `game-code`.
+- Source files stay under {max_lines} lines. When a change grows a file past {warn_lines}, name it in the final
+  report with a way to split it. Do not get around a limit with packed lines, numbered files or a suppression.
 - Write each test at the lowest pyramid level that catches the behavior. While working, run the
   tests the change can affect; {test_range}. Skill `game-testing`. Frame budget: skill
   `game-performance`; trying the build as a player: skill `game-playtest`.

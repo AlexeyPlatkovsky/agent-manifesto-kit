@@ -1,0 +1,19 @@
+schema_version: 1
+id: amk-112
+title: 'game-dev: enforce code size and lint, review hot paths'
+priority: normal
+type: feature
+status: in_progress
+created_at: '2026-12-18T21:02:03Z'
+updated_at: '2026-12-18T21:02:03Z'
+description: 'Goal: a game project set up with the bundle cannot grow a god file, code-golfed lines or per-frame allocations unnoticed. Scope: code_size.py in the game-dev runtime (file 400 warn / 600 error, 140 columns, comments 2 / descriptions 5, justified suppressions, shrink-only baseline), commands.lint in check.py, linter audit, Three.js hot-path rules, reviewer prompt. Non-goals: shipping a linter config, CLI changes, changes to consumer projects.'
+created_by: claude
+dor:
+- The owner set the limits on 2026-12-19 (file 400 warn and 600 error, 140 columns, comments 2 lines in code and 5 in descriptions).
+- The owner asked on 2026-12-19 for a new branch, commit, push, PR and a local update to 2.0.2.
+dod:
+- code_size.py runs in check.py with tests for every limit, the exceptions and the shrink-only baseline.
+- A Three.js project without commands.lint fails check.py; the audit reports a missing linter or formatter.
+- The Three.js profile, game-performance and the reviewer prompt cover objects created per frame or per shot.
+- README, config reference, CHANGELOG, package.json and package-lock.json describe 2.0.2.
+- npm test passes; instruction-evaluator, artifact-acceptance-tester and Codex review findings are resolved or reported.

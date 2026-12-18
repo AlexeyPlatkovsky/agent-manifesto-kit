@@ -23,10 +23,11 @@ The runtime in `tools/game-dev/` (Python standard library; `openpyxl` only for X
 
 | Script | Does |
 | --- | --- |
-| `check.py` | Runs every check below, then `commands.test`; the "done means checked" command |
+| `check.py` | Runs every check below, then `commands.lint` (required for Three.js) and `commands.test`; the "done means checked" command |
 | `delegate.py` | Codex image generation and cross-agent reviews with models from game-dev.json; prompt on stdin, `--skip-git-repo-check`, MCP servers off for reviews, `--ephemeral`, timeout |
 | `balance.py` | `check`: data JSON against schemas; `import [--check]`: XLSX workbooks to JSON with drift detection |
 | `pyramid.py` | Test levels by path pattern, focused or skipped tests, inverted pyramid |
+| `code_size.py` | Source files: 400 lines warn, 600 fail; 140 columns; comments of 2 lines, descriptions of 5; suppressions with a reason; a baseline that only shrinks |
 | `instruction_size.py` | AGENTS.md line limit, skill size, description length; skips skills and agents listed in `.agentkit-lock.json` |
 | `prompts/*.md` | Role prompts for the reviewers and image generation; the project may tune them |
 
@@ -60,10 +61,11 @@ bundle update or when the setup feels stale.
   profiles, `agentkit` to install companions.
 
 Model defaults are written into the project's `game-dev.json` and changed there; see
-`skills/game-dev-setup/references/config.md`. `commands.test` runs through the platform shell.
+`skills/game-dev-setup/references/config.md`. `commands.lint` and `commands.test` run through the platform shell.
 
 ## Boundaries
 
+- No linter config is shipped: setup proposes one that fits the project.
 - No CLI changes and no always-on hooks; Astro Preview's wiki hook and the roadmap hook are
   offered by their own skills.
 - No game-specific rules, numbers or style guides: those belong to the project.

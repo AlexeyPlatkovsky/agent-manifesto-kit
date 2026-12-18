@@ -16,7 +16,7 @@ Limits on draw calls, triangles, texture memory and lights are derived from meas
 mark them as estimates.
 
 Phase matters (`phase` in game-dev.json): in pre-alpha fix only what blocks judging the core loop or what the architecture
-would make expensive later. The budget is an exit criterion of beta.
+would make expensive later, which includes creating meshes, materials or nodes in combat. The budget is an exit criterion of beta.
 
 ## Measure
 
@@ -41,7 +41,8 @@ Tools per engine: [references/engines.md](references/engines.md).
 - **Render CPU**: instancing for repeated meshes, shared materials, merged static geometry, culling by area.
 - **Simulation**: spatial lookup instead of all pairs, work spread over several ticks, path results shared by groups.
 - **Spikes**: no allocation and no creation of meshes, materials or nodes during play; pools filled at load, with an
-  error when one runs out; shaders compiled and assets loaded before they are needed.
+  error when one runs out; shaders compiled and assets loaded before they are needed, and kept: disposing the
+  warm-up objects can drop the compiled shader.
 - **Memory**: compressed textures at the size they are seen, resources released when a level is left.
 
 Every expensive effect gets a switch, so that a low quality setting can drop it. Do not lower the look without

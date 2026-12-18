@@ -12,7 +12,7 @@ const SKILLS = ["game-dev-setup", "game-planning", "game-code", "game-testing", 
   "game-playtest"];
 const AGENTS = ["game-code-reviewer", "game-visual-reviewer", "game-image-generator"];
 const SETUP_RESOURCES = ["scripts/audit.py", "scripts/install.py", "scripts/check.py", "scripts/delegate.py",
-  "scripts/balance.py", "scripts/pyramid.py", "scripts/instruction_size.py", "scripts/gamedev_config.py",
+  "scripts/balance.py", "scripts/pyramid.py", "scripts/instruction_size.py", "scripts/code_size.py", "scripts/gamedev_config.py",
   "scripts/test_game_dev.py", "scripts/prompts/code_review.md", "scripts/prompts/visual_review.md",
   "scripts/prompts/image.md", "assets/agents-section.md", "references/config.md", "agents/openai.yaml"];
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
@@ -83,6 +83,7 @@ test("game-dev setup installs a lean, idempotent configuration into a Godot proj
     assert.match(check, /\[pass\] test pyramid/);
     assert.match(check, /\[pass\] balance data/);
     assert.match(check, /\[pass\] instruction size/);
+    assert.match(check, /\[pass\] code size/);
   } finally { rmSync(project, { recursive: true, force: true }); }
 });
 

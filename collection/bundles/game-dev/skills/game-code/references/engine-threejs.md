@@ -23,6 +23,24 @@ tools/                 # simulations, Blender scripts, tools/game-dev/
 - Data loaders validate on load in development and expose typed lookups by id.
 - Dispose geometries, materials and textures when a scene is left; reuse materials across
   instances.
+- `commands.lint` runs a linter and a formatter check. It fails functions over 120
+  lines (not in tests), complexity over 25 and import cycles; aim for 80 lines and 15. typescript-eslint needs a
+  TypeScript version it supports; oxlint does not depend on it.
+
+## Hot path
+
+- Effects (tracers, blasts, rings, sparks) share geometries and come from pools filled at load.
+- three.js deletes a shader program with its last material. Disposing one-shot materials, or the
+  effects that warmed the shaders up, compiles the program again in combat: keep one material of
+  each kind alive.
+- No `new`, `clone()`, array literal or closure per frame in update, light sorting, reflection or
+  post passes; use module-level scratch vectors.
+- Pool enemies by body type. A planar reflection or shadow pass draws the scene again: leave small
+  parts and distant enemies out, with `layers` on the reflection camera and `castShadow = false` for shadows.
+- `DoubleSide` only for open geometry (cloth, leaves, cards).
+- Build a level when it is entered, not all at startup; move heavy generated textures to files.
+- Draw-call counts, culling and spatial grids follow a measurement (skill `game-performance`);
+  the rules above do not wait for one.
 
 ## Tests and commands
 
