@@ -2,10 +2,11 @@
 
     python3 install.py --project DIR --engine godot|threejs|other [--genre G] [--phase P]
         [--balance json|xlsx] [--commit on-request|after-checks] [--preview in-game|web-page]
-        [--test-range required|optional|none] [--test-command CMD] [--run-command CMD] [--dry-run] [--force | --force-file PATH ...]
+        [--test-range required|optional|none] [--lint-command CMD] [--test-command CMD] [--run-command CMD]
+        [--dry-run] [--force | --force-file PATH ...]
 
-1. Copies the runtime (gamedev_config, delegate, balance, pyramid, instruction_size, check and
-   prompts/) into tools/game-dev/. A copy that differs from this kit version is reported and
+1. Copies the runtime (gamedev_config, delegate, balance, pyramid, instruction_size, code_size, check
+   and prompts/) into tools/game-dev/. A copy that differs from this kit version is reported and
    kept: the project may have adapted it. --force-file replaces one file, --force all of them.
 2. Writes game-dev.json when it is missing; an existing file is never rewritten, only reported.
    Flags fill the new file; values not given use the defaults.
@@ -29,7 +30,8 @@ ASSETS = HERE.parent / "assets"
 sys.path.insert(0, str(HERE))
 import gamedev_config  # noqa: E402
 
-RUNTIME = ("gamedev_config.py", "delegate.py", "balance.py", "pyramid.py", "instruction_size.py", "check.py")
+RUNTIME = ("gamedev_config.py", "delegate.py", "balance.py", "pyramid.py", "instruction_size.py", "code_size.py",
+           "check.py")
 SECTION = re.compile(r"<!-- game-dev:begin.*?<!-- game-dev:end -->\n?", re.S)
 CLAUDE_ADAPTER = "CLAUDE" + ".md"
 COMMIT_TEXT = {
@@ -76,7 +78,7 @@ def new_config(args):
            "policies": {"commit": args.commit, "preview": args.preview, "test_range": args.test_range},
            "models": gamedev_config.DEFAULTS["models"],
            "balance": {**gamedev_config.DEFAULTS["balance"], "source": args.balance},
-           "commands": {"test": args.test_command or "", "run": args.run_command or ""},
+           "commands": {"lint": args.lint_command or "", "test": args.test_command or "", "run": args.run_command or ""},
            "paths": gamedev_config.DEFAULTS["paths"]}
     problems = gamedev_config.validate(gamedev_config.merge(gamedev_config.DEFAULTS, cfg))
     if problems:
@@ -100,6 +102,7 @@ def section_text(cfg):
     source = ("JSON checked against schemas in `" + balance["schemas"] + "`" if balance["source"] == "json"
               else "JSON imported from the XLSX workbooks in `" + balance["workbooks"] + "`; edit the workbooks")
     return template.format(engine=cfg["engine"], genre=cfg["genre"] or "unset", phase=cfg["phase"],
+                           warn_lines=cfg["code"]["warn_lines"], max_lines=cfg["code"]["max_lines"],
                            data=balance["data"], balance=source, commit=COMMIT_TEXT[cfg["policies"]["commit"]],
                            preview=PREVIEW_TEXT[cfg["policies"]["preview"]],
                            test_range=TEST_RANGE_TEXT[cfg["policies"]["test_range"]])
@@ -144,6 +147,7 @@ def main(argv=None):
     p.add_argument("--commit", choices=gamedev_config.COMMIT_POLICIES, default="on-request")
     p.add_argument("--preview", choices=gamedev_config.PREVIEW_POLICIES, default="in-game")
     p.add_argument("--test-range", choices=gamedev_config.TEST_RANGE_POLICIES, default="optional")
+    p.add_argument("--lint-command")
     p.add_argument("--test-command")
     p.add_argument("--run-command")
     p.add_argument("--dry-run", action="store_true")

@@ -4,6 +4,33 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.2 - 2026-12-19
+
+### Added
+
+- `game-dev`: `code_size.py` checks source files in `check.py`: 400 lines warn and 600 fail, 140 columns also inside shader
+  and HTML strings, comments of 2 lines in code and 5 in a description, suppressions only with a reason. Limits are in
+  `game-dev.json` `code`. `--staged` is for a pre-commit hook. `--baseline` records the problems of an existing project, which may then only shrink.
+- `game-dev`: `commands.lint` runs in `check.py`; a Three.js project without it fails.
+- `game-dev-setup`: the audit reports a missing linter or formatter and the files over the limits; `install.py --lint-command`.
+- `game-code`: rules for the hot path, with the Three.js traps (shader programs lost with their last material, effects
+  created per shot, levels all built at startup).
+
+### Changed
+
+- Code reviews (`game-dev` prompt, `review-code`) read large changed files as a whole and look at objects created in hot paths.
+
+### Upgrade
+
+After `agentkit sync game-dev`, replace three runtime files (in a Codex-only project the skill is under `.agents/skills/`). Add
+`--dry-run` first if the project adapted them; `--engine` must be given, but an existing `game-dev.json` is not rewritten:
+
+```bash
+python3 .claude/skills/game-dev-setup/scripts/install.py --project . --engine threejs --force-file tools/game-dev/check.py --force-file tools/game-dev/gamedev_config.py --force-file tools/game-dev/prompts/code_review.md
+```
+
+Then set `commands.lint`, format the project, and record a baseline if old files are over the limits.
+
 ## 2.0.1 - 2026-12-17
 
 ### Changed

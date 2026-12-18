@@ -22,6 +22,12 @@ key name.
 | `balance.schemas` | `data/schemas` | `<name>.schema.json` per data file |
 | `balance.workbooks` | `design/balance` | XLSX sources when `source` is `xlsx` |
 | `tests` | engine preset | `{case, levels[{name, pattern}], any_test, forbidden}` regexes, base level first |
+| `code.warn_lines`, `code.max_lines` | `400`, `600` | warning and failure, in lines of a source file, blank lines and comments included |
+| `code.max_line_length` | `140` | every line, shader and HTML strings included; import lines and URLs do not count |
+| `code.comment_lines`, `code.doc_lines` | `2`, `5` | consecutive comment lines inside code, and in a description: a file header, a doc comment, or right above a function, type, member or top-level variable. Above a plain class field use `/** */` or `##`. Text in JSX that starts with `//` is taken for a comment |
+| `code.suffixes`, `code.exclude` | common source suffixes, `addons` folders | what `code_size.py` reads; `exclude` holds globs for third-party and generated files and pure data, and a project value replaces the default. Dot folders, `node_modules`, `venv`, and `dist`, `build`, `vendor` in the root are always skipped |
+| `code.baseline_file` | `code-size-baseline.json` | recorded sizes of the problems of an existing project; they may only shrink. After renaming a recorded file rename its entry by hand; a deleted and rebuilt baseline shows in the diff, reject it in review |
+| `commands.lint` | `""` | linter plus formatter check, e.g. `npx oxlint src tools && npx prettier --check src tools`; empty fails for `threejs` |
 | `commands.test` | `""` | the project's full test command; check.py runs it last |
 | `commands.run` | `""` | how to start the game; also the Astro Preview run command |
 | `limits` | 80 lines, 10000 chars, 400 chars | `instruction_files`, `max_lines`, `skill_max_chars`, `description_max_chars`; skills and agents listed in an `.agentkit-lock.json` (project root up to the git root) are skipped |

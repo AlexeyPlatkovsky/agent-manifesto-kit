@@ -3,8 +3,8 @@
     python3 audit.py --project DIR [--json]
 
 Reports facts only: engine, existing AI instructions and their size, Taskpilot shape, roadmap,
-Astro Preview portal, data and balance files, test layout, asset signals, available CLIs, model
-names hard-coded in scripts, and the installed game-dev files. `suggest` lists the companion
+Astro Preview portal, data and balance files, test layout, code size and linter, asset signals,
+available CLIs, model names hard-coded in scripts, and the installed game-dev files. `suggest` lists the companion
 capabilities whose signals were found; the skill decides with the user what to install.
 """
 
@@ -19,6 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import code_size  # noqa: E402
 import gamedev_config  # noqa: E402
 import pyramid  # noqa: E402
 
@@ -28,8 +29,10 @@ MODEL_NAME = re.compile(r"\b(?:gpt-\d[\w.-]*|claude-(?:opus|sonnet|haiku|fable)[
 SCRIPT_SUFFIXES = {".py", ".sh", ".mjs", ".js", ".ts", ".toml"}
 IMAGE = {".png", ".jpg", ".jpeg", ".webp"}
 AUDIO = {".wav", ".ogg", ".mp3", ".flac"}
-RUNTIME = ("gamedev_config.py", "delegate.py", "balance.py", "pyramid.py", "instruction_size.py", "check.py",
-           "prompts/code_review.md", "prompts/visual_review.md", "prompts/image.md")
+RUNTIME = ("gamedev_config.py", "delegate.py", "balance.py", "pyramid.py", "instruction_size.py", "code_size.py",
+           "check.py", "prompts/code_review.md", "prompts/visual_review.md", "prompts/image.md")
+LINTER = re.compile(r"^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc.*|\.?oxlintrc\.json|biome\.jsonc?|\.?gdlintrc)$")
+FORMATTER = re.compile(r"^(?:\.prettierrc.*|prettier\.config\..+|\.oxfmtrc.*|biome\.jsonc?|\.?gdformatrc)$")
 MACHINES = re.compile(r"mech|vehicle|tank|turret|aircraft|helicopter|drone", re.I)
 
 
@@ -90,6 +93,22 @@ def taskpilot(root):
     return {"types": by_type, "statuses": by_status, "tasks_without_parent": orphans, "features_without_dod": no_dod}
 
 
+def code_state(root, rel):
+    """Linter and formatter configs, and what breaks the code limits (the project's own, or the defaults)."""
+    try:
+        cfg = gamedev_config.load(root, required=False)[0]
+    except gamedev_config.ConfigError:
+        cfg = gamedev_config.DEFAULTS
+    try:
+        baseline = code_size.read_baseline(root / cfg["code"]["baseline_file"])
+    except ValueError:
+        baseline = None
+    problems, warnings, broken = code_size.measure(root, cfg["code"], baseline)
+    return {"linter": sorted(r for r in rel if LINTER.match(Path(r).name)),
+            "formatter": sorted(r for r in rel if FORMATTER.match(Path(r).name)),
+            "lint_command": cfg["commands"]["lint"], "baseline": baseline is not None, "over_limit": broken, "problems": len(problems), "large_files": warnings[:20]}
+
+
 def audit(root):
     root = Path(root).resolve()
     files = list(walk(root))
@@ -144,6 +163,7 @@ def audit(root):
             "schemas": sorted(r for r in rel if r.endswith(".schema.json"))[:40],
         },
         "tests": {"preset": detected, "counts": counts, "problems": test_problems[:20]},
+        "code": code_state(root, rel),
         "assets": {"blend": suffixes.get(".blend", 0), "fbx_glb": suffixes.get(".fbx", 0) + suffixes.get(".glb", 0),
                    "audio": sum(suffixes.get(s, 0) for s in AUDIO), "concept_dirs": concept_dirs[:20]},
         "clis": {name: shutil.which(name) is not None

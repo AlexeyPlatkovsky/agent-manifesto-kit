@@ -63,7 +63,12 @@ DEFAULTS = {
     "tests": None,  # None means the engine preset
     "limits": {"instruction_files": ["AGENTS.md"], "max_lines": 80, "skill_max_chars": 10000,
                "description_max_chars": 400},
-    "commands": {"test": "", "run": ""},  # shell commands; check.py runs `test` after the game-dev checks
+    "code": {"suffixes": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".css", ".gd", ".gdshader",
+                          ".gdshaderinc", ".glsl", ".vert", ".frag", ".wgsl", ".cs", ".py"],
+             "exclude": ["addons/*", "*/addons/*"], "warn_lines": 400, "max_lines": 600, "max_line_length": 140, "comment_lines": 2,
+             "doc_lines": 5, "baseline_file": "code-size-baseline.json"},
+    # Shell commands; check.py runs `lint`, then `test`, after the game-dev checks.
+    "commands": {"lint": "", "test": "", "run": ""},
     "paths": {"generated_art": "assets/generated", "sfx_factory": None},
     "timeouts": {"delegate_seconds": 1800},
 }
@@ -92,7 +97,8 @@ def find_root(start=None):
     return here
 
 
-SECTIONS = ("policies", "models", "balance", "commands", "limits", "paths", "timeouts")
+SECTIONS = ("policies", "models", "balance", "code", "commands", "limits", "paths", "timeouts")
+CODE_NUMBERS = ("warn_lines", "max_lines", "max_line_length", "comment_lines", "doc_lines")
 
 
 def validate(cfg):
@@ -131,6 +137,17 @@ def validate(cfg):
         problems.append("timeouts.delegate_seconds must be a positive integer")
     if (cfg.get("models") or {}).get("image", {}).get("tool") == "claude":
         problems.append("models.image.tool must be codex: image generation runs in Codex")
+    code = cfg["code"]
+    for key in CODE_NUMBERS:
+        if type(code.get(key)) is not int or code[key] <= 0:
+            problems.append(f"code.{key} must be a positive integer")
+    for key in ("suffixes", "exclude"):
+        if not isinstance(code.get(key), list) or not all(isinstance(v, str) for v in code[key]):
+            problems.append(f"code.{key} must be a list of strings")
+    if not isinstance(code.get("baseline_file"), str) or not code["baseline_file"].strip():
+        problems.append("code.baseline_file must be a non-empty string")
+    if not isinstance(cfg["commands"].get("lint"), str):
+        problems.append("commands.lint must be a string")
     tests = cfg.get("tests")
     if tests is not None:
         if not isinstance(tests, dict) or not isinstance(tests.get("levels"), list):
