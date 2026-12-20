@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { sync } from "../dist/commands/sync.js";
+
+test("sync soft-dev, preview once, activate for both agents, and remove without text loss", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "kit-dev-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const original = { "AGENTS.md": "# Team\r\nKeep our policy.", "CLAUDE.md": "# Claude\n" };
+  for (const [file, body] of Object.entries(original)) writeFileSync(join(dir, file), body);
+  assert.equal(sync({ projectRoot: dir, names: ["soft-dev"] }), 0);
+  const setup = (...args) => execFileSync(process.execPath, [".agents/skills/soft-dev-setup/scripts/setup.mjs", ...args], { cwd: dir, encoding: "utf8" });
+  const read = (file) => readFileSync(join(dir, file), "utf8");
+  assert.match(setup(), /AGENTS\.md/);
+  for (const [file, body] of Object.entries(original)) assert.equal(read(file), body);
+  setup("--apply");
+  for (const [file, body] of Object.entries(original)) {
+    const saved = read(file);
+    assert.ok(saved.startsWith(body));
+    assert.match(saved, /soft-delegation/);
+    setup("--apply");
+    assert.equal(read(file), saved);
+  }
+  setup("--remove", "--apply");
+  for (const [file, body] of Object.entries(original)) assert.equal(read(file), body);
+});

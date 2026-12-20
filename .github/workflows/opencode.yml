@@ -74,6 +74,9 @@ jobs:
           # On a pull_request event with no prompt, OpenCode defaults to reviewing the PR.
           # On an issue_comment, the comment body after the mention is the prompt.
         env:
+          # The installer inside the action reads VERSION. Without it it installs 2.x, which
+          # has no `opencode github run`, the command the action still calls.
+          VERSION: "1.19.6"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           # Read-only. Everything not listed is denied, so nothing is left to "ask":

@@ -38,6 +38,18 @@ Bundle items retain their bundle name so individual adoption can explain that th
 bundle is the supported unit. Provider selection determines the destination root and any
 mechanical path/frontmatter transforms.
 
+### Project tools supplied by bundles
+
+The `soft-dev` setup has a separate lifecycle from sync. It computes a reversible section for each
+selected provider, detects hand edits with a digest and shares one section when the Claude file imports
+the Codex file. The launcher runs read-only Claude processes under restricted mode. Results are proposals
+for the lead. The launcher does not apply patches. Model and effort defaults reside in the launcher.
+
+The ElevenLabs collection comprises a core group and four optional task groups. The workshop refresh
+tool extracts only reviewed operation names from temporary CLI output. The shipped `video-voiceover`
+helper is independent of the generator and reads and writes local files. Its input hash represents
+requested audio settings and text. It cannot attest which parameters an external client actually sent.
+
 ## Tech Stack
 
 - TypeScript compiled with `tsc` to `dist/`.
