@@ -200,6 +200,42 @@ sections of seams. An approved image-to-3D mesh enters the model as its pieces a
 `mesh_fidelity.py` measures that the form has stayed. Both share the `docs/art/` format with Art
 Direction Pass; Blender, build123d and the game engine are installed separately.
 
+Enable the [Soft Dev bundle](collection/bundles/soft-dev/README.md) in a trusted software project.
+This installs the skills and native worker and reviewer. The setup command previews the standing
+instruction that Codex and Claude Code will read in future sessions.
+
+```bash
+agentkit sync soft-dev --provider claude,codex
+node .agents/skills/soft-dev-setup/scripts/setup.mjs
+```
+
+After reviewing it, run `node .agents/skills/soft-dev-setup/scripts/setup.mjs --apply` once.
+The instruction asks the lead to delegate independent work when useful and likely cheaper. The read-only
+launcher defaults to Claude CLI Opus 5.5 at medium effort and accepts up to three tasks at once.
+Runs send briefs and relevant project content to Anthropic and consume Claude quota. Savings depend
+on the work and the user's plan. For a single provider, pass the same provider to sync and both setup
+commands. Claude-only projects use the script under `.claude/skills/`. Preserve the provider choice
+on updates. See the bundle for permission limits, optional development tools and removal.
+
+Choose ElevenLabs skills per project. A video with narration can start with just two groups.
+
+```bash
+agentkit sync elevenlabs-core elevenlabs-voiceover --provider claude,codex --dry-run
+agentkit sync elevenlabs-core elevenlabs-voiceover --provider claude,codex
+```
+
+| Group | Contents |
+| --- | --- |
+| [elevenlabs-core](collection/bundles/elevenlabs-core/README.md) | CLI conventions, existing voices, models and usage |
+| [elevenlabs-voiceover](collection/bundles/elevenlabs-voiceover/README.md) | Speech, dialogue, pronunciation, alignment and the [video-voiceover workflow](collection/bundles/elevenlabs-voiceover/skills/video-voiceover/SKILL.md) |
+| [elevenlabs-audio](collection/bundles/elevenlabs-audio/README.md) | Sound effects, music and voice isolation |
+| [elevenlabs-transcription](collection/bundles/elevenlabs-transcription/README.md) | Transcription |
+| [elevenlabs-dubbing](collection/bundles/elevenlabs-dubbing/README.md) | Dubbing and voice conversion |
+
+The offline helper plans counts and estimates, imports a saved timestamped response into a new take
+and flags outdated takes. The separate ElevenLabs CLI handles account access and generation.
+Review rights, inputs and budget before sending content. Sync makes no speech or model requests.
+
 Set up a game project for AI-assisted development in one pass:
 
 ```bash

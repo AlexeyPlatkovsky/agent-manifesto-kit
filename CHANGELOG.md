@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.3 - 2026-12-20
+
+### Added
+
+- `soft-dev` for Codex and Claude Code, with a previewable one-time setup, reversible instructions,
+  read-only worker and reviewer, and a restricted Claude CLI launcher. It defaults to Opus 5.5 at
+  medium effort, with up to three independent tasks, timeouts and usage reporting.
+- Five opt-in ElevenLabs groups covering shared CLI usage, voiceover, audio, transcription and dubbing.
+  The `video-voiceover` helper plans requests and imports existing timed audio as separate takes offline.
+- A maintainer preview for refreshing the 14 curated resources from `elevenlabs generate-skills`.
+  The handwritten voiceover workflow stays separate.
+
+Use `agentkit sync soft-dev` followed by the [one-time setup](collection/bundles/soft-dev/README.md).
+For video narration, use `agentkit sync elevenlabs-core elevenlabs-voiceover`.
+Existing sync sets remain unchanged until the user adds an item.
+
 ## 2.0.2 - 2026-12-19
 
 ### Added

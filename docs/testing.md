@@ -47,6 +47,20 @@ verification scenarios and evidence in the relevant Taskpilot feature item.
 - Filtered list views cover the default catalog, exact lowercase selectors, bundle item
   summaries, empty results, invalid selectors, extra arguments, and unknown flags.
 
+## Software and ElevenLabs bundle validation
+
+`npm test` installs both native provider layouts in temporary directories. Soft Dev tests use
+a fake Claude CLI for permission rules, login routing, partial failures, cancellation and usage.
+Voiceover fixtures exercise per-phrase costs, mismatched text, take numbering, timing, missing audio
+and stale inputs. These tests require no account or paid generation.
+
+Maintainers with the [ElevenLabs CLI](https://github.com/elevenlabs/cli) on PATH can refresh the resource
+names from the repository root. Run `node .claude/scripts/refresh-elevenlabs.mjs` for the diff and list
+of excluded operations. Check each changed operation with `elevenlabs <resource> <method> --schema`.
+After review, repeat the command with `--apply <preview-id>`. A different diff requires a new preview.
+Run the preview again and expect no changes, then run `npm test`. Check the handwritten
+`video-voiceover` examples independently with `--dry-run`. The tool never replaces that workflow.
+
 ## CLI Update Validation
 
 `test/update.test.js` runs the built CLI against isolated fake npm executables. It covers fixed
