@@ -13,6 +13,9 @@ cli.add_argument("--root", help="Root bone name")
 cli.add_argument("--period", type=int, help="Frame intervals from scene start to duplicate endpoint")
 cli.add_argument("--contacts", type=Path, help="JSON list of [bone, first, last] inclusive stance windows")
 a = cli.parse_args(sys.argv[sys.argv.index("--")+1:])
+motion = any(x is not None for x in (a.rig, a.root, a.period, a.contacts))
+if motion and (not a.rig or not a.root or a.period is None or a.period < 1):
+    cli.error("Supply --rig, --root and positive --period together")
 scene = bpy.context.scene
 obs = list(bpy.data.collections[a.collection].all_objects if a.collection else scene.objects)
 dg = bpy.context.evaluated_depsgraph_get()
@@ -42,9 +45,7 @@ for im in bpy.data.images:
     if im.source == 'FILE':
         data['images'].append(dict(name=im.name, size=list(im.size),
             packed=bool(im.packed_files), available=bool(im.size[0] and im.size[1])))
-if a.period is not None or a.contacts or a.root:
-    if not a.rig or not a.root or not a.period or a.period < 1:
-        cli.error("Supply --rig, --root and positive --period together")
+if motion:
     rig = scene.objects[a.rig]
     start = scene.frame_start
     end = start+a.period

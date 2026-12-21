@@ -1,6 +1,6 @@
 # Tools and scope
 
-Set BLENDER to the executable, SKILL to this directory and FILE to a trusted blend. Use a new report path on each run. The script never saves the blend.
+Export BLENDER as the executable, SKILL as this directory and FILE as a trusted blend. Use a new report path on each run. The script never saves the blend.
 
 ```sh
 "$BLENDER" -b --factory-startup --disable-autoexec "$FILE" --python-exit-code 1 -P "$SKILL/scripts/audit.py" -- --report baseline.json
@@ -31,12 +31,14 @@ The report sorts errors by projected distance divided by the reference subject d
 
 ## Reusable numerical algorithms
 
-Load the standalone functions in Blender with its bundled NumPy. Supply the actual skill folder as SKILL.
+Load the standalone functions in Blender with its bundled NumPy. The snippet reads the skill folder from the exported SKILL variable.
 
 ```python
+import os
 from pathlib import Path
 import runpy
-helpers = runpy.run_path(str(Path(SKILL) / "scripts" / "algorithms.py"))
+SKILL = Path(os.environ["SKILL"])
+helpers = runpy.run_path(str(SKILL / "scripts" / "algorithms.py"))
 ```
 
 - `resample_profile(points, count)` spaces samples along an open polyline. For a closed profile append the first point, request one extra sample and omit the duplicate endpoint. Preserve sharp corners by splitting the path first.
