@@ -38,6 +38,11 @@ Bundle items retain their bundle name so individual adoption can explain that th
 bundle is the supported unit. Provider selection determines the destination root and any
 mechanical path/frontmatter transforms.
 
+A bundle can also install flat capabilities. Its optional `bundle.json` names them in `includes`, and the
+catalog scanner adds them to the bundle's items. They are not copied into the bundle folder, so each keeps one
+source, no bundle name, and individual adoption. A name that is unknown, repeated or already in the bundle is an
+error. `soft-dev` includes `test-writer`, `test-review` and `review-code`.
+
 ### Project tools supplied by bundles
 
 The `soft-dev` setup has a separate lifecycle from sync. It computes a reversible section for each

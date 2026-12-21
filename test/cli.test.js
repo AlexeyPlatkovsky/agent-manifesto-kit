@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -92,6 +92,42 @@ test("scanBundles returns the kit's bundles with their items", () => {
   assert.ok(bundles.some((b) => b.name === "kit-adopt"));
 });
 
+test("a bundle includes flat skills without taking them out of the flat collection", () => {
+  const softDev = findBundle("soft-dev");
+  for (const name of ["test-writer", "test-review", "review-code"]) {
+    const item = softDev.items.find((i) => i.name === name);
+    assert.equal(item?.type, "skill", `soft-dev includes ${name}`);
+    const { match, ambiguous } = findCapability(name);
+    assert.equal(ambiguous.length, 0, `${name} stays unambiguous`);
+    assert.equal(match?.bundle, undefined, `${name} stays individually adoptable`);
+  }
+});
+
+test("a bundle include that is unknown, repeated or malformed is an error", async () => {
+  await withTmp(async (dir) => {
+    const bundle = join(dir, "collection/bundles/demo");
+    mkdirSync(join(dir, "collection/skills/one"), { recursive: true });
+    writeFileSync(join(dir, "collection/skills/one/SKILL.md"), "---\nname: one\ndescription: One.\n---\n");
+    mkdirSync(join(bundle, "skills/own"), { recursive: true });
+    writeFileSync(join(bundle, "skills/own/SKILL.md"), "---\nname: own\ndescription: Own.\n---\n");
+    const includes = (value) => writeFileSync(join(bundle, "bundle.json"), typeof value === "string" ? value : JSON.stringify(value));
+    includes({ includes: ["one"] });
+    assert.deepEqual(findBundle("demo", dir).items.map((i) => i.name), ["own", "one"]);
+    for (const [value, message] of [
+      [{ includes: ["missing"] }, /demo.*"missing"/],
+      [{ includes: ["own"] }, /demo.*"own"/],
+      [{ includes: ["one", "one"] }, /demo.*twice/],
+      [{ includes: "one" }, /demo.*list of names/],
+      [{ includes: [{ name: "one" }] }, /demo.*list of names/],
+      [{ include: ["one"] }, /demo.*includes/],
+      ["{", /demo.*bundle\.json/],
+    ]) {
+      includes(value);
+      assert.throws(() => scanBundles(dir), message, JSON.stringify(value));
+    }
+  });
+});
+
 test("skill/agent description comes from frontmatter", () => {
   const brainstorm = findCapability("brainstorm").match;
   assert.ok(brainstorm.description.length > 0);
@@ -177,6 +213,19 @@ test("adopt refuses an item that belongs to a bundle and points at the bundle", 
   await withTmp(async (dir) => {
     assert.equal(await adopt({ name: "sdd-doc-author", provider: "claude", projectRoot: dir }), 1);
     assert.ok(!existsSync(join(dir, ".claude")));
+  });
+});
+
+test("adopting soft-dev copies its included skills, and each can still be adopted alone", async () => {
+  await withTmp(async (dir) => {
+    assert.equal(await adopt({ name: "soft-dev", provider: "claude", projectRoot: dir }), 0);
+    for (const name of ["soft-delegation", "test-writer", "test-review", "review-code"]) {
+      assert.ok(existsSync(join(dir, `.claude/skills/${name}/SKILL.md`)), name);
+    }
+  });
+  await withTmp(async (dir) => {
+    assert.equal(await adopt({ name: "test-review", provider: "codex", projectRoot: dir }), 0);
+    assert.ok(existsSync(join(dir, ".agents/skills/test-review/SKILL.md")));
   });
 });
 

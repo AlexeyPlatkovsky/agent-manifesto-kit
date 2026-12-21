@@ -1,7 +1,8 @@
 # Soft Dev Bundle
 
 Automatic delegation for software projects: Codex or Claude Code hands suitable independent tasks and
-reviews to fresh, read-only Claude processes, then checks and applies the results itself.
+reviews to fresh, read-only Claude processes, then checks and applies the results itself. It also brings the
+skills for writing tests, reviewing tests and reviewing code.
 
 ## Contents
 
@@ -11,6 +12,12 @@ reviews to fresh, read-only Claude processes, then checks and applies the result
 | `soft-delegation` | skill | when to delegate, the launcher, how to check results |
 | `soft-dev-worker` | agent | native read-only subagent for findings and patch proposals |
 | `soft-dev-reviewer` | agent | native read-only subagent for independent reviews |
+| `test-writer` | skill | write tests from a requirement or a bug, failing first or as coverage |
+| `test-review` | skill | check that tests protect the behavior they claim |
+| `review-code` | skill | review a diff, branch or set of files by severity |
+
+The last three come from `collection/skills/` through `bundle.json`. They work without the delegation setup and
+can also be synced alone by name.
 
 ## Prerequisites
 
@@ -34,11 +41,11 @@ node .claude/skills/soft-dev-setup/scripts/setup.mjs --apply   # one time
 python3 -I .claude/skills/soft-delegation/scripts/delegate.py check
 ```
 
-For projects that also need tests, code review, documentation and handoff support, include the
+For projects that also need documentation, handoff and Git support, include the
 [optional companions](RECOMMENDS.md) in the same sync:
 
 ```sh
-agentkit sync soft-dev test-writer test-review review-code documentation-maintenance handoff work-with-git
+agentkit sync soft-dev documentation-maintenance handoff work-with-git
 ```
 
 If you sync for Codex only, use `.agents/skills/` in these paths and add `--provider codex` to both setup
@@ -84,4 +91,5 @@ node .claude/skills/soft-dev-setup/scripts/setup.mjs --remove --apply
 agentkit sync --remove soft-dev
 ```
 
-This restores both instruction files and leaves your own text in place.
+This restores both instruction files and leaves your own text in place. The test and review skills go with the
+bundle, unless the project also synced them by name.

@@ -201,7 +201,8 @@ sections of seams. An approved image-to-3D mesh enters the model as its pieces a
 Direction Pass; Blender, build123d and the game engine are installed separately.
 
 Enable the [Soft Dev bundle](collection/bundles/soft-dev/README.md) in a trusted software project.
-This installs the skills and native worker and reviewer. The setup command previews the standing
+This installs the delegation skills, the native worker and reviewer, and the skills `test-writer`,
+`test-review` and `review-code`. The setup command previews the standing
 instruction that Codex and Claude Code will read in future sessions.
 
 ```bash

@@ -11,6 +11,8 @@ Maintain this file as part of product or release-affecting work. Release automat
 - `soft-dev` for Codex and Claude Code, with a previewable one-time setup, reversible instructions,
   read-only worker and reviewer, and a restricted Claude CLI launcher. It defaults to Opus 5.5 at
   medium effort, with up to three independent tasks, timeouts and usage reporting.
+  It also installs the general skills `test-writer`, `test-review` and `review-code`.
+- Bundles can include flat capabilities by name in `bundle.json`; the items stay adoptable alone.
 - Five opt-in ElevenLabs groups covering shared CLI usage, voiceover, audio, transcription and dubbing.
   The `video-voiceover` helper plans requests and imports existing timed audio as separate takes offline.
 - A maintainer preview for refreshing the 14 curated resources from `elevenlabs generate-skills`.
