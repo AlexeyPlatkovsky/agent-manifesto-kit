@@ -117,7 +117,8 @@ test("a bundle include that is unknown, repeated or malformed is an error", asyn
       [{ includes: ["missing"] }, /demo.*"missing"/],
       [{ includes: ["own"] }, /demo.*"own"/],
       [{ includes: ["one", "one"] }, /demo.*twice/],
-      [{ includes: "one" }, /demo.*includes/],
+      [{ includes: "one" }, /demo.*list of names/],
+      [{ includes: [{ name: "one" }] }, /demo.*list of names/],
       [{ include: ["one"] }, /demo.*includes/],
       ["{", /demo.*bundle\.json/],
     ]) {

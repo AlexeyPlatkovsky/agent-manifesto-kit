@@ -145,13 +145,16 @@ function includedItems(dir: string, bundle: string, own: Capability[], flat: Cap
   const file = join(dir, "bundle.json");
   if (!existsSync(file)) return [];
   const fail = (reason: string) => new Error(`bundle "${bundle}": ${reason}`);
+  const text = readFileSync(file, "utf8");
   let includes: unknown;
   try {
-    includes = JSON.parse(readFileSync(file, "utf8"))?.includes;
+    includes = JSON.parse(text)?.includes;
   } catch {
     throw fail("bundle.json is not valid JSON");
   }
-  if (!Array.isArray(includes)) throw fail('bundle.json needs an "includes" list of names');
+  if (!Array.isArray(includes) || !includes.every((name) => typeof name === "string")) {
+    throw fail('bundle.json needs an "includes" list of names');
+  }
   return includes.map((name, index) => {
     if (includes.indexOf(name) !== index) throw fail(`includes "${name}" twice`);
     if (own.some((c) => c.name === name)) throw fail(`includes "${name}", which it already contains`);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -383,7 +383,7 @@ test("unusable settings files stop the run without showing their content", POSIX
   rmSync(project, { recursive: true });
   symlinkSync("missing", project);
   assert.match(run(["check"]).stderr, /cannot read .*settings\.json/);
-  rmSync(project);
+  unlinkSync(project); // rmSync leaves a dangling symlink in place on Node 24.10
   assert.equal(calls().length, 0);
 
   // The same endpoint and a login in the user's own environment make the run possible.
