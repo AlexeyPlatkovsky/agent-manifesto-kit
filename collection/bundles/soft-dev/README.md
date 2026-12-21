@@ -1,17 +1,18 @@
 # Soft Dev Bundle
 
-Automatic delegation for software projects: Codex or Claude Code hands suitable independent tasks and
-reviews to fresh, read-only Claude processes, then checks and applies the results itself. It also brings the
-skills for writing tests, reviewing tests and reviewing code.
+Automatic delegation for software projects: the lead in Codex or Claude Code hands collected small edits and bulk
+reading to subagents on a smaller model, and reviews to fresh, read-only Claude processes, then checks the
+results itself. It also brings the skills for writing tests, reviewing tests and reviewing code.
 
 ## Contents
 
 | Item | Type | Purpose |
 | --- | --- | --- |
 | `soft-dev-setup` | skill | turn automatic delegation on or off in `AGENTS.md` and `CLAUDE.md` |
-| `soft-delegation` | skill | when to delegate, the launcher, how to check results |
-| `soft-dev-worker` | agent | native read-only subagent for findings and patch proposals |
-| `soft-dev-reviewer` | agent | native read-only subagent for independent reviews |
+| `soft-delegation` | skill | when a hand-off pays, the brief, how to check results, the review launcher |
+| `soft-dev-executor` | agent | subagent on a smaller model that carries out a list of mechanical edits |
+| `soft-dev-worker` | agent | read-only subagent on a smaller model for findings and patch proposals |
+| `soft-dev-reviewer` | agent | read-only subagent on the session's model for independent reviews |
 | `test-writer` | skill | write tests from a requirement or a bug, failing first or as coverage |
 | `test-review` | skill | check that tests protect the behavior they claim |
 | `review-code` | skill | review a diff, branch or set of files by severity |
@@ -24,11 +25,26 @@ can also be synced alone by name.
 | Tool | Check | Install |
 | --- | --- | --- |
 | Node.js 20+ | `node --version` | https://nodejs.org/en/download |
-| Python 3.9+ | `python3 --version` | https://www.python.org/downloads/ |
-| Claude Code CLI, logged in | `claude --version` | https://code.claude.com/docs/en/setup |
+| Python 3.9+, only for the review launcher | `python3 --version` | https://www.python.org/downloads/ |
+| Claude Code CLI, logged in, only for the review launcher from Codex | `claude --version` | https://code.claude.com/docs/en/setup |
 
-Codex users need the Claude Code CLI too, because the launcher always runs Claude. The CLI must have
-`--restricted` mode (present in 2.1.353); the launcher's `check` command tells you if it does not.
+The subagents need only the CLI you already work in. The review launcher always runs Claude, so Codex users need
+the Claude Code CLI for it. That CLI must have `--restricted` mode (present in 2.1.353); the launcher's `check`
+command tells you if it does not.
+
+## Models
+
+| Agent | Claude Code | Codex |
+| --- | --- | --- |
+| `soft-dev-executor` | Sonnet, medium | `gpt-6.2-sol`, medium |
+| `soft-dev-worker` | Sonnet, high | `gpt-6.2-sol`, high |
+| `soft-dev-reviewer` | the session's model | the session's model |
+
+To change them, edit `model` and the effort in the project's `.claude/agents/*.md` and `.codex/agents/*.toml`.
+`agentkit sync` keeps edited files and reports them. Codex loads project agents only in a trusted project.
+
+The lead hands work over from about 8 of its own steps (model calls). A one-line fix stays with it. The estimate behind this
+number is in the [cost notes](skills/soft-delegation/references/cost.md).
 
 ## Install
 
@@ -38,6 +54,11 @@ From the project root:
 agentkit sync soft-dev
 node .claude/skills/soft-dev-setup/scripts/setup.mjs           # preview
 node .claude/skills/soft-dev-setup/scripts/setup.mjs --apply   # one time
+```
+
+The subagents are ready after this. Only if you want to use the review launcher, check its requirements too:
+
+```bash
 python3 -I .claude/skills/soft-delegation/scripts/delegate.py check
 ```
 
@@ -56,15 +77,20 @@ After a bundle update, run `agentkit sync` and repeat preview and setup with the
 ## What you agree to
 
 `--apply` adds a short standing permission to the instruction files. From then on the agent may start
-delegated runs without asking, when it expects them to help and to cost less than doing the work itself.
-Each run uses your Claude quota and sends the brief and the files it reads to Anthropic. A failed or stopped
-run can cost money too; the launcher prints the reported cost or says that usage is unknown. You can set
+delegated runs without asking, for separable work that should cost less than doing it itself, and
+for independent reviews of risky changes.
+Subagents run in the session's own provider and use its quota. `soft-dev-executor` edits files in your working tree
+with the permissions of the session. Each launcher run uses your Claude quota and sends the brief and the files
+it reads to Anthropic. A failed or stopped run can cost money too; the launcher prints the reported cost or
+says that usage is unknown. You can set
 stricter limits anywhere in your instructions; they override the section.
 
 Each section names the lead agents it applies to. A Codex-only section gives Claude Code no permission, even
 if `CLAUDE.md` imports `AGENTS.md`.
 
 ## Safety
+
+These limits are for the review launcher. Subagents follow the session's own permissions.
 
 - The delegate gets only Read, Glob and Grep: no shell, no edits, no web access and no MCP servers. The CLI's
   restricted mode limits these tools to the project folder. This is a check inside the CLI, not an operating
@@ -79,7 +105,7 @@ if `CLAUDE.md` imports `AGENTS.md`.
   other model is tried. Nested runs are refused.
 - The launcher does not use a `claude` executable located inside the project.
 
-Model, effort and time limit default to Claude Opus 5.5, medium and 540 seconds. Override them in your own
+The launcher's model, effort and time limit default to Claude Opus 5.5, medium and 540 seconds. Override them in your own
 environment with `SOFT_DEV_MODEL`, `SOFT_DEV_EFFORT` and `SOFT_DEV_TIMEOUT`.
 
 ## Uninstall

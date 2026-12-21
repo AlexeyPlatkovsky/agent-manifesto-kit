@@ -11,7 +11,8 @@ The script manages one marked section per instruction file. Everything outside t
 
 - Node.js 20+: `node --version`, [install](https://nodejs.org/en/download).
 - The bundle in the project: `agentkit sync soft-dev`.
-- For delegated runs, Python 3.9+ and a logged-in Claude Code CLI; see the `soft-delegation` skill.
+- For the review launcher, Python 3.9+ and a logged-in Claude Code CLI; see the `soft-delegation` skill. The subagents
+  need neither.
 
 ## Turn on
 
@@ -22,8 +23,9 @@ node .claude/skills/soft-dev-setup/scripts/setup.mjs
 node .claude/skills/soft-dev-setup/scripts/setup.mjs --apply
 ```
 
-Show the user the preview and apply after their confirmation: the section permits later runs that spend their
-Claude quota and send task content to Anthropic without asking each time.
+Show the user the preview and apply after their confirmation: without asking each time, the section lets
+subagents edit project files with the session's permissions and quota, and lets review runs spend their Claude quota and
+send task content to Anthropic.
 
 - Both agents are covered by default. `--provider codex` or `--provider claude` covers one and removes the
   section from the other.
@@ -34,8 +36,9 @@ Claude quota and send task content to Anthropic without asking each time.
   and apply with the same provider selection. Retain a single-provider flag even if both copies exist.
   Do not expand authorization without user approval. Without a change the script writes nothing.
 
-Then run the launcher's `check` command from the `soft-delegation` skill and start a new agent session, because
-instruction files are read at session start.
+Then start a new agent session, because instruction files are read at session start. If the user wants the review
+launcher, also run its `check` command from `references/launcher.md` of the `soft-delegation` skill. A failed check
+does not affect the subagents.
 
 ## Turn off
 
@@ -58,4 +61,4 @@ same job.
 
 ## Output
 
-Report the files changed, the agents covered, the `check` result and anything left for the user to do.
+Report the files changed, the agents covered, the `check` result if it ran, and anything left for the user to do.

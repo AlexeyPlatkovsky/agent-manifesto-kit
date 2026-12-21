@@ -201,7 +201,7 @@ sections of seams. An approved image-to-3D mesh enters the model as its pieces a
 Direction Pass; Blender, build123d and the game engine are installed separately.
 
 Enable the [Soft Dev bundle](collection/bundles/soft-dev/README.md) in a trusted software project.
-This installs the delegation skills, the native worker and reviewer, and the skills `test-writer`,
+This installs the delegation skills, the native executor, worker and reviewer, and the skills `test-writer`,
 `test-review` and `review-code`. The setup command previews the standing
 instruction that Codex and Claude Code will read in future sessions.
 
@@ -211,9 +211,10 @@ node .agents/skills/soft-dev-setup/scripts/setup.mjs
 ```
 
 After reviewing it, run `node .agents/skills/soft-dev-setup/scripts/setup.mjs --apply` once.
-The instruction asks the lead to delegate independent work when useful and likely cheaper. The read-only
-launcher defaults to Claude CLI Opus 5.5 at medium effort and accepts up to three tasks at once.
-Runs send briefs and relevant project content to Anthropic and consume Claude quota. Savings depend
+The instruction asks the lead to delegate separable work when useful and likely cheaper. Collected small edits
+and bulk reading go to subagents on a smaller model: `gpt-6.2-sol` in Codex, Sonnet in Claude Code. The read-only
+review launcher defaults to Claude CLI Opus 5.5 at medium effort and accepts up to three tasks at once.
+Its runs send briefs and relevant project content to Anthropic and consume Claude quota. Savings depend
 on the work and the user's plan. For a single provider, pass the same provider to sync and both setup
 commands. Claude-only projects use the script under `.claude/skills/`. Preserve the provider choice
 on updates. See the bundle for permission limits, optional development tools and removal.

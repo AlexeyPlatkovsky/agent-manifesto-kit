@@ -1,0 +1,19 @@
+schema_version: 1
+id: amk-116
+title: 'soft-dev: hand mechanical edits and bulk reading to subagents on a smaller model'
+priority: normal
+type: feature
+status: in_progress
+created_at: '2026-12-21T13:24:32Z'
+updated_at: '2026-12-21T13:24:34Z'
+description: 'Goal: larger tasks cost less and finish sooner because the lead hands separable work to a cheaper model, and small edits never cost more in hand-off than they save. Scope: extend soft-delegation with a threshold in the lead''s own steps, a brief template and check rules; add the agent soft-dev-executor; give soft-dev-worker a smaller model; update the standing instruction of soft-dev-setup. Non-goals: a new launcher script, automatic measurement of savings, changes to game-delegation.'
+created_by: claude
+dor:
+- The owner approved the design on 2026-12-21 (extend soft-delegation, no launcher script, a brief template, own branch and PR).
+- Live runs showed that Codex 0.179.0 and Claude Code 2.1.353 use the model named in the agent file.
+dod:
+- Executor and worker name a smaller model for Claude Code and Codex; the reviewer keeps the session's model.
+- The skill states the threshold, the brief template, the checks and what stays with the lead.
+- The standing instruction matches the skill, and an existing section can be updated by setup.
+- Bundle README, README, architecture notes and CHANGELOG describe 2.0.4.
+- npm test passes, and a live run with the real bundle hands a list over and keeps a one-line edit local.

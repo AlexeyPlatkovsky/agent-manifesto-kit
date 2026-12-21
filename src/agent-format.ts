@@ -107,6 +107,9 @@ export function markdownAgentToCodexToml(markdown: string, fallbackName: string)
 
   // A read-only tool list survives as sandbox_mode, so it is translated rather than dropped.
   const translated = extras.sandbox_mode === "read-only" && codex.sandbox_mode === undefined ? ["tools"] : [];
+  // A Claude model or effort is covered when the codex block names its own.
+  if (codex.model !== undefined) translated.push("model");
+  if (codex.model_reasoning_effort !== undefined) translated.push("effort");
   const dropped = Object.keys(frontmatter).filter((k) => !["name", "description", "codex", ...translated].includes(k));
   const reserved = new Set(["name", "description", "developer_instructions"]);
 
