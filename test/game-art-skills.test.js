@@ -23,6 +23,8 @@ const SKILLS = {
     "assets/templates/zones.json", "scripts/init_workspace.sh", "scripts/wear_stats.py", "scripts/overlay_masks.py", "scripts/codex_review.sh",
     "scripts/measure_silhouette.py", "scripts/blender/studio.py", "scripts/threejs/studio.js", "scripts/godot/capture.gd",
     "scripts/test_tools.py", "agents/openai.yaml"],
+  "realistic-reference-blender": ["references/production.md", "references/tools.md", "scripts/algorithms.py",
+    "scripts/audit.py", "scripts/landmarks.py", "agents/openai.yaml"],
 };
 const PY_TESTED = new Set(["concept-scene-builder", "concept-asset-builder"]);
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });

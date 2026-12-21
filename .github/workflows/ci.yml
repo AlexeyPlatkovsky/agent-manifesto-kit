@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
+      # NumPy lets the tests of the Python helpers run instead of being skipped.
+      - run: python3 -c 'import numpy' || (sudo apt-get update && sudo apt-get install -y python3-numpy)
       - run: npm ci
       - run: npm test
       # Informational: some capabilities (e.g. the kit-adopt skill) legitimately name
