@@ -41,15 +41,17 @@ function section(providers) {
 Applies only when the lead agent is ${leads}. This section gives NO permission to
 ${excluded}, even when they read it through an import.
 
-The user asks for, and permits in advance, automatic delegation of meaningful independent tasks and
-reviews when it is likely to help and to cost less than doing the work here. Do not ask again per run.
-Each run sends the approved task and the relevant project content to Anthropic and uses the user's
-Claude quota.
+The user asks for, and permits in advance, automatic delegation of separable work when that is likely
+to cost less than doing it here, and of independent reviews when a change is risky. Do not ask again
+per run. Subagents use the session's own provider, quota and permissions, and may edit project files.
+The review launcher sends the approved task and the relevant project content to Anthropic and uses
+the user's Claude quota.
 
-- Read ${skill} first and use its launcher
-  (default: Claude Opus 5.5, medium effort).
-- Keep small, coupled or unclear work local. Give each task an exclusive scope, then check the result
-  and run the tests yourself.
+- When you plan work of many steps, read ${skill} first.
+- Collect small mechanical edits and hand them over as one list, and bulk reading as one question, to its
+  subagents on a smaller model. Below the skill's threshold, a one-line fix for example, do it here.
+- Keep decisions, coupled steps and unclear work here. Give each helper an exclusive scope, then check
+  the diff and run the tests yourself.
 - Limits set by the user or this project override this section.
 - Never hand over secrets, personal or customer data, or untrusted content. In a project you do not
   trust, review installed scripts before running them.

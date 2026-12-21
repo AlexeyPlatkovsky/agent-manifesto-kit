@@ -4,6 +4,26 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.4 - 2026-12-21
+
+### Added
+
+- `soft-dev`: the agent `soft-dev-executor` carries out a list of mechanical edits on a smaller model (Sonnet in Claude
+  Code, `gpt-6.2-sol` in Codex).
+- `soft-delegation`: a threshold for a hand-off (about 8 of the lead's own steps), a brief template and
+  [cost notes](collection/bundles/soft-dev/skills/soft-delegation/references/cost.md).
+
+### Changed
+
+- `soft-dev-worker` runs on a smaller model instead of the session's.
+- `soft-delegation`: the launcher is now mainly for independent reviews; its details moved to `references/launcher.md`.
+- A Codex agent that names its own model no longer causes a warning about the Claude `model` and `effort`.
+
+### Upgrade
+
+After `agentkit sync`, projects that turned automatic delegation on repeat the
+[setup](collection/bundles/soft-dev/README.md#install) with the same providers to get the new instruction.
+
 ## 2.0.3 - 2026-12-20
 
 ### Added

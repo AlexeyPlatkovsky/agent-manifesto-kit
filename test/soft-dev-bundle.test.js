@@ -104,14 +104,14 @@ test("each section names its lead agents and excludes the others", () => {
   const shared = on({ agents: "a\n", claude: "@AGENTS.md\n" }).agents;
   assert.match(shared, /lead agent is Codex or Claude Code\. This section gives NO permission to\nany other agent/);
   for (const text of [separate.agents, separate.claude, shared]) {
-    assert.match(text, /sends the approved task and the relevant project content to Anthropic and uses the user's\nClaude quota/);
+    assert.match(text, /launcher sends the approved task and the relevant project content to Anthropic and uses\nthe user's Claude quota/);
   }
 });
 
 test("damaged or edited sections are refused, also on removal", () => {
   const { agents } = on({ agents: "a\n", claude: null }, ["codex"]);
   const damaged = [
-    agents.replace("Keep small", "Keep no"),
+    agents.replace("Keep decisions", "Keep no"),
     agents.replace("origin=existing", "origin=created"),
     agents.replace(/<!-- agentkit:soft-dev end -->/, ""),
     agents.replace(/<!-- agentkit:soft-dev begin[^>]*-->/, ""),
@@ -204,10 +204,40 @@ test("synced agents are read-only for both providers", (t) => {
     assert.match(readFileSync(join(dir, `.claude/agents/${name}.md`), "utf8"), /^tools: Read, Glob, Grep$/m);
     assert.match(readFileSync(join(dir, `.codex/agents/${name}.toml`), "utf8"), /^sandbox_mode = "read-only"$/m);
   }
-  const skill = readFileSync(join(dir, ".agents/skills/soft-delegation/SKILL.md"), "utf8");
+  const skill = readFileSync(join(dir, ".agents/skills/soft-delegation/references/launcher.md"), "utf8");
   assert.doesNotMatch(skill, /\.codex\/settings/);
   assert.match(skill, /Claude Code settings folder/);
   assert.match(skill, /python3 -I \.agents\/skills\/soft-delegation\/scripts\/delegate\.py/);
+});
+
+test("the helpers name a smaller model for both providers, the reviewer keeps the session's", (t) => {
+  const dir = tempDir(t);
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(" "));
+  try { assert.equal(sync({ projectRoot: dir, names: ["soft-dev"] }), 0); } finally { console.warn = warn; }
+  assert.ok(!warnings.some((line) => /soft-dev-(executor|worker): frontmatter .*\b(model|effort)\b/.test(line)), warnings.join("\n"));
+  const read = (file) => readFileSync(join(dir, file), "utf8");
+  for (const [name, effort] of [["soft-dev-executor", "medium"], ["soft-dev-worker", "high"]]) {
+    assert.match(read(`.claude/agents/${name}.md`), new RegExp(`^model: sonnet\neffort: ${effort}$`, "m"));
+    const toml = read(`.codex/agents/${name}.toml`);
+    assert.match(toml, /^model = "gpt-6\.2-sol"$/m);
+    assert.match(toml, new RegExp(`^model_reasoning_effort = "${effort}"$`, "m"));
+  }
+  assert.match(read(".claude/agents/soft-dev-executor.md"), /^tools: .*\bEdit\b/m);
+  assert.doesNotMatch(read(".codex/agents/soft-dev-executor.toml"), /^sandbox_mode/m);
+  for (const file of [".claude/agents/soft-dev-reviewer.md", ".codex/agents/soft-dev-reviewer.toml"]) {
+    assert.doesNotMatch(read(file), /^model/m, file);
+  }
+});
+
+test("only the skill holds the threshold, and it names existing helpers", () => {
+  const skill = readFileSync(join(BUNDLE, "skills/soft-delegation/SKILL.md"), "utf8");
+  const { agents } = on({ agents: null, claude: null });
+  assert.match(skill, /Under about 8 steps: do it here/);
+  assert.match(agents, /Below the skill's threshold/);
+  assert.doesNotMatch(agents, /\d+ (steps|calls|of your)/);
+  for (const [, name] of skill.matchAll(/`(soft-dev-[a-z]+)`/g)) assert.ok(existsSync(join(BUNDLE, `agents/${name}.md`)), name);
 });
 
 // --- delegate.py with a fake claude; no account or network is used ---

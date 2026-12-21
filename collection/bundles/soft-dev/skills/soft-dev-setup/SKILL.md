@@ -11,7 +11,8 @@ The script manages one marked section per instruction file. Everything outside t
 
 - Node.js 20+: `node --version`, [install](https://nodejs.org/en/download).
 - The bundle in the project: `agentkit sync soft-dev`.
-- For delegated runs, Python 3.9+ and a logged-in Claude Code CLI; see the `soft-delegation` skill.
+- For the review launcher, Python 3.9+ and a logged-in Claude Code CLI; see the `soft-delegation` skill. The subagents
+  need neither.
 
 ## Turn on
 
@@ -22,8 +23,9 @@ node .claude/skills/soft-dev-setup/scripts/setup.mjs
 node .claude/skills/soft-dev-setup/scripts/setup.mjs --apply
 ```
 
-Show the user the preview and apply after their confirmation: the section permits later runs that spend their
-Claude quota and send task content to Anthropic without asking each time.
+Show the user the preview and apply after their confirmation: without asking each time, the section lets
+subagents edit project files with the session's permissions and quota, and lets review runs spend their Claude quota and
+send task content to Anthropic.
 
 - Both agents are covered by default. `--provider codex` or `--provider claude` covers one and removes the
   section from the other.

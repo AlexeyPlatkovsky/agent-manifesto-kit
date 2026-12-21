@@ -47,8 +47,10 @@ error. `soft-dev` includes `test-writer`, `test-review` and `review-code`.
 
 The `soft-dev` setup has a separate lifecycle from sync. It computes a reversible section for each
 selected provider, detects hand edits with a digest and shares one section when the Claude file imports
-the Codex file. The launcher runs read-only Claude processes under restricted mode. Results are proposals
-for the lead. The launcher does not apply patches. Model and effort defaults reside in the launcher.
+the Codex file. Work goes to helpers by two routes. The native subagents `soft-dev-executor` (edits files) and
+`soft-dev-worker` (read-only) run on a smaller model that their agent files name for each provider. The
+launcher runs read-only Claude processes under restricted mode, mainly for reviews. Its results are proposals
+for the lead, and it does not apply patches. Its model and effort defaults reside in the script.
 
 The ElevenLabs collection comprises a core group and four optional task groups. The workshop refresh
 tool extracts only reviewed operation names from temporary CLI output. The shipped `video-voiceover`

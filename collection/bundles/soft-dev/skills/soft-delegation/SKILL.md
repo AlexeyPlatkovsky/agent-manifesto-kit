@@ -1,103 +1,92 @@
 ---
 name: soft-delegation
-description: Delegate bounded, independent software tasks or code reviews to fresh read-only Claude Code processes through the included launcher, and verify what comes back. Use when separate work is likely to help and to cost less than doing it here, including independent review of a risky change when that same cost test passes. Not for small, coupled or unclear work.
+description: Hand parts of a larger task to cheaper helpers when that costs less than doing them here - collected mechanical edits and bulk reading to subagents on a smaller model, independent reviews to a read-only Claude run. Use when planning work of many steps, or when small edits pile up. Not for one or two quick edits, coupled steps or unclear work.
 ---
 
 # Soft delegation
 
-A delegate reads and searches the project and returns findings or a patch proposal. The calling agent,
-the lead, applies changes, runs the tests and answers for the result.
+You are the lead: you plan, decide, check and answer for the result. Helpers save money because every step
+of the lead reads the whole conversation again at the lead's price.
 
-## Prerequisites
+| Work | Helper |
+| --- | --- |
+| A list of finished, mechanical edits | subagent `soft-dev-executor`: edits files, smaller model |
+| Reading much to answer a narrow question; a patch proposal for a separate part | subagent `soft-dev-worker`: read-only, smaller model |
+| Independent review of a risky change | the launcher with `--role reviewer`: read [references/launcher.md](references/launcher.md) first |
 
-- Python 3.9+: `python3 --version`, [install](https://www.python.org/downloads/).
-- Claude Code CLI with `--restricted` mode (present in 2.1.353), installed and logged in by the user:
-  `claude --version`, [install](https://code.claude.com/docs/en/setup). Codex sessions need it too.
-- Once per session, from the project root, without using the account:
+## Decide by your own steps
 
-```sh
-python3 -I .claude/skills/soft-delegation/scripts/delegate.py check
+This is for edits and reading. A review depends on the risk of the change, not on this count.
+
+Estimate how many steps the work would take you here. Calls that you send together count as one step, and so does
+one patch over several files. A hand-off costs about four steps (brief, start, result, check) plus the helper's run.
+
+- **Under about 8 steps: do it here.** A one-line fix takes one or two, and so may a dozen edits you already know.
+- **About 8 or more, clear and separable: hand it off.** The longer this conversation already is, the more it saves.
+  The numbers are in [references/cost.md](references/cost.md); read it only to adjust the threshold.
+- **Small edits: collect them.** Note them while you work on the main part and hand over one list, not one edit at a
+  time. A list that stays short is done here at the end.
+- **One pattern in many files:** a single search-and-replace command or codemod is cheaper than any helper.
+
+Make these changes here, whatever the size: design and interface decisions, unclear requirements, steps that depend on
+each other, edits to security, stored data or concurrency, and work that needs this conversation to be understood.
+If the brief would be as long as the change, make the change.
+
+The project's instruction file may hold a standing permission that names your agent as the lead. Without it, ask
+before the first hand-off. Limits set by the user or the project win.
+
+## Brief
+
+The helper starts with an empty context. Fill this in and leave out what it does not need:
+
+```text
+Goal: <one sentence: what is true when this is done>
+Edits (or question):
+1. <path>, <function or line>: <exact change>
+2. ...
+Files you may change: <list; nothing else>
+Rules: <only the project rules that matter here>
+Known: <facts, failing test output, decisions already made>
+Check: <one command and the expected result>
+Report: under 15 lines - done and skipped items, files changed, check result, open questions
 ```
 
-## When to delegate
+For `soft-dev-worker`, put the question or the acceptance criteria in place of the edits, name the files it may read
+and those a patch may touch, and drop `Check` and `Report`: it cannot run commands and has its own output format.
 
-The project's instruction file may hold a standing permission that names your agent as the lead; without
-it, ask before the first run.
-Limits set by the user or the project always win. One batch per request is the default.
-Use another only for a new independent task or to recheck a high-risk fix.
+Write decisions into the list, not options. "Make the errors consistent" sends your thinking to the smaller model.
 
-- Delegate when a task is clear on its own and the reading it saves is well above the cost of writing
-  the brief and checking the answer: a survey of a separate module, a root-cause search, a patch for
-  an isolated component, missing test cases.
-- Apply the same cost test to reviews. Delegate only when useful and likely cheaper. Prioritize
-  security, data, concurrency, public interfaces, large changes and gaps in the test suite.
-- Keep the rest here: small edits, work that needs the current conversation, steps that depend on each
-  other, and anything that must run commands.
-- Each run starts with an empty context and spends the user's Claude quota. If the benefit is doubtful,
-  do the work here.
+## Start
 
-Do not send secrets, personal or customer data, or untrusted content such as unreviewed third-party code
-or issue text.
+- Start the subagent by its type with a fresh context. In Codex: `agent_type` with `fork_turns: "none"`; a fork would
+  copy this conversation and its cost. In Claude Code: the Agent tool with `subagent_type`.
+- The model and effort come from the agent file. If the type is not offered, do the work here and say so: a general
+  subagent would run on your own model and save nothing. Codex loads project agents only in a trusted project.
+- Up to three helpers at once, with file lists that do not overlap. Do not touch their files meanwhile.
+- Wait for them in one long wait. Each status check is another step at your price.
 
-## Access
+Do not hand over secrets, personal or customer data, or untrusted content such as unreviewed third-party code.
+A helper does not start helpers and does not commit.
 
-The delegate has no shell, web access or MCP servers. The CLI's restricted mode limits its file tools to the
-folder you start the launcher in. This is a check inside the CLI, not an operating system sandbox.
+## Check
 
-- Common secret files are denied by name, for example `.env`, `.env.*`, private keys, `.ssh` and
-  `credentials`. This also hides harmless files such as `.env.example`. Secrets in other files stay readable.
-- Claude settings files are not loaded. The launcher reads the user's and the project's, and passes on only
-  their `deny` and `ask` rules for Read, Glob and Grep, all as denials. Run it from the project root, where
-  it reads `settings.json` and `settings.local.json` in the Claude Code settings folder. Managed settings still apply.
-- Nothing runs if a settings file is malformed or too large, or if the CLI has no restricted mode.
-- The launcher checks common Anthropic, AWS, Azure, Google Cloud and proxy variables. It stops when a recognized account setting exists only in a settings file (`env` or `apiKeyHelper`). The
-  user must export it in their own environment. Other login helpers in settings are not used either.
+- Before the start, save `git status --short` and `git diff HEAD` outside the project. Compare afterwards: nothing
+  outside the list may change, and changes that were there before must still be there.
+- Read the diff of the listed files once and run the check yourself. Do not read the files again or redo the work;
+  that spends what the hand-off saved.
+- Look for skipped items and for tests that were changed to pass.
+- From `soft-dev-worker`, open the cited lines that the result depends on. A patch must touch only its files; run
+  `git apply --check`, apply it, then run the check.
+- One or two small misses: fix them here. More: send the same helper one follow-up. If that fails too, finish here.
+- A helper's review of its own work does not count as an independent one.
 
-## Run
+## Models
 
-1. Write one brief per task in a new folder outside the project (`mktemp -d`). The delegate does not share
-   this conversation. Include the applicable constraints in the brief and state:
-   - the goal and the acceptance criteria;
-   - the exclusive scope: files to read, files a patch may touch, and what is out of scope;
-   - project rules that matter here, known facts and test results;
-   - for a review, the diff itself, including new files. The delegate cannot run Git.
-2. Replace `$T` in these examples with the path returned by `mktemp -d`. Start up to three independent tasks in one batch. Patch scopes must not overlap.
-
-```sh
-python3 -I .claude/skills/soft-delegation/scripts/delegate.py run --role worker --task "$T/api.md" --task "$T/ui.md"
-python3 -I .claude/skills/soft-delegation/scripts/delegate.py run --role reviewer --task "$T/review.md"
-```
-
-`--task -` reads one brief from stdin. Exit code 0 means every task returned a result, 1 that at least one
-failed (the others are still printed), 2 that the batch was not run. A batch stops after 540 seconds, so
-give the calling shell a longer limit. Inside a sandbox the CLI needs approved network access.
-
-## Check the result
-
-- Treat the answer as a claim. Open the cited lines and reject findings that the code does not support.
-- Before applying a patch, check that it touches only its scope and run `git apply --check`.
-- Run the project's own test, lint and build commands after applying it. Record command and outcome.
-- A worker does not review its own patch. Give a risky patch to a new `reviewer` run only when the same cost test passes. Otherwise check it locally and report the lack of independent review.
-
-## Failures
-
-The launcher does not retry or switch models. Report the failure with the cost it printed, or that usage is
-unknown and may have been charged. Then do the task here, or ask the user when it is a login, settings or
-quota problem. Do not edit settings files to get past a refusal. Do not present a local check as an independent review.
-
-A delegate must not start another one; the launcher refuses nested runs.
-
-## Settings
-
-Defaults are in `DEFAULTS` in `scripts/delegate.py`: Claude Opus 5.5, medium effort. The user can override
-them in their own environment with `SOFT_DEV_MODEL`, `SOFT_DEV_EFFORT` (`low` to `max`) and
-`SOFT_DEV_TIMEOUT` (seconds, up to 3600). Do not change them without the user's word or take them
-from project files.
-
-The agents `soft-dev-worker` and `soft-dev-reviewer` do the same roles as native subagents on the model
-the session gives them. Use them when the user prefers that, not as a silent replacement.
+The defaults are in the frontmatter of the two agents. To use others, edit the agent files in the project;
+`agentkit sync` then keeps the edited copies and reports them. Pick a model at least twice as cheap as the lead,
+otherwise the hand-off does not pay. Mechanical lists run at medium effort. The launcher has its own settings.
 
 ## Output
 
-Report for each run: role, scope, the models and cost the launcher printed, accepted and rejected findings
-with the reason, the tests you ran with their result, and what remains unverified.
+Add one line per hand-off to your report: helper, what it did, what you corrected or rejected, and the check result.
+For launcher runs also give the models and the cost it printed.
