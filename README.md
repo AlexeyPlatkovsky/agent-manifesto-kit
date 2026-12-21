@@ -101,6 +101,13 @@ The [Blender bundle](collection/bundles/blender-3d/README.md) includes Quick, St
 Production workflows, compact create/fix handoffs and per-phase usage records. Start with
 `blender-asset`; animation and export checks are optional additions to the selected profile.
 
+Use the standalone [Realistic Reference Blender skill](collection/skills/realistic-reference-blender/SKILL.md)
+to build from visual references, bake a lightweight asset, or rig and verify animation:
+
+```bash
+agentkit sync realistic-reference-blender --provider claude,codex
+```
+
 Use the local Astro Preview application for project asset previews:
 
 ```bash

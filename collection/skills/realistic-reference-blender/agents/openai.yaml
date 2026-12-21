@@ -1,0 +1,4 @@
+interface:
+  display_name: "Реалистичная 3D-модель по референсу"
+  short_description: "Моделирование, оптимизация и анимация в Blender"
+  default_prompt: "Используй $realistic-reference-blender для создания реалистичной модели по моему референсу, её оптимизации и анимации в Blender."

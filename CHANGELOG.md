@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.5 - 2026-12-21
+
+### Added
+
+- `realistic-reference-blender` is available as a standalone skill for 3D modeling from references,
+  texture baking and mesh optimization, rigging, and animation in Blender. It ships helpers for matching
+  camera landmarks, auditing geometry and animation, and solving two-link IK and planted travel cycles.
+
 ## 2.0.4 - 2026-12-21
 
 ### Added
