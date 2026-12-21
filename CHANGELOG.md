@@ -17,7 +17,7 @@ Maintain this file as part of product or release-affecting work. Release automat
 
 - `soft-dev-worker` runs on a smaller model instead of the session's.
 - `soft-delegation`: the launcher is now mainly for independent reviews; its details moved to `references/launcher.md`.
-- A Codex agent that names its own model no longer causes a warning about the Claude `model` and `effort`.
+- An agent whose `codex` block names a model or an effort no longer causes a warning about the Claude field it replaces.
 
 ### Upgrade
 

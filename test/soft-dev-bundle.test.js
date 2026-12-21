@@ -240,6 +240,12 @@ test("only the skill holds the threshold, and it names existing helpers", () => 
   for (const [, name] of skill.matchAll(/`(soft-dev-[a-z]+)`/g)) assert.ok(existsSync(join(BUNDLE, `agents/${name}.md`)), name);
 });
 
+test("launcher requirements are not part of the setup for subagents", () => {
+  const install = readFileSync(join(BUNDLE, "README.md"), "utf8").split("## Install\n")[1].split("\n## ")[0];
+  assert.doesNotMatch(/```bash\n([\s\S]*?)```/.exec(install)[1], /delegate\.py/);
+  assert.match(install, /Only if you want to use the review launcher/);
+});
+
 // --- delegate.py with a fake claude; no account or network is used ---
 
 const FAKE = `#!/usr/bin/env node
@@ -312,6 +318,24 @@ const inlineSettings = ({ argv }) => JSON.parse(argv[argv.indexOf("--settings") 
 function alive(pid) {
   try { process.kill(pid, 0); return true; } catch { return false; }
 }
+
+test("the snapshot from the skill names every changed file, tracked or not", POSIX, (t) => {
+  const command = /^git ls-files .*$/m.exec(readFileSync(join(BUNDLE, "skills/soft-delegation/SKILL.md"), "utf8"))[0];
+  const [dir, T] = [tempDir(t), tempDir(t)];
+  const sh = (line) => spawnSync("sh", ["-c", line], { cwd: dir, encoding: "utf8", env: { ...process.env, T } });
+  const put = (name, text) => writeFileSync(join(dir, name), text);
+  for (const name of ["same.txt", "tracked.txt", "gone.txt"]) put(name, "old\n");
+  assert.equal(sh("git init -q && git add . && git -c user.name=t -c user.email=t@example.com commit -qm init --no-verify").status, 0);
+  put("dirty file.txt", "user\n");
+  sh(command);
+  put("tracked.txt", "new\n");
+  put("dirty file.txt", "helper\n");
+  put("added.txt", "new\n");
+  rmSync(join(dir, "gone.txt"));
+  sh(command.replace("$T/before", "$T/after"));
+  const names = sh('diff "$T/before" "$T/after"').stdout.match(/^[<>].*$/gm).map((line) => line.replace(/^[<>] \S+\s+/, ""));
+  assert.deepEqual([...new Set(names)].sort(), ["added.txt", "dirty file.txt", "gone.txt", "tracked.txt"]);
+});
 
 test("the launcher calls claude read-only with the prompt on stdin", POSIX, (t) => {
   const { run, calls } = delegation(t);

@@ -6,7 +6,7 @@ type: feature
 status: in_progress
 created_at: '2026-12-21T13:24:32Z'
 updated_at: '2026-12-21T13:24:34Z'
-description: 'Goal: larger tasks cost less and finish sooner because the lead hands separable work to a cheaper model, and small edits never cost more in hand-off than they save. Scope: extend soft-delegation with a threshold in the lead''s own tool calls, a brief template and check rules; add the agent soft-dev-executor; give soft-dev-worker a smaller model; update the standing instruction of soft-dev-setup. Non-goals: a new launcher script, automatic measurement of savings, changes to game-delegation.'
+description: 'Goal: larger tasks cost less and finish sooner because the lead hands separable work to a cheaper model, and small edits never cost more in hand-off than they save. Scope: extend soft-delegation with a threshold in the lead''s own steps, a brief template and check rules; add the agent soft-dev-executor; give soft-dev-worker a smaller model; update the standing instruction of soft-dev-setup. Non-goals: a new launcher script, automatic measurement of savings, changes to game-delegation.'
 created_by: claude
 dor:
 - The owner approved the design on 2026-12-21 (extend soft-delegation, no launcher script, a brief template, own branch and PR).

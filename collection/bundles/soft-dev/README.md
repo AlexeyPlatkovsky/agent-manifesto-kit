@@ -25,8 +25,8 @@ can also be synced alone by name.
 | Tool | Check | Install |
 | --- | --- | --- |
 | Node.js 20+ | `node --version` | https://nodejs.org/en/download |
-| Python 3.9+ | `python3 --version` | https://www.python.org/downloads/ |
-| Claude Code CLI, logged in | `claude --version` | https://code.claude.com/docs/en/setup |
+| Python 3.9+, only for the review launcher | `python3 --version` | https://www.python.org/downloads/ |
+| Claude Code CLI, logged in, only for the review launcher from Codex | `claude --version` | https://code.claude.com/docs/en/setup |
 
 The subagents need only the CLI you already work in. The review launcher always runs Claude, so Codex users need
 the Claude Code CLI for it. That CLI must have `--restricted` mode (present in 2.1.353); the launcher's `check`
@@ -54,6 +54,11 @@ From the project root:
 agentkit sync soft-dev
 node .claude/skills/soft-dev-setup/scripts/setup.mjs           # preview
 node .claude/skills/soft-dev-setup/scripts/setup.mjs --apply   # one time
+```
+
+The subagents are ready after this. Only if you want to use the review launcher, check its requirements too:
+
+```bash
 python3 -I .claude/skills/soft-delegation/scripts/delegate.py check
 ```
 

@@ -36,8 +36,9 @@ send task content to Anthropic.
   and apply with the same provider selection. Retain a single-provider flag even if both copies exist.
   Do not expand authorization without user approval. Without a change the script writes nothing.
 
-Then run the launcher's `check` command from the `soft-delegation` skill and start a new agent session, because
-instruction files are read at session start.
+Then start a new agent session, because instruction files are read at session start. If the user wants the review
+launcher, also run its `check` command from `references/launcher.md` of the `soft-delegation` skill. A failed check
+does not affect the subagents.
 
 ## Turn off
 
@@ -60,4 +61,4 @@ same job.
 
 ## Output
 
-Report the files changed, the agents covered, the `check` result and anything left for the user to do.
+Report the files changed, the agents covered, the `check` result if it ran, and anything left for the user to do.
