@@ -389,7 +389,8 @@ test("unusable settings files stop the run without showing their content", POSIX
   // The same endpoint and a login in the user's own environment make the run possible.
   settings(join(home, ".claude"), { env: { ANTHROPIC_BASE_URL: "https://gateway.invalid" }, apiKeyHelper: "helper" });
   const extra = { ANTHROPIC_BASE_URL: "https://gateway.invalid", ANTHROPIC_AUTH_TOKEN: "login-value" };
-  assert.equal(run(task, { extra }).status, 0);
+  const allowed = run(task, { extra });
+  assert.equal(allowed.status, 0, allowed.stderr);
   assert.equal(calls()[0].env.ANTHROPIC_BASE_URL, "https://gateway.invalid");
 });
 

@@ -14,7 +14,7 @@ export interface Capability {
   sourceCopyPath: string;
   /** Skills are directory-based; agents, pipelines, and conventions are single files. */
   isDir: boolean;
-  /** Set when this item lives inside a bundle; bundle items are adopted as part of their bundle. */
+  /** Set when this item lives inside a bundle's folder; such items are adopted as part of their bundle. */
   bundle?: string;
 }
 
@@ -25,6 +25,7 @@ export interface Bundle {
   dir: string;
   /** Absolute path to RECOMMENDS.md, if the bundle declares companions. */
   recommendsPath?: string;
+  /** The bundle's own items, then the flat ones named in its bundle.json `includes`. */
   items: Capability[];
 }
 
@@ -132,33 +133,60 @@ function scanTypeDir(base: string, type: CapType, bundle?: string): Capability[]
 
 const ALL_TYPES: CapType[] = ["skill", "agent", "pipeline", "convention"];
 
+function scanFlat(kitRoot?: string): Capability[] {
+  return ALL_TYPES.flatMap((t) => scanTypeDir(collectionDir(kitRoot), t));
+}
+
+/**
+ * Flat capabilities a bundle installs along with its own. They are named in the optional
+ * bundle.json (`{"includes": [...]}`) instead of copied, so each keeps one source and stays adoptable alone.
+ */
+function includedItems(dir: string, bundle: string, own: Capability[], flat: Capability[]): Capability[] {
+  const file = join(dir, "bundle.json");
+  if (!existsSync(file)) return [];
+  const fail = (reason: string) => new Error(`bundle "${bundle}": ${reason}`);
+  let includes: unknown;
+  try {
+    includes = JSON.parse(readFileSync(file, "utf8"))?.includes;
+  } catch {
+    throw fail("bundle.json is not valid JSON");
+  }
+  if (!Array.isArray(includes)) throw fail('bundle.json needs an "includes" list of names');
+  return includes.map((name, index) => {
+    if (includes.indexOf(name) !== index) throw fail(`includes "${name}" twice`);
+    if (own.some((c) => c.name === name)) throw fail(`includes "${name}", which it already contains`);
+    const matches = flat.filter((c) => c.name === name);
+    if (matches.length !== 1) throw fail(`includes "${name}", which is not one flat capability`);
+    return matches[0];
+  });
+}
+
 /** Bundles found under collection/bundles/, each a cohesive, independently adoptable unit. */
 export function scanBundles(kitRoot?: string): Bundle[] {
   const root = bundlesDir(kitRoot);
   if (!existsSync(root)) return [];
+  const flat = scanFlat(kitRoot);
   const bundles: Bundle[] = [];
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const dir = join(root, entry.name);
-    const items = ALL_TYPES.flatMap((t) => scanTypeDir(dir, t, entry.name));
+    const own = ALL_TYPES.flatMap((t) => scanTypeDir(dir, t, entry.name));
     const recommends = join(dir, "RECOMMENDS.md");
     bundles.push({
       name: entry.name,
       description: readmeSummary(dir),
       dir,
       recommendsPath: existsSync(recommends) ? recommends : undefined,
-      items,
+      items: [...own, ...includedItems(dir, entry.name, own, flat)],
     });
   }
   return bundles;
 }
 
-/** All individually addressable capabilities: flat collection items plus every bundle's items. */
+/** Every capability once: flat collection items plus each bundle's own items. */
 export function scanCatalog(kitRoot?: string): Capability[] {
-  const root = collectionDir(kitRoot);
-  const flat = ALL_TYPES.flatMap((t) => scanTypeDir(root, t));
-  const bundled = scanBundles(kitRoot).flatMap((b) => b.items);
-  return [...flat, ...bundled];
+  const bundled = scanBundles(kitRoot).flatMap((b) => b.items.filter((c) => c.bundle === b.name));
+  return [...scanFlat(kitRoot), ...bundled];
 }
 
 export function findCapability(name: string, kitRoot?: string): { match?: Capability; ambiguous: Capability[] } {
