@@ -1,4 +1,4 @@
-# Field lessons (a light scout walker built as solids; five builders working from its brief; a humanoid light mech on an approved generated mesh)
+# Field lessons (a light scout walker built as solids; five builders working from its brief; a humanoid light mech on an approved generated mesh; a 6 m biped taken to walk, run and boarding in an engine)
 
 ## Results to calibrate expectations
 
@@ -42,6 +42,13 @@
 - Seams on the kept pieces took four rounds of sketches — cutting planes; lines along mesh edges; a layout into named parts with armour-coloured grooves; straightening and mirroring — until the user stopped the work. Edge highlights were accepted at the first showing: the distance to the convex edges of each face baked into the model, a light band drawn along them by the material.
 - Small errors that cost a round each: a part squeezed along a neighbour's axis instead of its own normal came out skewed; the generator returned the leg as a straight line leaning back, and the rest stance had to be set by the assembly; the user's marked-up attachments were not saved into the project when they arrived.
 - Fixes by the user's direct remarks were not counted as passes, and that read as licence to keep trying. A rejection by the user is now counted: two in a row on one element, whatever changed between the attempts, and the builder stops and proposes another approach.
+
+## A third machine: from one drawing to clips in the engine
+
+- Walk and run were keyed on the blockout, before any detail existed, and showed the knee range and the leg reach that static poses had not asked for.
+- `validate.py` of that time skipped parts on neighbouring bones: a hatch turned 40° into the hull passed. A rig limit that held a posed bone back passed too, since the broken pose never happened. Both are failures now.
+- Boarding was thought of last. The folding hoist was the builder's idea, added after texturing: unwrap, bakes, LODs and collision bodies were made again. The user called it artistic licence, to be offered and not required (`concept.md`).
+- The extreme poses of the hoist were clean while its stirrup brushed a side plate halfway through the swing. Only the frames between the poses showed it.
 
 ## Comparing builders in isolated copies
 

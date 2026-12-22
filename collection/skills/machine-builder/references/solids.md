@@ -13,7 +13,7 @@ Build joints, links and shells that must split into real parts as exact solids. 
 - Blockout and `validate.py` come first, as on any route. Then one script per zone (`tools/cad/<id>_<zone>.py`) replaces that zone's blockout volumes, or the mesh pieces the user gave up; it imports `scripts/solidkit.py`, exits non-zero until the check passes, and exports meshes and interface points to `assets/units/<id>/cad/<zone>.json`.
 - `build_unit.py` takes solid zones only from their exports, never from a second copy of the numbers, and fails when interface points of neighbouring zones differ by more than 2 mm.
 - LODs: a zone script takes the same `--detail 0|1|2` as kit scripts — 1 leaves out fasteners and coarsens the tessellation (`export(linear=, angular=)`), 2 exports macro bodies only. One run writes the one file of its level: `<zone>.json`, `<zone>.lod1.json` or `<zone>.lod2.json`. The check always runs on the full part set; `--detail` only filters and coarsens the export.
-- A solid check does not see the shape of a seam: cut the exported meshes with `scripts/section.py` and look at close-ups. `validate.py` still runs on the assembled model; it skips parent–child pairs, so the links of one joint are tested only by the rotation of bodies.
+- A solid check does not see the shape of a seam: cut the exported meshes with `scripts/section.py` and look at close-ups. `validate.py` still runs on the assembled model; for parts on neighbouring bones it reports only contacts that are not there at rest, so links that touch at rest are tested only by the rotation of bodies.
 
 ## Layout
 
@@ -41,7 +41,7 @@ Zone scripts run before the detailed Blender build. `build_unit.py` takes each s
 - Bodies: each one valid, closed, a single solid with volume.
 - Pairs closer than 30 mm either touch with zero common volume, or it is an error: an overlap always, a gap inside one node. A gap between nodes is working clearance; its size is in the result (`joints`) and in the written report. Two parts of one node that face each other across a thin third part are also closer than 30 mm without touching: declare such a pair in the zone script with its reason, `check(parts, allow_gaps=[("a", "b")])`; it stays in the report and stops failing. Do not use this for a slit that should be a seam.
 - Range of motion: the moving nodes are rotated about the joint axis through the whole range (4° steps by default; set a smaller `step` when a part is thinner than the travel of one step); common volume with the fixed nodes must stay zero. The spare travel past each limit is reported, counted up to 6°. If the design cannot give the range in the spec, change the design; if the stop is unavoidable, narrow the range in the spec with the reason next to it, note it in `units.md` and quote the new range to the user.
-- A pose test on the assembled model usually skips parent–child pairs, so the links of one joint are only tested here.
+- A pose test on the assembled model cannot judge links of one joint that already touch at rest (`joint_contacts_at_rest` in the report of `validate.py`); they are only tested here.
 - Not seen: whether the node looks right, and the shape of a seam. A groove closed by a zero-thickness skin, or a loose sheet inside a part, is still a valid solid. Check seams and three-part junctions with `section.py` and with close-ups from 0.5–1 m, parts in different colours.
 
 ## Seams

@@ -42,6 +42,8 @@ sweeps:
   torso_yaw: {bone: torso, axis: y, from: -90, to: 90, step: 15}
   # a sweep may hold other bones first, e.g. arms raised while the torso twists:
   # torso_yaw_arms_up: {bone: torso, axis: y, from: -90, to: 90, step: 15, pose: {upperarm_L: [-120, 0, 0]}}
+# clips:                 # actions stored in the .blend, checked every `step` frames (e.g. a trial gait on the blockout)
+#   walk: {step: 2}
 # pose values may also be {rot: [x, y, z], loc: [x, y, z]} (bone-local metres) for translations such as suspension
 allowed_contacts: []     # part pairs that may touch by design
 min_support_margin_m: 0.1
