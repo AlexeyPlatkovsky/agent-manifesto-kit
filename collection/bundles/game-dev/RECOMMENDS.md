@@ -17,6 +17,7 @@ See `../kit-adopt/conventions/recommended-companions.md` for the declaration for
 | `concept-asset-builder` | skill | `collection/skills/concept-asset-builder/` | Concept art exists: build single objects to concept fidelity |
 | `machine-builder` | skill | `collection/skills/machine-builder/` | Mechs, vehicles, turrets or aircraft to model |
 | `mixamo` | skill | `collection/skills/mixamo/` | Humanoid models that need a rig and animation clips |
+| `compare-page` | skill | `collection/skills/compare-page/` | `policies.preview` is `web-page`: results as HTML comparison pages |
 | `sfx-creator` | skill | `collection/skills/sfx-creator/` | Audio files exist or sounds are planned, with a local sfx-factory |
 | `qa-automation` | bundle | `collection/bundles/qa-automation/` | Browser game: Playwright e2e creation, debugging and review; install the skills `test-writer` and `playwright-cli` with it |
 | `self-reflection` | skill | `collection/skills/self-reflection/` | Retro after a session, then fix the skills it exposed |
