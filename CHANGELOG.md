@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.6 - 2026-12-24
+
+### Added
+
+- `compare-page`: builds a local HTML page that compares 3D models (GLB), images or videos side by side and with a
+  before/after slider, with measured facts and a verdict. Buttons are in English or Russian.
+
+### Changed
+
+- `game-dev`: `game-dev-setup` suggests `compare-page` when `policies.preview` is `web-page`, and the rule it writes to
+  `AGENTS.md` covers sliders, measured numbers and removing leftovers after approval.
+
 ## 2.0.5 - 2026-12-21
 
 ### Added

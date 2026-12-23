@@ -9,6 +9,12 @@ The curated ElevenLabs groups use command and resource names from
 The [MIT license](bundles/elevenlabs-core/skills/elevenlabs-shared/LICENSE) accompanies the core skill.
 The instructions, the take workflow and the refresh utility were written for this collection.
 
+## compare-page
+
+- **Source:** three.js r187 — https://github.com/mrdoob/three.js: the files in `assets/lib/` are unmodified copies of the
+  core build, `GLTFLoader`, `BufferGeometryUtils` and `SkeletonUtils`.
+- **License:** MIT; the text is in `skills/compare-page/assets/lib/LICENSE`.
+
 ## frontend-impeccable-design
 
 - **Sources:**

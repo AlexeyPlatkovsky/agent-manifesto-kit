@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compare Page"
+  short_description: "Local HTML page comparing 3D models, images or videos with a slider and measured facts"
+  default_prompt: "Use $compare-page to put these variants on one page, side by side and with a before/after slider."
