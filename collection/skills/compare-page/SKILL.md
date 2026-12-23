@@ -22,7 +22,7 @@ this skill when something reusable is missing.
    `compare-page-lib` beside the page folder, and the measured facts are printed. Rerunning overwrites the page.
 4. Read the printed facts, then write notes and verdict from them and rerun.
 5. Serve the folder above the page over HTTP; `file://` does not work. In the Claude app use `preview_start` with a
-   `.claude/launch.json` entry that runs the program itself (`/usr/bin/python3`, not a pyenv shim, which macOS blocks in
+   `launch.json` entry that runs the program itself (`/usr/bin/python3`, not a pyenv shim, which macOS blocks in
    Documents): `-m http.server 4190 --bind 127.0.0.1 --directory local/preview`. Elsewhere run the same command.
 6. Open the page and look: no red error line, every item visible, slider moves. Then give the user the link.
 7. After the user approves a result, delete the page folder, its spec, and the rejected variants this work created.

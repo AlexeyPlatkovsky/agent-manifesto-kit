@@ -133,6 +133,9 @@ def main():
             sys.exit(f"group {g}: type must be model, image or video")
         items, sizes = group["items"], set()
         group.setdefault("modes", ["cards", "slider"] if len(items) > 1 else ["cards"])
+        modes = group["modes"]
+        if not isinstance(modes, list) or not modes or any(mode not in ("cards", "slider") for mode in modes):
+            sys.exit(f'group {g}: modes must be a list with "cards", "slider" or both')
         pair = group.setdefault("pair", [0, 1])
         if "slider" in group["modes"] and (len(items) < 2 or not all(0 <= i < len(items) for i in pair)):
             sys.exit(f"group {g}: the slider needs two items and a valid pair")
@@ -142,7 +145,8 @@ def main():
             if not source.is_file():
                 sys.exit(f"missing file: {source}")
             facts, size = readers[group["type"]](source, words, lang)
-            sizes.add(size)
+            if size:  # an unknown size is no evidence of a mismatch
+                sizes.add(size)
             weight = source.stat().st_size / 1024
             facts[words["file"]] = f"{number(weight, lang)} {words['kb']}" if weight < 1024 else f"{number(weight / 1024, lang)} {words['mb']}"
             item["facts"] = {**facts, **item.get("facts", {})}

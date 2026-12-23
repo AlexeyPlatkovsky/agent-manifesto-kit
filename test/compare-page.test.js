@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -57,6 +57,7 @@ test("compare-page refuses input it cannot show and folders it did not make", (t
   assert.match(make([{ name: "x", file: "missing.glb" }]).stderr, /missing file/);
   assert.match(make(pair, { type: "sound" }).stderr, /type must be/);
   assert.match(make(pair, { pair: [0, 5] }).stderr, /valid pair/);
+  for (const modes of [["card"], [], "slider", ["cards", "sliders"]]) assert.match(make(pair, { modes }).stderr, /modes must be/, JSON.stringify(modes));
   writeFileSync(join(dir, "src/packed.glb"), glb({ extensionsRequired: ["KHR_draco_mesh_compression"] }));
   assert.match(make([{ name: "x", file: "packed.glb" }]).stderr, /without compression/);
   assert.ok(!existsSync(page), "a refused spec writes nothing");
@@ -80,5 +81,50 @@ test("compare-page ships its viewer with the license and no machine paths or rem
   assert.ok(!/https?:/.test(readFileSync(join(SKILL, "assets/index.html"), "utf8")));
   for (const name of ["app.js", "models.js"]) {
     execFileSync(process.execPath, ["--input-type=module", "--check"], { input: readFileSync(join(SKILL, "assets", name)) });
+  }
+});
+
+test("compare-page does not warn about sizes it cannot read", (t) => {
+  const { dir, make } = setup(t);
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  writeFileSync(join(dir, "src/a.png"), Buffer.from(png, "base64"));
+  writeFileSync(join(dir, "src/b.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+  const done = make([{ name: "PNG", file: "a.png" }, { name: "SVG", file: "b.svg" }], { type: "image" });
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(done.stdout, /sizes differ/);
+});
+
+test("compare-page installs complete, working copies for both providers", (t) => {
+  const { dir } = setup(t);
+  execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), "sync", "compare-page", "--provider", "claude,codex", "--dest", dir]);
+  const sources = walk(SKILL).filter((f) => !f.includes("__pycache__"));
+  for (const base of [".claude/skills", ".agents/skills"]) {
+    const installed = join(dir, base, "compare-page");
+    for (const file of sources) {
+      const copy = join(installed, relative(SKILL, file));
+      assert.ok(existsSync(copy), copy);
+      if (!file.endsWith(".md")) assert.deepEqual(readFileSync(copy), readFileSync(file), copy);
+    }
+    const text = readFileSync(join(installed, "SKILL.md"), "utf8");
+    assert.ok(text.includes(`${base}/compare-page/scripts/make_page.py`));
+    assert.doesNotMatch(text, /\.(claude|codex|ai)\/launch\.json/, "the launch file is not a provider path");
+    writeFileSync(join(dir, "src/spec.json"), JSON.stringify({ title: "T", groups: [{ type: "model", items: pair }] }));
+    execFileSync("python3", ["-B", join(installed, "scripts/make_page.py"), join(dir, "src/spec.json"), join(dir, base, "site/topic")]);
+  }
+});
+
+test("compare-page npm payload includes the nested viewer files", (t) => {
+  const { dir } = setup(t);
+  const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  delete manifest.scripts;
+  writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
+  mkdirSync(join(dir, "collection"));
+  cpSync(join(ROOT, "collection/.npmignore"), join(dir, "collection/.npmignore"));
+  const target = join(dir, "collection/skills/compare-page");
+  cpSync(SKILL, target, { recursive: true });
+  const [pack] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], { cwd: dir, encoding: "utf8" }));
+  const paths = new Set(pack.files.map(({ path }) => path));
+  for (const file of walk(SKILL).filter((f) => !f.includes("__pycache__"))) {
+    assert.ok(paths.has(`collection/skills/compare-page/${relative(SKILL, file).split("\\").join("/")}`), file);
   }
 });
