@@ -2,10 +2,13 @@
 
 Each profile defines the skeleton template, mandatory motions (test poses / sweeps) and typical concept errors.
 
+In every profile the `root` bone stands upright on the ground between the contacts, without roll. A root lying along the ground made Godot read a 90° turn of root motion about the wrong axis; correcting it later changes every clip.
+
 **walker** — sub-types biped, reverse-joint (digitigrade), quad, hexapod.
 - Skeleton: root → pelvis → torso (twist) → arms/weapon mounts, head/cockpit; legs hip (3 DOF) → knee → ankle (2 DOF) → toes optional.
 - Motions: stride both sides, crouch with flat feet, step-up (one leg raised ~0.5 m), full torso twist sweep, arms raised/forward.
 - Ground check on; support margin in every pose.
+- Trial gait, when the game will animate the walker: before detailing key one rough walk cycle on the blockout from a script, and a run when the game has one, at the game's speed. Run it through `clips` in `validate.py`, and read off the joint ranges and the leg reach it needs. Static poses miss both, and on a finished model a changed hip or limit costs the unwrap and the LODs. The cycle is a test, not a deliverable: before export remove the action and its `clips` entry.
 - Typical errors: knees that cannot bend past ~20°, thigh armour fused to the pelvis, flat single-plate feet on a heavy machine, decorative gears, arms that collide with the torso when it twists.
 
 **tracked** — tanks, tracked artillery, APCs.
@@ -38,4 +41,4 @@ Each profile defines the skeleton template, mandatory motions (test poses / swee
 **static** — turrets, emplacements, towers.
 - Skeleton: root → base → yaw ring → pitch cradle → barrels.
 - Motions: full yaw sweep at min and max pitch (two sweeps with a base `pose` on the pitch cradle).
-- Typical errors: barrels hitting the base at depression, no ammo feed or power access.
+- Typical errors: barrels hitting the base at depression, no ammo feed or power access where the user wants them shown (`concept.md`).

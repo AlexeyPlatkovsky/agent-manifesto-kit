@@ -5,19 +5,26 @@ blender -b unit.blend --python-exit-code 1 --python validate.py -- --spec spec.y
 Exits 0 when every check passes and 1 otherwise. Any error (bad spec, unknown bone, missing armature)
 also exits 1 and writes a report with "passed": false, so a stale passing report never survives a crash.
 
-Checks, per test pose and sweep step from the spec:
+Checks, per test pose, sweep step and clip frame from the spec:
   - collisions between parts that are not on the same or directly connected bones
-  - centre of mass over the support polygon of the contact parts (when the ground check applies)
-Plus static checks: part count, triangles, loose islands per part, missing sockets, unparented meshes.
+  - joint collisions: parts on directly connected bones that touch now and do not touch at rest. Pairs that
+    touch at rest (a pin in its fork) cannot be judged this way; "joint_contacts_at_rest" lists them
+  - that the rig reaches the pose: a limit, IK or driver that holds a posed bone back is a failure, because
+    the check would pass on a pose that never happened
+  - centre of mass over the support polygon of the contact parts (when the ground check applies; not in clips)
+Plus static checks: part count, triangles, loose islands per part, missing sockets, unparented meshes, and parts
+in hidden or excluded collections (Blender does not move them with their bones, so they cannot be checked).
 
 Part custom properties (optional): "density" (default 1.0), "contact" (True for feet/tracks/wheels),
 "max_islands" (default 1).
 Spec keys used:
-  test_poses {pose: {bone: VALUE}}         VALUE = [x, y, z] rotation in degrees,
+  test_poses {pose: {bone: VALUE}}         any name but "rest", which is always checked; VALUE = [x, y, z] rotation in degrees,
                                            or {"rot": [x, y, z], "loc": [x, y, z]} (loc in bone-local metres,
                                            e.g. suspension travel)
   sweeps {name: {bone, axis, from, to, step, pose?}}   pose = a base pose (same format) applied first,
                                            e.g. a turret sweep at full gun depression
+  clips {name: {action?, step?}}           an action stored in the file (default: named like the clip), checked
+                                           for collisions every `step` frames (default 2) and on its last frame
   hardpoints [{id}], allowed_contacts [[partA, partB]], budgets {tris_lod0}, min_support_margin_m,
   profile (walker/tracked/wheeled/hover/rotorcraft/fixed_wing/static),
   ground_check (overrides the profile default), ground_check_poses [pose names] (check only these poses,
@@ -33,11 +40,13 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 GROUND_PROFILES = ("walker", "tracked", "wheeled", "static")
 AXIS = {"x": 0, "y": 1, "z": 2}
+POSE_TOLERANCE_DEG = 0.1
+POSE_TOLERANCE_M = 0.001
 
 
 class SpecError(Exception):
@@ -78,6 +87,8 @@ def normalise_pose(pose, where):
 def build_poses(spec):
     poses = {"rest": {}}
     for name, pose in (spec.get("test_poses") or {}).items():
+        if name == "rest":
+            raise SpecError("test_poses.rest: the name is taken by the rest pose, which is always checked; rename the pose")
         poses[name] = normalise_pose(pose, f"test_poses.{name}")
     for name, sw in (spec.get("sweeps") or {}).items():
         missing = {"bone", "from", "to", "step"} - set(sw)
@@ -99,6 +110,24 @@ def build_poses(spec):
             poses[f"{name}@{a:g}"] = pose
             a += sw["step"]
     return poses
+
+
+def build_clips(spec):
+    clips = {}
+    for name, clip in (spec.get("clips") or {}).items():
+        clip = clip or {}
+        unknown = set(clip) - {"action", "step"}
+        if unknown:
+            raise SpecError(f"clips.{name} has unknown keys {sorted(unknown)}")
+        step = clip.get("step", 2)
+        if not isinstance(step, int) or step < 1:
+            raise SpecError(f"clips.{name}.step must be a whole number of frames from 1")
+        action = bpy.data.actions.get(clip.get("action", name))
+        if action is None:
+            raise SpecError(f"clips.{name}: no action {clip.get('action', name)!r} in the file")
+        first, last = (round(f) for f in action.frame_range)
+        clips[name] = (action, sorted({*range(first, last + 1, step), last}))
+    return clips
 
 
 def islands(bm):
@@ -160,10 +189,16 @@ def validate(spec):
     parts = [o for o in meshes if o.parent == arm and o.parent_type == "BONE"]
     if not parts:
         raise SpecError("no mesh parts parented to armature bones")
+    for o in parts:  # a hidden object keeps its old position when bones move; the file is not saved
+        o.hide_viewport = False
+        if o.name in bpy.context.view_layer.objects:
+            o.hide_set(False)
+    bpy.context.view_layer.update()
     allowed = {frozenset(p) for p in spec.get("allowed_contacts", [])}
     ground = spec.get("ground_check", spec.get("profile", "walker") in GROUND_PROFILES)
     ground_poses = spec.get("ground_check_poses")
     poses = build_poses(spec)
+    clips = build_clips(spec)
     for name, pose in poses.items():
         for bone in pose:
             if bone not in arm.pose.bones:
@@ -185,15 +220,53 @@ def validate(spec):
         ev.to_mesh_clear()
         return bm
 
+    modes = {pb.name: pb.rotation_mode for pb in arm.pose.bones}
+    if arm.animation_data:  # an active action or NLA strip would overwrite the test poses
+        arm.animation_data.action = None
+        arm.animation_data.use_nla = False
+
+    def clear_pose():
+        for pb in arm.pose.bones:
+            pb.rotation_euler = (0, 0, 0)
+            pb.rotation_quaternion = (1, 0, 0, 0)
+            pb.rotation_axis_angle = (0, 0, 1, 0)
+            pb.location = (0, 0, 0)
+            pb.scale = (1, 1, 1)
+
     def set_pose(pose):
+        clear_pose()
         for pb in arm.pose.bones:
             pb.rotation_mode = "XYZ"
-            pb.rotation_euler = (0, 0, 0)
-            pb.location = (0, 0, 0)
         for bone, (rot, loc) in pose.items():
             arm.pose.bones[bone].rotation_euler = [math.radians(d) for d in rot]
             arm.pose.bones[bone].location = loc
         bpy.context.view_layer.update()
+
+    def set_clip_frame(action, frame):
+        for pb in arm.pose.bones:
+            pb.rotation_mode = modes[pb.name]
+        clear_pose()
+        data = arm.animation_data or arm.animation_data_create()
+        data.action = action
+        if getattr(data, "action_slot", True) is None and action.slots:  # layered actions, Blender 4.4+
+            data.action_slot = action.slots[0]
+        bpy.context.scene.frame_set(frame)
+
+    def held_back(pose):
+        """Posed bones that end up elsewhere than the spec asks: [(bone, degrees, metres)]."""
+        out = []
+        for name, (rot, loc) in pose.items():
+            pb = arm.pose.bones[name]
+            basis = Matrix.LocRotScale(Vector(loc), Euler([math.radians(d) for d in rot], "XYZ"), None)
+            parent = {} if pb.parent is None else {"parent_matrix": pb.parent.matrix,
+                                                   "parent_matrix_local": pb.parent.bone.matrix_local}
+            want = pb.bone.convert_local_to_pose(basis, pb.bone.matrix_local, **parent)
+            deg = math.degrees(want.to_quaternion().rotation_difference(pb.matrix.to_quaternion()).angle)
+            deg = min(deg, 360 - deg)
+            dist = (want.translation - pb.matrix.translation).length
+            if deg > POSE_TOLERANCE_DEG or dist > POSE_TOLERANCE_M:
+                out.append((name, deg, dist))
+        return out
 
     report = {"static": {}, "poses": {}, "failures": []}
 
@@ -212,19 +285,27 @@ def validate(spec):
         "parts": len(parts),
         "triangles": tris,
         "unparented_meshes": [o.name for o in meshes if o not in parts],
+        "parts_in_hidden_collections": [o.name for o in parts if not o.visible_get()],
         "parts_with_extra_islands": loose,
         "missing_sockets": [h["id"] for h in spec.get("hardpoints", []) if f"socket_{h['id']}" not in bpy.data.objects],
     }
     budget = spec.get("budgets", {}).get("tris_lod0")
     if budget and tris > budget:
         report["failures"].append(f"triangles {tris} > budget {budget}")
-    for key in ("unparented_meshes", "parts_with_extra_islands", "missing_sockets"):
+    for key in ("unparented_meshes", "parts_in_hidden_collections", "parts_with_extra_islands", "missing_sockets"):
         if report["static"][key]:
             report["failures"].append(f"{key}: {report['static'][key]}")
 
     # ---- per-pose checks
-    for name, pose in poses.items():
-        set_pose(pose)
+    steps = [(name, lambda pose=pose: set_pose(pose), pose) for name, pose in poses.items()]
+    steps += [(f"{name}#{frame}", lambda a=action, f=frame: set_clip_frame(a, f), None)
+              for name, (action, frames) in clips.items() for frame in frames]
+    rest_contacts = set()
+    for name, apply, pose in steps:
+        apply()
+        for bone, deg, dist in held_back(pose or {}):
+            report["failures"].append(f"pose {name}: bone {bone} does not reach it (off by {deg:.1f} degrees, {dist:.3f} m); "
+                                      "a constraint, IK or driver holds it")
         dg = bpy.context.evaluated_depsgraph_get()
         data = {}
         for o in parts:
@@ -247,19 +328,31 @@ def validate(spec):
         if not data:
             continue
 
-        hits = []
+        hits, joint_hits = [], []
         names = list(data)
         for i, a in enumerate(names):
             for b in names[i + 1:]:
-                if connected(bpy.data.objects[a], bpy.data.objects[b]) or frozenset((a, b)) in allowed:
+                oa, ob = bpy.data.objects[a], bpy.data.objects[b]
+                pair = frozenset((a, b))
+                if oa.parent_bone == ob.parent_bone or pair in allowed or pair in rest_contacts:
                     continue
                 if data[a]["tree"].overlap(data[b]["tree"]):
-                    hits.append([a, b])
-        result = {"collisions": hits}
+                    if not connected(oa, ob):
+                        hits.append([a, b])
+                    elif name == "rest":
+                        rest_contacts.add(pair)
+                    else:
+                        joint_hits.append([a, b])
+        result = {"collisions": hits, "joint_collisions": joint_hits}
+        if name == "rest":
+            report["static"]["joint_contacts_at_rest"] = sorted(sorted(p) for p in rest_contacts)
         if hits:
             report["failures"].append(f"pose {name}: {len(hits)} colliding pairs")
+        if joint_hits:
+            report["failures"].append(f"pose {name}: {len(joint_hits)} pairs collide at a joint: "
+                                      + ", ".join(f"{a} x {b}" for a, b in joint_hits[:5]))
 
-        check_ground = name in ground_poses if ground_poses else ground
+        check_ground = pose is not None and (name in ground_poses if ground_poses else ground)
         if check_ground:
             total = sum(d["mass"] for d in data.values())
             com = sum((d["centroid"] * d["mass"] for d in data.values()), Vector()) / total
@@ -281,15 +374,26 @@ def validate(spec):
                     report["failures"].append(f"pose {name}: centre of mass outside support polygon by {-margin:.2f} m")
         report["poses"][name] = result
 
+    if arm.animation_data:
+        arm.animation_data.action = None
     set_pose({})
     report["passed"] = not report["failures"]
     return report
+
+
+def same_file(a, b):
+    """True for one file under two names: a link, or another letter case on a case-insensitive disk."""
+    if os.path.exists(a) and os.path.exists(b):
+        return os.path.samefile(a, b)
+    return os.path.abspath(a) == os.path.abspath(b)
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     args = dict(zip(argv[::2], argv[1::2]))
     out_path = args.get("--out", "report.json")
+    if "--spec" in args and same_file(out_path, args["--spec"]):
+        sys.exit("--out names the spec file: the report would overwrite it")
     if os.path.exists(out_path):
         os.remove(out_path)  # never leave a stale report behind
     try:

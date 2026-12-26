@@ -11,6 +11,8 @@ Concepts serve the design; they are never the final word on mechanics.
 - contact parts (feet, wheels, tracks, gear) must plausibly carry the mass;
 - remove decorative gears, impossible joints, floating parts, details that change between views.
 
+**How real it has to be** is the user's choice, because a game machine is not a working one. Access for the crew (hatch, seat, a way up), room for a reactor, ammunition or instruments, and service details are artistic licence unless the user asked for them. When the design leaves one open, offer it once at the approval gate as an option: what it adds, what it costs, and your recommendation. For example: "the roof hatch is 4.4 m up when the machine kneels; add a folding hoist, rungs, or leave it as a convention?" Unanswered, unattended or declined means a convention: list it in section 2 of the unit brief among the intentional differences, where the reviewer reads it, and go on. It is not an open question of section 9 and blocks no zone. Offer it now, not later: a hoist added after detailing meant a new unwrap, new bakes and new LODs. What the user asked for is a requirement and gets a check (a 1.8 m figure in the seat, the clear width of the hatch).
+
 **provided** — run the review, write the result to `assets/units/<id>/concept-review.md`, go to the approval gate.
 
 **refine** — run the review, then use image generation (edit mode) to redraw the concept in the project's design language with the user's changes and the review's fixes applied, plus a turnaround. Keep the user's design intent; change only what the user asked for and what the review flagged. Where a change leaves a real choice (where the new module sits, how it is mounted), make 2–4 variants in one go that differ in that one named thing.

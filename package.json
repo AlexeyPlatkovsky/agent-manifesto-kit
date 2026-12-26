@@ -1,6 +1,6 @@
 {
   "name": "agent-manifesto-kit",
-  "version": "2.0.7",
+  "version": "2.0.8",
   "description": "CLI to discover and adopt Agent Manifesto Kit capabilities (skills, agents, pipelines) into your project for Claude, Codex, or AI-agnostic targets.",
   "type": "module",
   "bin": {

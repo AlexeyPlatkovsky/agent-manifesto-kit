@@ -4,6 +4,30 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.8 - 2026-12-26
+
+### Added
+
+- `machine-builder` learns from a third machine, a 6 m biped taken from one drawing to walk, run and boarding clips in Godot:
+  - `references/game-mesh.md`: unwrap, reduced LODs with a measured error, collision bodies and a numeric check of the
+    export. An export may join the parts into one skinned mesh when the game needs no loose parts.
+  - A walker walks a rough trial cycle on the blockout, before details, and the root bone stands upright from the start.
+  - Crew access, internal bays and similar realism are offered once at the concept gate. They are not required.
+- `validate.py`: `clips` in the spec checks the frames of stored actions for collisions.
+
+### Changed
+
+- `validate.py` also fails when parts on directly connected bones touch in a pose and not at rest, and when a limit, IK or
+  driver keeps a posed bone from its pose. Units that passed before can fail: fix the joint, or list an intended contact in
+  `allowed_contacts`. Pairs that touch at rest are listed in the report as `joint_contacts_at_rest`.
+
+### Fixed
+
+- `validate.py` measured parts hidden in the viewport at their old position. It shows them first, and reports parts in
+  hidden collections as a failure.
+- `validate.py` no longer deletes the spec when `--out` names the same file, also through a link or another letter case.
+- `validate.py` rejects a test pose named `rest`: it replaced the real rest pose that the joint check compares with.
+
 ## 2.0.7 - 2026-12-26
 
 ### Added
