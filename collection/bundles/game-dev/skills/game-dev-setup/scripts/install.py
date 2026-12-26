@@ -42,8 +42,10 @@ COMMIT_TEXT = {
 PREVIEW_TEXT = {
     "in-game": "the user checks results in the running game; do not build screenshot or comparison pages "
                "unless asked.",
-    "web-page": "show visual and UI changes on a local web page (cards, before/after labels, a short numbered "
-                "list of what to check).",
+    "web-page": "show models, images, videos and UI changes on a local web page: side by side, a before/after "
+                "slider, or both, with measured numbers and a short list of what to check (skill `compare-page` "
+                "when installed). Once a result is approved, delete its page and the rejected "
+                "variants this work created; ask before deleting anything else.",
 }
 TEST_RANGE_TEXT = {
     "required": "every new or changed system is reachable in the test range",

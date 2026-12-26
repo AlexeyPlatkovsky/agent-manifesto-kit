@@ -1,0 +1,4 @@
+interface:
+  display_name: "Free 3D Assets"
+  short_description: "Find and download free textures, skies, models and people and keep their licences"
+  default_prompt: "Use $free-3d-assets to find free textures and props for this scene and list their licences."

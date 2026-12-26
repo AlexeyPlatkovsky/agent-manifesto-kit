@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
-## 2.0.6 - 2026-12-22
+## 2.0.8 - 2026-12-26
 
 ### Added
 
@@ -25,7 +25,32 @@ Maintain this file as part of product or release-affecting work. Release automat
 
 - `validate.py` measured parts hidden in the viewport at their old position. It shows them first, and reports parts in
   hidden collections as a failure.
-- `validate.py` no longer deletes the spec when `--out` names the same file.
+- `validate.py` no longer deletes the spec when `--out` names the same file, also through a link or another letter case.
+- `validate.py` rejects a test pose named `rest`: it replaced the real rest pose that the joint check compares with.
+
+## 2.0.7 - 2026-12-26
+
+### Added
+
+- `free-sounds`: finds and downloads free recorded sounds from Pixabay, Freesound, OpenGameArt, Kenney and archive.org.
+- `free-3d-assets`: finds and downloads free PBR textures, HDRI skies, models and rigged people from Poly Haven,
+  ambientCG and Microsoft Rocketbox.
+- `free-animations`: chooses between KayKit, Quaternius, Mixamo, Rocketbox and open motion capture, downloads clips and
+  lists the animations and bones of a glTF file.
+- All three keep source, author, licence and checksum of every file, refuse licences that forbid use in a product, and write
+  `CREDITS.md`.
+
+## 2.0.6 - 2026-12-24
+
+### Added
+
+- `compare-page`: builds a local HTML page that compares 3D models (GLB), images or videos side by side and with a
+  before/after slider, with measured facts and a verdict. Buttons are in English or Russian.
+
+### Changed
+
+- `game-dev`: `game-dev-setup` suggests `compare-page` when `policies.preview` is `web-page`, and the rule it writes to
+  `AGENTS.md` covers sliders, measured numbers and removing leftovers after approval.
 
 ## 2.0.5 - 2026-12-21
 

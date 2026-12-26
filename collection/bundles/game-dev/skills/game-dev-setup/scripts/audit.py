@@ -136,6 +136,7 @@ def audit(root):
         "engine": detected,
         "game_dev": {
             "config": (root / gamedev_config.CONFIG_NAME).is_file(),
+            "web_preview": web_preview(root),
             "runtime": {name: runtime_state(root, name) for name in RUNTIME},
             "agents_section": "<!-- game-dev:begin" in ((root / "AGENTS.md").read_text(encoding="utf-8")
                                                         if (root / "AGENTS.md").is_file() else ""),
@@ -174,6 +175,14 @@ def audit(root):
     return report
 
 
+def web_preview(root):
+    try:
+        policies = json.loads((root / gamedev_config.CONFIG_NAME).read_text(encoding="utf-8")).get("policies", {})
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(policies, dict) and policies.get("preview") == "web-page"
+
+
 def suggest(r):
     """Companion capabilities whose signals were found, with the signal; the user decides.
 
@@ -196,6 +205,8 @@ def suggest(r):
                     "why": "only one agent CLI found: a fresh-context review in the same tool"})
     if a["fbx_glb"]:
         out.append({"name": "mixamo", "kind": "skill", "why": "humanoid models may need a rig and clips"})
+    if r["game_dev"]["web_preview"]:
+        out.append({"name": "compare-page", "kind": "skill", "why": "policies.preview is web-page"})
     if a["audio"]:
         out.append({"name": "sfx-creator", "kind": "skill", "why": f"{a['audio']} audio files"})
     if r["engine"] == "threejs":

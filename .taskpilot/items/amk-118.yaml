@@ -1,0 +1,18 @@
+schema_version: 1
+id: amk-118
+title: Add the compare-page skill (2.0.6)
+priority: normal
+type: feature
+status: in_progress
+created_at: '2026-12-23T21:07:40Z'
+updated_at: '2026-12-23T21:07:40Z'
+description: 'Goal: a skill that builds a local HTML page comparing 3D models, images or videos side by side and with a slider, with measured facts and a verdict, so agents stop writing such pages by hand. Scope: the standalone skill, its suggestion and rule in game-dev-setup, docs, tests, release 2.0.6. Non-goals: charts, sounds, hosting pages, CLI changes.'
+created_by: claude
+dor:
+- The owner asked for the skill and for its place in the kit as 2.0.6 on 2026-12-24.
+dod:
+- A page with GLB models, images and videos builds from one JSON spec and works in a browser without network access.
+- The script writes only into folders it made and stops with a message on input it cannot show.
+- game-dev-setup suggests the skill when policies.preview is web-page.
+- README, CHANGELOG, NOTICE, package.json and package-lock.json describe 2.0.6.
+- npm test passes; findings of the independent review are resolved.

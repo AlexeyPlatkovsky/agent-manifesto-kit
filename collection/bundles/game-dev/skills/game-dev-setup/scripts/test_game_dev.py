@@ -554,8 +554,10 @@ class InstallAndAuditTests(Project):
         names = {s["name"] for s in report["suggest"]}
         self.assertTrue({"art-direction-pass", "sfx-creator", "qa-automation", "test-writer", "playwright-cli",
                          "astro-preview"} <= names)
+        self.assertNotIn("compare-page", names)
         self.assertEqual(report["game_dev"]["runtime"]["delegate.py"], "missing")
-        quiet(install.main, ["--project", str(self.root), "--engine", "threejs"])
+        quiet(install.main, ["--project", str(self.root), "--engine", "threejs", "--preview", "web-page"])
+        self.assertIn("compare-page", {s["name"] for s in audit.audit(self.root)["suggest"]})
         self.write("tools/game-dev/pyramid.py", "# adapted\n")
         runtime = audit.audit(self.root)["game_dev"]["runtime"]
         self.assertEqual((runtime["delegate.py"], runtime["pyramid.py"]), ("same", "differs"))
