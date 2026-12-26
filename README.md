@@ -280,6 +280,19 @@ agentkit sync sfx-creator mixamo --provider claude,codex
 `paths.sfx_factory` in `game-dev.json`; [mixamo](collection/skills/mixamo/SKILL.md) uses the user's
 own token from `--token-file`, `MIXAMO_TOKEN`, `MIXAMO_TOKEN_FILE` or `~/.config/mixamo/token`.
 
+Find and download free sounds, textures, skies, models, people and animation clips, with the licence of every file on record:
+
+```bash
+agentkit sync free-sounds free-3d-assets free-animations --provider claude,codex
+```
+
+[free-sounds](collection/skills/free-sounds/SKILL.md) covers Pixabay, Freesound, OpenGameArt, Kenney and
+archive.org; [free-3d-assets](collection/skills/free-3d-assets/SKILL.md) covers Poly Haven, ambientCG and
+Microsoft Rocketbox; [free-animations](collection/skills/free-animations/SKILL.md) covers KayKit, Quaternius,
+Rocketbox and open motion capture, and points to `mixamo` for Mixamo. They need Python 3, no account and no key. Pixabay refuses scripts, so its files are
+saved in a browser and registered from their names. `check` compares the folder with its list and writes
+`CREDITS.md`.
+
 Build one object to concept fidelity, and run a scene as an object conveyor:
 
 ```bash

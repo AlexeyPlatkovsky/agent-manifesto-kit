@@ -1,0 +1,4 @@
+interface:
+  display_name: "Free Animations"
+  short_description: "Find and download free humanoid animation clips and keep their licences"
+  default_prompt: "Use $free-animations to find free clips for this character and list their licences."

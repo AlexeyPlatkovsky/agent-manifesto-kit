@@ -1,0 +1,4 @@
+interface:
+  display_name: "Free Sounds"
+  short_description: "Find and download free recorded sounds and keep their licences"
+  default_prompt: "Use $free-sounds to find three free candidates for each sound I need and list their licences."
