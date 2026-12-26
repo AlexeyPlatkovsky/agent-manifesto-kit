@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 2.0.7 - 2026-12-26
+
+### Added
+
+- `free-sounds`: finds and downloads free recorded sounds from Pixabay, Freesound, OpenGameArt, Kenney and archive.org.
+- `free-3d-assets`: finds and downloads free PBR textures, HDRI skies, models and rigged people from Poly Haven,
+  ambientCG and Microsoft Rocketbox.
+- `free-animations`: chooses between KayKit, Quaternius, Mixamo, Rocketbox and open motion capture, downloads clips and
+  lists the animations and bones of a glTF file.
+- All three keep source, author, licence and checksum of every file, refuse licences that forbid use in a product, and write
+  `CREDITS.md`.
+
 ## 2.0.6 - 2026-12-24
 
 ### Added
