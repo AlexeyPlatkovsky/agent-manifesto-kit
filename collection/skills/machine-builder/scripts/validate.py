@@ -18,7 +18,7 @@ in hidden or excluded collections (Blender does not move them with their bones, 
 Part custom properties (optional): "density" (default 1.0), "contact" (True for feet/tracks/wheels),
 "max_islands" (default 1).
 Spec keys used:
-  test_poses {pose: {bone: VALUE}}         VALUE = [x, y, z] rotation in degrees,
+  test_poses {pose: {bone: VALUE}}         any name but "rest", which is always checked; VALUE = [x, y, z] rotation in degrees,
                                            or {"rot": [x, y, z], "loc": [x, y, z]} (loc in bone-local metres,
                                            e.g. suspension travel)
   sweeps {name: {bone, axis, from, to, step, pose?}}   pose = a base pose (same format) applied first,
@@ -87,6 +87,8 @@ def normalise_pose(pose, where):
 def build_poses(spec):
     poses = {"rest": {}}
     for name, pose in (spec.get("test_poses") or {}).items():
+        if name == "rest":
+            raise SpecError("test_poses.rest: the name is taken by the rest pose, which is always checked; rename the pose")
         poses[name] = normalise_pose(pose, f"test_poses.{name}")
     for name, sw in (spec.get("sweeps") or {}).items():
         missing = {"bone", "from", "to", "step"} - set(sw)
@@ -379,11 +381,18 @@ def validate(spec):
     return report
 
 
+def same_file(a, b):
+    """True for one file under two names: a link, or another letter case on a case-insensitive disk."""
+    if os.path.exists(a) and os.path.exists(b):
+        return os.path.samefile(a, b)
+    return os.path.abspath(a) == os.path.abspath(b)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     args = dict(zip(argv[::2], argv[1::2]))
     out_path = args.get("--out", "report.json")
-    if "--spec" in args and os.path.abspath(out_path) == os.path.abspath(args["--spec"]):
+    if "--spec" in args and same_file(out_path, args["--spec"]):
         sys.exit("--out names the spec file: the report would overwrite it")
     if os.path.exists(out_path):
         os.remove(out_path)  # never leave a stale report behind

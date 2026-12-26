@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -114,6 +114,19 @@ test("machine-builder validate.py passes a sound unit and fails a colliding one"
     const report = JSON.parse(readFileSync(out, "utf8"));
     assert.equal(report.passed, false);
     assert.match(report.failures[0], /unknown bone no_such_bone/);
+    // A pose named "rest" would replace the baseline of the joint check.
+    writeFileSync(bad, JSON.stringify({ test_poses: { rest: { arm: [180, 0, 0] } } }));
+    assert.equal(blend([join(dir, "ok.blend"), "--python", validate, "--", "--spec", bad, "--out", out]).status, 1);
+    assert.match(JSON.parse(readFileSync(out, "utf8")).failures[0], /test_poses\.rest: the name is taken/);
+    // --out must not overwrite the spec, under its own name or through a link.
+    const before = readFileSync(spec, "utf8");
+    const link = join(dir, "link.json");
+    linkSync(spec, link);
+    for (const target of [spec, link]) {
+      const refused = blend([join(dir, "ok.blend"), "--python", validate, "--", "--spec", spec, "--out", target]);
+      assert.match(refused.stdout + refused.stderr, /--out names the spec file/);
+      assert.equal(readFileSync(target, "utf8"), before);
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
