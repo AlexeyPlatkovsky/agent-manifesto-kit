@@ -11,7 +11,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from pathlib import Path
+import zlib
+from pathlib import Path, PurePosixPath
 
 LICENCES = {  # name: (address of the text, what the user must know)
     "CC0-1.0": ("https://creativecommons.org/publicdomain/zero/1.0/", ""),
@@ -20,6 +21,7 @@ LICENCES = {  # name: (address of the text, what the user must know)
     "CC-BY-4.0": ("https://creativecommons.org/licenses/by/4.0/", "credit the author in the product"),
     "Pixabay": ("https://pixabay.com/service/license-summary/", "do not pass on as separate files"),
 }
+PRODUCT = ("CC0-1.0", "MIT", "CC-BY-3.0", "CC-BY-4.0")      # a skill may allow more, see common()
 MAX_BYTES = 1 << 30
 MEDIA = (".wav", ".ogg", ".mp3", ".flac", ".aif", ".aiff", ".jpg", ".jpeg", ".png", ".exr", ".hdr", ".tga",
          ".glb", ".gltf", ".bin", ".fbx", ".obj", ".mtl", ".bvh")
@@ -59,7 +61,12 @@ def store(root, folder, files, **row):
     root = Path(root)
     if row["licence"] not in LICENCES:
         raise SystemExit(f"licence {row['licence']!r} is not one of {', '.join(LICENCES)}")
-    row = {k: v for k, v in row.items() if v}
+    row = {k: v.strip() for k, v in row.items() if v and v.strip()}
+    for key in ("title", "author", "page"):
+        if key not in row:
+            raise SystemExit(f"{folder}: no {key}; nothing written")
+    if not files:
+        raise SystemExit(f"{folder}: no usable files; nothing written")
     rows = {r["file"]: r for r in load(root)}
     targets = {}
     for name, blob in files.items():     # everything is checked before the first file is written
@@ -89,6 +96,13 @@ def store(root, folder, files, **row):
 
 def unzip(blob, endings):
     """Files with these endings and the licence texts of an archive, in their folders: models point to their maps."""
+    try:
+        return _unzip(blob, endings)
+    except (zipfile.BadZipFile, zlib.error, EOFError, OSError, ValueError, RuntimeError) as error:   # RuntimeError: encrypted
+        raise SystemExit(f"cannot unpack the archive (a web page, damaged or encrypted?): {error}")
+
+
+def _unzip(blob, endings):
     out = {}
     with zipfile.ZipFile(io.BytesIO(blob)) as archive:
         members = [m for m in archive.infolist() if not m.is_dir() and not m.filename.startswith("__MACOSX")
@@ -120,26 +134,35 @@ def add(root, source, page, author, licence, name=None, notice=None):
     store(root, name or Path(base).stem, files, title=Path(base).stem, author=author, page=page, licence=licence, notice=notice)
 
 
-def check(root):
+def inside(root, rel):
+    """A listed path is relative and stays under root, also through links."""
+    path = PurePosixPath(rel)
+    return bool(path.parts) and not path.is_absolute() and ".." not in path.parts and (root / rel).resolve().is_relative_to(root.resolve())
+
+
+def check(root, licences=PRODUCT):
     """Every file under root is on the list, unchanged and under an allowed licence; then CREDITS.md is written."""
     root = Path(root)
     rows, bad = load(root), []
     for r in rows:
+        if not inside(root, r["file"]):
+            bad.append(f"{r['file']}: outside the folder, not read")
+            continue
         path = root / r["file"]
-        if r.get("licence") not in LICENCES:
+        if r.get("licence") not in licences:
             bad.append(f"{r['file']}: licence {r.get('licence')}")
         if not r.get("author") or not r.get("page"):
             bad.append(f"{r['file']}: no author or page")
         if not path.is_file():
             bad.append(f"{r['file']}: missing")
-        elif hashlib.sha256(path.read_bytes()).hexdigest() != r["sha256"]:
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != r.get("sha256"):
             bad.append(f"{r['file']}: changed after the download")
     known = {r["file"] for r in rows} | {"credits.json", "CREDITS.md"}
     bad += [f"{p.relative_to(root).as_posix()}: not on the list" for p in sorted(root.rglob("*"))
             if p.is_file() and p.name != ".DS_Store" and p.relative_to(root).as_posix() not in known]
     works = {}
     for r in rows:
-        key = (r["title"], r["author"], r["page"], r["licence"], r.get("notice", ""))
+        key = tuple(r.get(k, "") for k in ("title", "author", "page", "licence", "notice"))
         works[key] = works.get(key, 0) + 1
     cell = lambda s: str(s).replace("|", "\\|").replace("\n", " ")
     lines = ["# Credits", "", "| Work | Author | Licence | Files |", "| --- | --- | --- | --- |"]
@@ -154,13 +177,13 @@ def check(root):
     sys.exit(1 if bad or not rows else 0)
 
 
-def common(commands):
-    """`add` and `check` have the same arguments in both skills."""
+def common(commands, licences=PRODUCT):
+    """`add` and `check` have the same arguments in every skill."""
     p = commands.add_parser("add", help="register a file saved by a browser, or fetch a direct https address")
     p.add_argument("source")
     p.add_argument("--page", required=True, help="page where the licence is written")
     p.add_argument("--author", required=True)
-    p.add_argument("--licence", required=True, choices=LICENCES)
+    p.add_argument("--licence", required=True, choices=licences)
     p.add_argument("--name", help="folder name")
     p.add_argument("--notice", help="credit line that the author asks for")
     p.add_argument("--out", required=True)
@@ -168,8 +191,8 @@ def common(commands):
     p.add_argument("--out", required=True)
 
 
-def run_common(a):
+def run_common(a, licences=PRODUCT):
     if a.command == "add":
         add(a.out, a.source, a.page, a.author, a.licence, a.name, a.notice)
     elif a.command == "check":
-        check(a.out)
+        check(a.out, licences)

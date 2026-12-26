@@ -17,6 +17,7 @@ import ledger
 AUDIO = (".wav", ".ogg", ".mp3", ".flac", ".aif", ".aiff")
 CC = {"publicdomain/zero/1.0": "CC0-1.0", "licenses/by/3.0": "CC-BY-3.0", "licenses/by/4.0": "CC-BY-4.0"}
 OGA = {"CC0": "CC0-1.0", "CC-BY 3.0": "CC-BY-3.0", "CC-BY 4.0": "CC-BY-4.0"}
+LICENCES = (*ledger.PRODUCT, "Pixabay")
 _last = 0.0
 
 
@@ -127,7 +128,7 @@ def main():
     p.add_argument("files", nargs="+")
     p.add_argument("--author", help="needed when the name has a hyphen")
     p.add_argument("--out", required=True)
-    ledger.common(commands)
+    ledger.common(commands, LICENCES)
     a = parser.parse_args()
     if a.command == "search":
         lines = list(globals()[f"search_{a.source}"](a.words, a.by))
@@ -138,7 +139,7 @@ def main():
     elif a.command == "pixabay":
         for f in a.files:
             pixabay(f, a.out, a.author)
-    ledger.run_common(a)
+    ledger.run_common(a, LICENCES)
 
 
 if __name__ == "__main__":

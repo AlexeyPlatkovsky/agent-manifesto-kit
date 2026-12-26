@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -162,4 +162,124 @@ box = lambda label, text: f'<div class="field-label">{label}:</div><div class="f
 print(sounds.credit_line(box("Copyright/Attribution Notice", "Credit Ann") + box("Attribution Instructions", "Link Bob &amp; Co")))`;
   const shown = run("-c", code, join(SKILLS, "free-sounds/scripts"));
   assert.equal(shown.stdout.trim(), "Credit Ann Link Bob & Co", shown.stderr);
+});
+
+test("an empty author, page or archive writes nothing and gives a plain message", () => {
+  inFolder((dir) => {
+    const file = join(dir, "a.png");
+    const out = join(dir, "out");
+    writeFileSync(file, "x");
+    const zips = {
+      "page.zip": "open(p, 'w').write('<!DOCTYPE html><html>')",
+      "text.zip": "z = zipfile.ZipFile(p, 'w'); z.writestr('LICENSE.txt', 'x'); z.close()",
+      "damaged.zip": "z = zipfile.ZipFile(p, 'w'); z.writestr('a.png', 'abcdef'); z.close(); b = open(p, 'rb').read().replace(b'abcdef', b'abcdeX'); open(p, 'wb').write(b)",
+      "locked.zip": "z = zipfile.ZipFile(p, 'w'); z.writestr('a.png', 'x'); z.close(); b = bytearray(open(p, 'rb').read()); b[6] |= 1; b[b.index(b'PK\\x01\\x02') + 8] |= 1; open(p, 'wb').write(b)",
+    };
+    const results = [
+      run(ASSETS, "add", file, "--page", "https://e.org", "--author", " ", "--licence", "MIT", "--out", out),
+      run(ASSETS, "add", file, "--page", "", "--author", "a", "--licence", "MIT", "--out", out),
+    ];
+    for (const [name, code] of Object.entries(zips)) {
+      const made = run("-c", `import sys, zipfile; p = sys.argv[1]; ${code}`, join(dir, name));
+      assert.equal(made.status, 0, made.stderr);
+      results.push(add(out, join(dir, name)));
+    }
+    results.push(run("-c", "import sys; sys.path.insert(0, sys.argv[1]); import ledger; ledger.store(sys.argv[2], 'x', {}, title='t', author='a', page='p', licence='MIT')", join(SKILLS, "free-sounds/scripts"), out));
+    for (const r of results) {
+      assert.notEqual(r.status, 0);
+      assert.doesNotMatch(r.stderr, /Traceback/);
+    }
+    assert.ok(!existsSync(out));
+  });
+});
+
+test("only free-sounds accepts the Pixabay licence", () => {
+  inFolder((dir) => {
+    const file = join(dir, "a.png");
+    writeFileSync(file, "x");
+    const args = (out) => ["add", file, "--page", "https://e.org", "--author", "a", "--licence", "Pixabay", "--out", join(dir, out)];
+    assert.equal(run(SOUNDS, ...args("s")).status, 0);
+    for (const script of [ASSETS, ANIMS]) {
+      assert.notEqual(run(script, ...args("o")).status, 0);
+      assert.equal(run(script, "check", "--out", join(dir, "s")).status, 1);
+    }
+  });
+});
+
+test("check does not read listed paths outside the folder", () => {
+  inFolder((dir) => {
+    const file = join(dir, "a.png");
+    const out = join(dir, "out");
+    writeFileSync(file, "x");
+    assert.equal(add(out, file).status, 0);
+    const [row] = list(out);
+    for (const outside of ["../a.png", file]) {
+      writeFileSync(join(out, "credits.json"), JSON.stringify([row, { ...row, file: outside }]));
+      const checked = run(ASSETS, "check", "--out", out);
+      assert.equal(checked.status, 1);
+      assert.match(checked.stdout, /outside the folder/);
+    }
+    writeFileSync(join(out, "credits.json"), JSON.stringify([{ ...row, author: undefined }]));
+    const checked = run(ASSETS, "check", "--out", out);
+    assert.match(checked.stdout, /no author or page/);
+    assert.doesNotMatch(checked.stderr, /Traceback/);
+  });
+});
+
+test("clips reads a binary GLB", () => {
+  inFolder((dir) => {
+    const file = join(dir, "hero.glb");
+    let json = JSON.stringify({ nodes: [{ name: "hips" }], skins: [{ joints: [0] }], accessors: [{ max: [2] }],
+      animations: [{ name: "Idle", samplers: [{ input: 0 }], channels: [{ target: { node: 0 } }] }] });
+    json += " ".repeat((4 - (json.length % 4)) % 4);
+    const head = Buffer.alloc(20);
+    head.write("glTF", 0);
+    head.writeUInt32LE(2, 4);
+    head.writeUInt32LE(20 + json.length, 8);
+    head.writeUInt32LE(json.length, 12);
+    head.write("JSON", 16);
+    writeFileSync(file, Buffer.concat([head, Buffer.from(json)]));
+    const shown = run(ANIMS, "clips", file);
+    assert.equal(shown.status, 0, shown.stderr);
+    assert.match(shown.stdout, /Idle {2}2\.00 s/);
+  });
+});
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const RESOURCES = { "free-sounds": "sounds.py", "free-3d-assets": "assets.py", "free-animations": "anims.py" };
+const files = (name) => ["SKILL.md", "agents/openai.yaml", "scripts/ledger.py", `scripts/${RESOURCES[name]}`];
+const cli = (...args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
+
+test("the skills are listed, pass lint and install complete, working copies for both providers", () => {
+  inFolder((dir) => {
+    const listing = cli("list");
+    cli("sync", ...Object.keys(RESOURCES), "--provider", "claude,codex", "--dest", dir);
+    for (const [name, script] of Object.entries(RESOURCES)) {
+      assert.match(listing, new RegExp(`\\b${name}\\b`));
+      assert.match(cli("lint", name), /No breaking provider-specific tokens found/);
+      for (const base of [".claude/skills", ".agents/skills"]) {
+        for (const file of files(name)) assert.ok(existsSync(join(dir, base, name, file)), `${base}/${name}/${file}`);
+        assert.equal(run(join(dir, base, name, "scripts", script), "--help").status, 0);
+      }
+      for (const file of files(name)) assert.doesNotMatch(readFileSync(join(SKILLS, name, file), "utf8"), /\/Users\/|IdeaProjects/, `${name}/${file}`);
+    }
+  });
+});
+
+test("the npm payload includes the skills, not bytecode", () => {
+  inFolder((dir) => {
+    const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+    delete manifest.scripts;
+    writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
+    mkdirSync(join(dir, "collection"));
+    cpSync(join(ROOT, "collection/.npmignore"), join(dir, "collection/.npmignore"));
+    for (const name of Object.keys(RESOURCES)) cpSync(join(SKILLS, name), join(dir, "collection/skills", name), { recursive: true });
+    const cache = join(dir, "collection/skills/free-sounds/scripts/__pycache__");
+    mkdirSync(cache, { recursive: true });
+    writeFileSync(join(cache, "ledger.cpython-312.pyc"), "fixture");
+    const [pack] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], { cwd: dir, encoding: "utf8" }));
+    const paths = pack.files.map(({ path }) => path);
+    for (const name of Object.keys(RESOURCES)) for (const file of files(name)) assert.ok(paths.includes(`collection/skills/${name}/${file}`), `${name}/${file}`);
+    assert.ok(!paths.some((path) => path.includes("__pycache__")));
+  });
 });
