@@ -35,7 +35,7 @@ def search(source, words):
     files, clips = tree(source)
     need = words.lower().split()
     for path in sorted(clips):
-        if all(w in path.rsplit("/", 1)[-1].lower() for w in need):
+        if all(w in "/".join(path.split("/")[-2:]).lower() for w in need):
             yield f"{path}  {files[path]['size'] // 1024} KB"
 
 
@@ -54,6 +54,8 @@ def get(source, paths, out):
 
 
 def gltf(path):
+    if Path(path).suffix.lower() not in (".glb", ".gltf"):
+        raise SystemExit(f"{path}: only .glb and .gltf; open FBX or BVH in Blender")
     blob = Path(path).read_bytes()
     if blob[:4] != b"glTF":
         return json.loads(blob)

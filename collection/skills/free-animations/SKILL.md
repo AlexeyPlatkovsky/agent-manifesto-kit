@@ -20,7 +20,7 @@ folder only for downloads.
 | [KayKit Adventurers and Skeletons](https://github.com/KayKit-Game-Assets) | stylised characters; each Adventurers GLB holds 76 clips: melee, bow and gun, magic, block, dodge, jump, sit, death | `search`, `get` | CC0 |
 | [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations) | the newer, separate animation pack, FBX and glTF | browser, then `add` | CC0 |
 | [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) and [2](https://quaternius.com/packs/universalanimationlibrary2.html) | 120+ and 130+ clips on a humanoid rig, with and without root motion: locomotion, combat, guns, parkour, farming, zombies. A part is free, the rest is paid | browser, then `add` | CC0 |
-| [Mixamo](https://www.mixamo.com) | the widest choice of realistic body motion, and auto-rigging | skill `mixamo`, with the user's own token | in a product yes, raw files not to be passed on |
+| [Mixamo](https://www.mixamo.com) | the widest choice of realistic body motion, and auto-rigging | skill `mixamo` with the user's own token if installed, else the user saves clips in a browser | in a product yes, raw files not to be passed on |
 | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | 471 FBX files: everyday walks, runs, talking, phone, sitting, cheering; made for the Rocketbox people of `free-3d-assets` | `search`, `get` | MIT |
 | [ACCAD Open Motion](https://accad.osu.edu/research/motion-lab/mocap-system-and-data) | raw capture, BVH: walks, runs, martial arts | direct zip address, then `add` | CC-BY 3.0 |
 | [100STYLE](https://zenodo.org/records/8127870) | walks and runs in 100 styles, BVH at 60 fps, 1.5 GB zip; some styles are poorly cleaned | browser, then `add` single files | CC-BY 4.0 |
@@ -45,7 +45,7 @@ research terms. "Free download" on a model site is not a licence.
    python3 $N add ~/Downloads/pack.zip --page URL --author Quaternius --licence CC0-1.0 --out DIR
    ```
    itch.io and Quaternius files are saved by the user in a browser. Do not pay, sign in or work around a refusal.
-4. `clips` prints length and moving bones of every clip and the bone names. Compare them with the character's skeleton
+4. `clips` reads only GLB and glTF; open FBX and BVH in Blender. It prints length and moving bones of every clip and the bone names. Compare them with the character's skeleton
    before promising that a clip fits. Other names or proportions mean a retarget.
 5. Play the chosen clips on the real character and look at frames: feet on the ground, hands on the weapon, the loop
    without a jump.
@@ -55,7 +55,7 @@ research terms. "Free download" on a model site is not a licence.
 ## Worth knowing
 
 - Rocketbox folders end in `_static`, `_xy` and `_xyz`, by the names the axes of the extracted root motion; look at one
-  clip in the engine before relying on it. The prefixes `f_` and `m_` are female and male.
+  clip in the engine before relying on it. `search rocketbox _xy walk` filters by folder. The prefixes `f_` and `m_` are female and male.
 - KayKit bones are `root, hips, spine, chest, upperarm.l ...`, 41 in Adventurers; Mixamo bones are `mixamorig:Hips ...`.
 - Fingers, weapon grip and reloads are missing or generic everywhere. Plan these by hand or with procedural layers.
 - Every character file of a KayKit pack repeats the same clips. Import them once and share the library.

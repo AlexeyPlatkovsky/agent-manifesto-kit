@@ -144,3 +144,22 @@ test("clips lists animations and bones of a glTF file", () => {
     assert.match(shown.stdout, /Walk {2}1\.50 s {2}1 bones/);
   });
 });
+
+test("clips refuses FBX with a plain message", () => {
+  inFolder((dir) => {
+    const file = join(dir, "walk.fbx");
+    writeFileSync(file, Buffer.from([0x4b, 0xff, 0xfe]));
+    const shown = run(ANIMS, "clips", file);
+    assert.notEqual(shown.status, 0);
+    assert.match(shown.stderr, /only \.glb and \.gltf/);
+    assert.doesNotMatch(shown.stderr, /Traceback/);
+  });
+});
+
+test("both OpenGameArt labels for a credit line are read", () => {
+  const code = `import sys; sys.path.insert(0, sys.argv[1]); import sounds
+box = lambda label, text: f'<div class="field-label">{label}:</div><div class="field-items"><div class="field-item even"><p>{text}</p></div></div></div>'
+print(sounds.credit_line(box("Copyright/Attribution Notice", "Credit Ann") + box("Attribution Instructions", "Link Bob &amp; Co")))`;
+  const shown = run("-c", code, join(SKILLS, "free-sounds/scripts"));
+  assert.equal(shown.stdout.trim(), "Credit Ann Link Bob & Co", shown.stderr);
+});

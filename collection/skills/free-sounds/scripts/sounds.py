@@ -68,6 +68,12 @@ def search_opengameart(words, by):
         yield f"{name}  ({title})"
 
 
+def credit_line(text):
+    """The site uses both labels; a page may carry each of them."""
+    found = re.findall(r'Attribution (?:Notice|Instructions).*?field-items">(.*?)</div></div>', text, re.S)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", " ".join(dict.fromkeys(found)))).split())
+
+
 def get_opengameart(name, out):
     if not re.fullmatch(r"[\w.-]+", name):
         raise SystemExit("opengameart wants the last part of the page address")
@@ -91,8 +97,7 @@ def get_opengameart(name, out):
             print(f"SKIPPED {base}: open the page and unpack it by hand")
     if not files or not author:
         raise SystemExit(f"{name}: nothing to take (author {'found' if author else 'not found'})")
-    notice = re.search(r"Attribution Notice.*?field-items\">(.*?)</div></div>", text, re.S)
-    notice = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", notice[1])).split()) if notice else ""
+    notice = credit_line(text)
     ledger.store(out, name, files, title=html.unescape(title[1]).strip() if title else name, author=html.unescape(author[1]), page=address, licence=allowed[0], notice=notice)
 
 
