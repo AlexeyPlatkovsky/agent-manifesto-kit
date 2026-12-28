@@ -1,27 +1,46 @@
 ---
 name: blender-asset
-description: Build or revise a Blender asset from a brief, including simple props, prototypes and focused fixes without a reference sheet. Use as the blender-3d bundle entry capability; task complexity and optional reference, motion or export work are coordinated by its accompanying asset workflow.
+description: Entry point for building or revising one 3D asset in Blender. Writes a measured contract, picks quick, standard or production effort and the right builder skill (sheet with views, photo, hero prop, mech or vehicle, voxel character), and builds simple props, prototypes and focused fixes itself. Use for any Blender model or repair when no narrower skill is named. Not for whole environments (concept-scene-builder), films (blender-film-director) or clips for a finished rig (blender-mocap-retarget).
 ---
 
 # Blender Asset
 
 ## Scope
 
-Produce one reproducible asset build or a targeted revision from a supplied task contract.
-Supports a written brief without an image, an existing asset, or a measured reference.
-Cross-skill sequencing, profile selection, reviews and repair limits belong to
-[`workflows/asset.yml`](workflows/asset.yml), interpreted by the calling agent or manager;
-it is an instruction workflow, not an executable runner. Direct invocation without a contract
-returns the missing contract fields to that coordinator before modifying an asset.
+Produce one reproducible asset build or a targeted revision from a task contract: a written
+brief, an existing asset or a measured reference. Profiles, stages, reviews and repair limits are
+in [`workflows/asset.yml`](workflows/asset.yml); read it first. It is an instruction for the
+calling agent, not an executable runner. Invoked directly by a user, act as that coordinator:
+write the contract from the brief and recorded defaults, choose profile and builder, then build.
+
+## Choose the Builder
+
+The first row that fits decides; the subject counts before the kind of input.
+
+| Task | Skill |
+| --- | --- |
+| Voxel-styled character or its gear | blender-voxel-character |
+| Mech, vehicle, aircraft, turret | blender-machine |
+| Photo as reference, or a photoreal result | blender-realistic-model |
+| Sheet with views to match: object, character, creature | blender-model-from-sheet |
+| One hero prop or building part from concept art, highest surface fidelity | blender-hero-prop |
+| Simple prop, prototype, edit or repair | this skill |
+
+A revision stays with the skill whose builder script made the asset. If the skill is not
+installed, tell the user `agentkit sync <skill>` and go on only with work that does not need it
+(contract, measurements, licences); do not imitate it or report its checks as passed.
+
+A clean orthographic sheet is accepted at 95 % outline overlap or more in every view, measured
+by blender-model-from-sheet, never judged by eye.
 
 ## Prerequisites
 
-- Install the complete `blender-3d` bundle; its sibling skills and workflow are required context.
+- `agentkit sync blender-3d` installs this skill with its companions and the `visual-reviewer` agent.
 - Install [Blender](https://www.blender.org/download/); verify `blender --version`.
   Store its executable path in consumer-project configuration if it is not on `PATH`.
 - Install [Python 3](https://www.python.org/downloads/); verify `python3 --version`.
   The state and usage helpers use only the standard library.
-- Reference-image tools additionally need Pillow and numpy; see the reference skill.
+- Reference-image tools additionally need Pillow and numpy; see blender-model-from-sheet.
 
 ## Inputs
 

@@ -23,7 +23,7 @@ p.add_argument("--rig", required=True)
 p.add_argument("--views", default="front,side,q34")
 p.add_argument("--frames", default="all")
 p.add_argument("--res", type=int, default=520)
-p.add_argument("--follow", default="Hips", help="bone whose ground position the cameras track")
+p.add_argument("--follow", default="Hips", help="bone whose ground position the cameras track (Mixamo: mixamorig:Hips)")
 p.add_argument("--height", type=float, default=1.8, help="character height, scales camera distances")
 args = p.parse_args(argv)
 
@@ -64,10 +64,24 @@ if unknown:
 engines = {i.identifier for i in scene.render.bl_rna.properties["engine"].enum_items}
 scene.render.engine = next(e for e in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH") if e in engines)
 scene.render.film_transparent = False
-scene.view_settings.view_transform = "Standard"
-world = bpy.data.worlds.new("FramesWorld")
+# The asset's own output settings (video, half resolution, border, compositor) must not reach the frames.
+image = scene.render.image_settings
+if hasattr(image, "media_type"):  # Blender 5.x: PNG is only selectable for the IMAGE media type
+    image.media_type = "IMAGE"
+image.file_format, image.color_mode = "PNG", "RGB"
+scene.render.resolution_percentage = 100
+scene.render.use_border = scene.render.use_compositing = scene.render.use_sequencer = False
+scene.view_settings.view_transform, scene.view_settings.look = "Standard", "None"
+
+
+def with_nodes(block):
+    if block.node_tree is None:  # before 5.0; since then node trees always exist and use_nodes is deprecated
+        block.use_nodes = True
+    return block
+
+
+world = with_nodes(bpy.data.worlds.new("FramesWorld"))
 scene.world = world
-world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.16, 0.16, 0.16, 1)
 for name, rot, energy in (("FramesKey", (50, 0, -30), 3.0), ("FramesFill", (70, 0, 150), 0.8)):
     light = bpy.data.lights.new(name, "SUN")
@@ -81,8 +95,7 @@ size = 20.0
 mesh.from_pydata([(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)], [], [(0, 1, 2, 3)])
 floor = bpy.data.objects.new("FramesFloor", mesh)
 scene.collection.objects.link(floor)
-mat = bpy.data.materials.new("FramesChecker")
-mat.use_nodes = True
+mat = with_nodes(bpy.data.materials.new("FramesChecker"))
 nodes = mat.node_tree.nodes
 checker = nodes.new("ShaderNodeTexChecker")
 checker.inputs["Scale"].default_value = 2  # object coords: 0.5 m tiles

@@ -42,9 +42,9 @@ for obj in obs:
         data['meshes'].append(dict(name=obj.name, triangles=n, uv=len(mesh.uv_layers)))
 data['materials'] = sorted(mats)
 for im in bpy.data.images:
-    if im.source == 'FILE':
+    if im.source in {'FILE', 'TILED', 'SEQUENCE'}:
         data['images'].append(dict(name=im.name, size=list(im.size),
-            packed=bool(im.packed_files), available=bool(im.size[0] and im.size[1])))
+            packed=bool(im.packed_files), tiles=len(im.tiles), available=bool(im.size[0] and im.size[1])))
 if motion:
     rig = scene.objects[a.rig]
     start = scene.frame_start

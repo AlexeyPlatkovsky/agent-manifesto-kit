@@ -186,6 +186,9 @@ for pair in pairs:
                                            "first_frames": [f for f, _ in hits[pair]][:12]}
 
 act = rig.animation_data.action if rig.animation_data else None
+if act and getattr(rig.animation_data, "action_slot", True) is None:
+    print(f"WARNING action {act.name} is assigned without a slot and does not move {rig.name}")
+    act = None
 loop_rotation = None
 if act and rig.pose.bones and act.frame_range[1] > act.frame_range[0]:
     a0, a1 = (float(v) for v in act.frame_range)
@@ -218,7 +221,7 @@ measurements = {
                          max((n for values in hits.values() for _, n in values), default=0) if pairs else None,
                          bool(pairs), "no pairs supplied"),
     "loop_seam": (args.max_loop_rotation_deg, loop_rotation, loop_rotation is not None,
-                  "no active action spanning distinct frames with pose bones"),
+                  "no active action with a slot for the rig, spanning distinct frames with pose bones"),
 }
 report["checks"] = {}
 for name, (threshold, observed, tested, reason) in measurements.items():

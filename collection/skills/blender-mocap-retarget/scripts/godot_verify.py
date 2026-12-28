@@ -3,11 +3,14 @@
   python3 godot_verify.py OUT.glb [--godot godot] [--expect-clips Walk] [--keep]
 
 Prints mesh and skinned-mesh counts, bone count, animation names with length, track count and
-first/last key time. Exits non-zero when Godot fails, an expected clip is missing, or a clip's
-first key is not at time 0. The project lives in a temporary directory, never in your game.
+first/last key time, and the loop mode (0 none, 1 linear, 2 ping-pong). Exits non-zero when Godot
+fails, an expected clip is missing, or a clip's first key is not at time 0. The project lives in a
+temporary directory, never in your game. --expect-clips takes the names as Godot shows them: its
+importer loops a clip named Walk-loop, Walk_loop, Walk-cycle or Walk_cycle and renames it to Walk.
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -36,7 +39,7 @@ func _init():
 				if a.track_get_key_count(i) > 0:
 					first = min(first, a.track_get_key_time(i, 0))
 					last = max(last, a.track_get_key_time(i, a.track_get_key_count(i) - 1))
-			print("RESULT_CLIP %s length=%.4f tracks=%d first_key=%.4f last_key=%.4f" % [name, a.length, a.get_track_count(), first, last])
+			print("RESULT_CLIP %s length=%.4f tracks=%d first_key=%.4f last_key=%.4f loop=%d" % [name, a.length, a.get_track_count(), first, last, a.loop_mode])
 	quit()
 '''
 
@@ -50,6 +53,8 @@ def main():
     args = p.parse_args()
     if shutil.which(args.godot) is None:
         raise SystemExit(f"Godot executable '{args.godot}' not found; pass --godot or set GODOT")
+    if not os.path.isfile(args.glb):
+        raise SystemExit(f"no such file: {args.glb}")
     tmp = tempfile.mkdtemp(prefix="godot-verify-")
     try:
         shutil.copy(args.glb, os.path.join(tmp, "asset.glb"))
@@ -65,12 +70,14 @@ def main():
         problems = [line for line in lines if line.startswith("RESULT_ERROR")]
         if run.returncode != 0 or not lines:
             problems.append(f"godot exited {run.returncode}: {run.stderr.strip()[-400:]}")
-        clips = {line.split()[1]: line for line in lines if line.startswith("RESULT_CLIP")}
-        for want in filter(None, args.expect_clips.split(",")):
+        found = (re.match(r"RESULT_CLIP (.*) length=\S+ tracks=\d+ first_key=(\S+) ", line) for line in lines)
+        clips = {m[1]: float(m[2]) for m in found if m}
+        for want in filter(None, (name.strip() for name in args.expect_clips.split(","))):
             if want not in clips:
-                problems.append(f"expected clip {want} not found (have {sorted(clips)})")
-        for name, line in clips.items():
-            first = float(line.split("first_key=")[1].split()[0])
+                base = re.sub(r"[-_](loop_mode|loop|cycle)$", "", want, flags=re.I)
+                hint = f"; Godot renamed it to {base}" if base != want and base in clips else ""
+                problems.append(f"expected clip {want} not found (have {sorted(clips)}){hint}")
+        for name, first in clips.items():
             if first > 1e-3:
                 problems.append(f"clip {name} first key at {first:.4f}s, not 0")
         for problem in problems:

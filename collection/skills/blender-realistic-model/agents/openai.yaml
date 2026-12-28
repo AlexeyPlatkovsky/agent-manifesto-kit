@@ -1,4 +1,4 @@
 interface:
-  display_name: "Реалистичная 3D-модель по референсу"
-  short_description: "Моделирование, оптимизация и анимация в Blender"
-  default_prompt: "Используй $blender-realistic-model для создания реалистичной модели по моему референсу, её оптимизации и анимации в Blender."
+  display_name: "Blender Realistic Model"
+  short_description: "Photoreal Blender models from photos, with a texture-baked light version, rig and movement"
+  default_prompt: "Use $blender-realistic-model to build a photoreal model of this subject from my reference photos in Blender, then make a light version with baked textures, a rig and movement."

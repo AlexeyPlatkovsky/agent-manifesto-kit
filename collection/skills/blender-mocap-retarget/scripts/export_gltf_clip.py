@@ -43,7 +43,7 @@ for ob in export_objects:
 kw = dict(filepath=os.path.abspath(args.out), export_format="GLB" if args.out.lower().endswith(".glb") else "GLTF_SEPARATE",
           use_selection=True, export_apply=False, export_yup=not args.no_yup, export_materials="EXPORT")
 
-actions = [a for a in args.actions.split(",") if a]
+actions = [a.strip() for a in args.actions.split(",") if a.strip()]
 if actions:
     rig = bpy.data.objects.get(args.rig or "")
     if rig is None or rig.type != "ARMATURE":
@@ -59,7 +59,10 @@ if actions:
             raise SystemExit(f"no action named {name}")
         track = ad.nla_tracks.new()
         track.name = name
-        track.strips.new(name, 0, act)
+        strip = track.strips.new(name, 0, act)
+        if getattr(strip, "action_slot", True) is None:  # several slots, none named after this rig
+            slots = [s.identifier for s in act.slots]
+            raise SystemExit(f"action {name} has no slot for {rig.name} (slots {slots}); it would export without motion")
     ad.action = None
     kw.update(export_animations=True, export_animation_mode="NLA_TRACKS", export_skins=True,
               export_def_bones=False, export_frame_range=False)

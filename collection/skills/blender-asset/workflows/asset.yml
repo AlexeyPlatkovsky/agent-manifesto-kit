@@ -24,6 +24,17 @@ selection:
     - Choose production for strict fidelity, complex assemblies, critical deformation or dependent deliverables.
     - Classify by acceptance risk and dependencies, not polygon count alone.
     - Record the choice briefly; only ask about a missing decision that changes acceptance.
+builders:
+  rule: The first match decides; the subject counts before the kind of input. A revision stays with the skill whose builder script made the asset.
+  choices:
+    - {when: voxel-styled character or its gear, skill: blender-voxel-character}
+    - {when: "mech, vehicle, aircraft or turret", skill: blender-machine}
+    - {when: photo as reference or a photoreal result, skill: blender-realistic-model}
+    - {when: "sheet with views of an object, character or creature", skill: blender-model-from-sheet}
+    - {when: one hero prop or building part from concept art, skill: blender-hero-prop}
+    - {when: "simple prop, prototype, edit or repair", skill: blender-asset}
+  missing_skill: Tell the user `agentkit sync <skill>` and continue only with work that does not need it; its checks are not_tested.
+  own_review: A builder that runs its own independent review replaces the review stage here; do not review the same round twice.
 profiles:
   quick:
     stages: [contract, build, technical_checks, affected_views, conditional_review, delivery]
@@ -41,10 +52,10 @@ stage_owners:
   contract: calling agent records criteria, required evidence IDs and repair limit before building
   proportions: builder establishes dimensions and primary forms before detail
   blockout_checkpoint: compare primary forms to acceptance; resolve material ambiguity before refining
-  build: blender-asset, or blender-model-from-sheet when matching a supplied reference
+  build: the skill chosen under builders
   refine: same builder capability with the accepted blockout and scoped changes
   technical_checks: builder runs only the contract's relevant geometry, material, motion and export checks
-  reference_comparison_if_applicable: blender-model-from-sheet produces matched views and identity-detail evidence
+  reference_comparison_if_applicable: the chosen builder produces matched views and identity-detail evidence; for a sheet that is blender-model-from-sheet
   affected_views: builder renders only views needed to judge the changed region and its dependencies
   conditional_review: visual-reviewer if the profile's condition holds; otherwise record why unnecessary
   independent_review: visual-reviewer receives a compact evidence packet in a fresh context
@@ -52,11 +63,16 @@ stage_owners:
 capability_additions:
   reference:
     when: task requires fidelity to a supplied reference
-    capability: blender-model-from-sheet
-    rule: Supply view priorities and tolerances; no universal silhouette IoU target.
+    capability: the skill chosen under builders
+    rule: >-
+      Supply view priorities and tolerances. A clean orthographic sheet needs at least 95 % outline
+      overlap in every view, measured by blender-model-from-sheet and never estimated by eye. A
+      perspective, painted or contradictory view gets its own measured floor with the reason
+      recorded before building. The score does not replace the feature checklist.
   motion:
     when: task rigs or retargets existing source motion onto an existing character
     capability: blender-mocap-retarget
+    clip_sources: free-animations or mixamo for library clips, kimodo-motion for generated ones
     rule: Preserve the authoritative model; add source comparison, rest-pose identity and motion checks without restarting modeling.
   export:
     when: task requests an interchange or engine-ready deliverable

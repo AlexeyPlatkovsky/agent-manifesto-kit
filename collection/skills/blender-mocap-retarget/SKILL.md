@@ -1,6 +1,6 @@
 ---
 name: blender-mocap-retarget
-description: Rig, skin and retarget an existing motion-capture or library clip (for example Mixamo FBX) onto an existing Blender character without changing the character, then verify and export it for a game engine. Use when adding source animation to a finished model; not for modeling, and not for hand-keyed animation from scratch.
+description: "Rig, skin and retarget an existing motion-capture or library clip (Mixamo FBX, glTF) onto a finished Blender character without changing its look, check foot slide, ground, overlaps and loop, and export verified glTF clips for a game engine. Use when source animation goes onto a finished model. Not for modeling (blender-asset), finding clips (free-animations), Mixamo's own auto-rig (mixamo), generated motion (kimodo-motion), voxel characters (blender-voxel-character) or hand-keyed animation."
 ---
 
 # Blender Mocap Retarget
@@ -10,23 +10,25 @@ description: Rig, skin and retarget an existing motion-capture or library clip (
 Rig, skin and retarget source motion onto an existing character while preserving its appearance.
 Work to the task's motion, root displacement, loop and delivery criteria. Profile selection,
 independent review and bounded repairs are owned by `../blender-asset/workflows/asset.yml`;
-adding animation does not require restarting the modeling workflow.
+adding animation does not restart modeling. Without a source clip, get one first:
+free-animations or mixamo for library clips, kimodo-motion for generated ones.
 
 ## Prerequisites
 
-- Install the complete `blender-3d` bundle; its sibling skills and workflow are required context.
-- Install [Blender](https://www.blender.org/download/); verify `blender --version`.
+- `agentkit sync blender-3d` installs this skill with its siblings; see Missing Sibling Skills.
+- Install [Blender](https://www.blender.org/download/); verify `blender --version`. The scripts
+  were run on Blender 5.2.1 LTS and 5.3.1 with Godot 4.8.
 - Install [Python 3](https://www.python.org/downloads/) and `python3 -m pip install Pillow numpy`
-  for sibling [Pillow](https://pillow.readthedocs.io/) / [NumPy](https://numpy.org/) image helpers; verify `python3 -c "import PIL, numpy"`.
-- Only for a required Godot check: install [Godot 4](https://godotengine.org/download/) and
-  verify `godot --version`; set `GODOT` if the executable is not on `PATH`.
+  for the sibling's image helpers; verify `python3 -c "import PIL, numpy"`.
+- Only for a required Godot check: install [Godot 4](https://godotengine.org/download/), verify
+  `godot --version`; set `GODOT` if it is not on `PATH`.
 - Resolve script paths from their skill directories; keep executable paths in consumer config.
 
 ## Invariants
 
 - Do not remodel. The rest pose must render identically to the unrigged model: render
-  baseline views before rigging and diff them against rest-pose renders afterwards. If deformation truly needs geometry (for example extra loops at joints), add it
-  without changing the rest-pose renders, and show the diff.
+  baseline views before rigging and diff them against rest-pose renders afterwards. Geometry that
+  deformation needs (extra loops at joints) must leave those renders unchanged; show the diff.
 - Build the armature on the character's own joints. Never stretch the character to the source
   skeleton; absorb differences in the retarget.
 - Modular objects stay separate. Each deforming part gets its own Armature modifier; rigid
@@ -52,12 +54,23 @@ The sibling skill's scripts are used too, at `../blender-model-from-sheet/script
 this skill's folder (not the working directory): `render_views.py` and `diff_renders.py` for the
 rest-pose check, and `contact_sheet.py` to tile frame renders.
 
+### Missing Sibling Skills
+
+Tell the user the install command and go on with the rest; the affected check is `not_tested`.
+
+- blender-model-from-sheet (`agentkit sync blender-model-from-sheet`): without it there is no
+  measured rest-pose diff, and that blocks acceptance. Rig, retarget, `check_motion.py`, export
+  and engine checks still run; view the PNGs of `render_frames.py` one by one.
+- blender-asset (`agentkit sync blender-asset`): agree checks, thresholds and repair rounds with
+  the user instead of taking them from its workflow.
+
 ## Procedure
 
 1. Capture baseline views with the character's spec (or a spec that frames the asset), using
    reproducible render settings. Identify authoritative asset, source clip, output and allowed edits.
-2. Inspect source fps, range, rest pose, root motion and loop structure. Select and record root
-   motion deliberately: preserve source distance, scale proportionally, or make in-place.
+2. Run `inspect_motion_source.py` (a glTF source needs its real `--fps`): source fps, range, rest
+   pose, root motion, loop structure. Select and record root motion deliberately: preserve source
+   distance, scale proportionally, or make in-place.
    Do not change the requested displacement merely to hide foot slide.
 3. Build the rig on the character's joints and retarget rest-relative rotations. Account for
    source offsets and scale. Use foot constraints/IK only as needed; compare source and target
@@ -85,7 +98,7 @@ rest-pose check, and `contact_sheet.py` to tile frame renders.
    `--require-mesh`, `--require-skin`, `--require-rig` flags. For a static export the expected clip
    set is empty. Run target-engine checks when required by the contract.
 9. Return motion evidence and unresolved defects after this stage. The companion workflow
-   decides review and any further reserved repair; it does not require fresh modeling.
+   decides review and any further reserved repair.
 
 ## Stop Conditions
 
@@ -95,9 +108,8 @@ coverage `not_tested`; never claim delivery acceptance with a missing required c
 
 ## Known Pitfalls
 
-Read [references/pitfalls.md](references/pitfalls.md) before rigging, and again when a check fails. It covers layered actions in
-Blender 5.x, Mixamo scale and foot offset, clip time offsets and export modes, loop ranges, overlap tests, bone rolls, shearing
-triangles, armholes in extreme poses, and the reach of stylised proportions.
+Read [references/pitfalls.md](references/pitfalls.md) before rigging, and again when a check fails: layered actions
+and slots, Mixamo scale, clip time and export modes, Godot's loop suffix, overlap tests, bone rolls, extreme poses, reach.
 
 ## Output Contract
 

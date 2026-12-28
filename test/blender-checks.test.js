@@ -171,6 +171,15 @@ test('Blender motion and exported glTF requirements', {
       const empty = verify('empty.glb', ['--require-mesh']);
       assert.notEqual(empty.status, 0);
       assert.equal(empty.report.meshes, 0);
+      const rigOnly = verify('rig-only.glb', ['--require-rig', '--require-mesh']);
+      assert.notEqual(rigOnly.status, 0, 'the bone shape of the importer is not a mesh of the asset');
+      assert.equal(rigOnly.report.meshes, 0);
+    });
+
+    await t.test('an action with slots for other objects only is not exported as a motionless clip', () => {
+      const result = run(join(scripts, 'export_gltf_clip.py'), [join(dir, 'foreign.glb'), '--rig', 'Rig', '--actions', 'Foreign'], join(dir, 'foreign-slots.blend'));
+      assert.notEqual(result.status, 0);
+      assert.match(result.output, /has no slot for/);
     });
 
     await t.test('invalid FPS and duplicate expected clips fail before import', () => {

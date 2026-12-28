@@ -87,6 +87,19 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(out, "rig.glb"), export_format="
                           export_animation_mode="NLA_TRACKS", export_frame_range=False,
                           export_skins=True, export_def_bones=False)
 
+# A rig without a mesh: the importer adds a helper ball as bone shape, which is not the asset's geometry.
+for ob in [o for o in bpy.data.objects if o.type == "MESH"]:
+    bpy.data.objects.remove(ob, do_unlink=True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(out, "rig-only.glb"), export_format="GLB",
+                          export_animation_mode="NLA_TRACKS", export_frame_range=False, export_def_bones=False)
+
+# An action whose slots all belong to other objects would export as a motionless clip.
+foreign = bpy.data.actions.new("Foreign")
+for name in ("OtherA", "OtherB"):
+    foreign.slots.new(id_type="OBJECT", name=name)
+foreign.use_fake_user = True
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "foreign-slots.blend"))
+
 # Real static mesh export has geometry but no skin/rig/clips.
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mesh("Static", [(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)])

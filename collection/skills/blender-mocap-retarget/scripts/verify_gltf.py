@@ -64,7 +64,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.render.fps = int(args.fps)
 bpy.context.scene.render.fps_base = int(args.fps) / args.fps
 bpy.ops.import_scene.gltf(filepath=args.path)
-objects = bpy.context.scene.objects
+# The importer adds an icosphere as bone shape for every rig; it is not part of the export.
+helpers = bpy.data.collections.get("glTF_not_exported")
+helper_names = {o.name for o in helpers.all_objects} if helpers else set()
+objects = [o for o in bpy.context.scene.objects if o.name not in helper_names]
 meshes = [o for o in objects if o.type == "MESH"]
 skinned = [o for o in meshes if any(m.type == "ARMATURE" for m in o.modifiers)]
 arms = [o for o in objects if o.type == "ARMATURE"]
