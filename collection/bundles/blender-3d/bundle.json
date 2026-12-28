@@ -1,8 +1,17 @@
 {
   "includes": [
     "blender-asset",
-    "blender-mocap-retarget",
     "blender-model-from-sheet",
+    "blender-realistic-model",
+    "blender-hero-prop",
+    "blender-machine",
+    "blender-voxel-character",
+    "blender-mocap-retarget",
+    "concept-scene-builder",
+    "compare-page",
+    "free-3d-assets",
+    "free-animations",
+    "mixamo",
     "visual-reviewer"
   ]
 }

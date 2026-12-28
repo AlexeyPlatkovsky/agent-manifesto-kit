@@ -48,18 +48,23 @@ Refresh previously synced project capabilities separately, from each project:
 agentkit sync
 ```
 
-### Upgrade to 2.0.0
+### Upgrade to 3.0.0
 
-Version 2.0.0 removes ten skills and merges four more items into others. `agentkit sync` stops in a project whose
-`.agentkit-lock.json` still names one of the items below, so run this once per project. Names that the project
-does not have only print a warning:
+Run `agentkit sync` in each project. It reads the former names in `.agentkit-lock.json`, installs the skills under their
+current names, removes the unmodified old copies and says what it did. A skill you edited stays under its old name, and
+the report tells you where to move your changes.
 
-```bash
-agentkit sync --remove explain-code,implement-feature,refactor-code,task-discovery,task-validation,business-analyst,task-complete,memory-management,meta-tags-optimizer,schema-markup-generator,frontend-impeccable-polish,session-retro
-```
+| Former name | Current name |
+| --- | --- |
+| `machine-builder` | `blender-machine` |
+| `concept-asset-builder` | `blender-hero-prop` |
+| `realistic-reference-blender` | `blender-realistic-model` |
+| `blender-reference-model` | `blender-model-from-sheet` |
 
-Copies made with `agentkit adopt` are in no lock file: delete those folders by hand, also `qa-test-writer` and `qa-playwright-cli`. Replacements, and the steps for `session-retro` and the QA skills, are in the
-[changelog](CHANGELOG.md).
+`agentkit sync --provider claude` no longer deletes the files synced for Codex, and the other way round. To stop syncing
+to a provider, use `--drop-provider codex`. Copies made with `agentkit adopt` are in no lock file: delete the old folders
+by hand. Names that left in 2.0.0 (`refactor-code`, `task-discovery`, `session-retro` and others) are handled in the
+same run; `agentkit list <old name>` shows what a name is called now.
 
 ## Quick Start
 
@@ -83,12 +88,10 @@ Adopt the Spec-Driven Development bundle for Claude:
 agentkit adopt sdd --provider claude
 ```
 
-Adopt the QA Automation bundle together with the two general skills its pipelines use:
+Adopt the QA Automation bundle, which includes the general skills `test-writer` and `playwright-cli`:
 
 ```bash
 agentkit adopt qa-automation --provider claude
-agentkit adopt test-writer --provider claude
-agentkit adopt playwright-cli --provider claude
 ```
 
 Keep skills and agents synced into both Claude and Codex locations of a project:
@@ -97,16 +100,20 @@ Keep skills and agents synced into both Claude and Codex locations of a project:
 agentkit sync blender-3d brainstorm --provider claude,codex
 ```
 
-The [Blender bundle](collection/bundles/blender-3d/README.md) includes Quick, Standard and
-Production workflows, compact create/fix handoffs and per-phase usage records. Start with
-`blender-asset`; animation and export checks are optional additions to the selected profile.
+### Bundles for a kind of work
 
-Use the standalone [Realistic Reference Blender skill](collection/skills/blender-realistic-model/SKILL.md)
-to build from visual references, bake a lightweight asset, or rig and verify animation:
+Every skill lives once in the shared pool, `collection/skills/`. A bundle is a list of skills for a kind of work, and the
+same skill can be in several bundles. Install one or all of them: shared skills are installed once, and removing a bundle
+keeps what another one still lists.
 
-```bash
-agentkit sync blender-realistic-model --provider claude,codex
-```
+| Work | Install | What you get |
+| --- | --- | --- |
+| 3D in Blender | `agentkit sync blender-3d` | [Models](collection/bundles/blender-3d/README.md) from a sheet, from photos, hero props, machines, voxel characters; retargeting, scenes, review |
+| Film in Blender | `agentkit sync blender-film` | [Story, storyboard, camera, animatic, edit](collection/bundles/blender-film/README.md), and the model, motion, sound and music skills it hands work to |
+| Assets | `agentkit sync assets` | [Where to get](collection/bundles/assets/README.md) sounds, music, models, PBR textures, skies and animation clips |
+
+Everything that depends on Blender starts with `blender-`. `agentkit list skills` shows for each skill the bundles that
+install it. For 3D start with `blender-asset`, which chooses the skill and the effort for the task.
 
 Use the local Astro Preview application for project asset previews:
 
@@ -209,7 +216,7 @@ agentkit sync concept-scene-builder blender-machine --provider claude,codex
 The [Concept Scene Builder skill](collection/skills/concept-scene-builder/SKILL.md) turns a concept into
 a parametric asset kit, a layout JSON (hex, square or free-form in metres) and a data-built golden
 scene, with grid-overlay, crop and blend tools (Pillow and numpy). The
-[Machine Builder skill](collection/skills/blender-machine/SKILL.md) builds mechs and vehicles as rigid
+[Blender Machine skill](collection/skills/blender-machine/SKILL.md) builds mechs and vehicles as rigid
 parts on an armature from a spec and ships a Blender `validate.py` for collisions, support margin,
 budgets and sockets in test poses, and for collisions over the frames of a clip. It starts each machine from a unit brief, and its optional exact-solids route
 (build123d) ships `solidkit.py` for body, joint and range-of-motion checks and `section.py` for mesh
@@ -230,7 +237,7 @@ node .agents/skills/soft-dev-setup/scripts/setup.mjs
 After reviewing it, run `node .agents/skills/soft-dev-setup/scripts/setup.mjs --apply` once.
 The instruction asks the lead to delegate separable work when useful and likely cheaper. Collected small edits
 and bulk reading go to subagents on a smaller model: `gpt-6.2-sol` in Codex, Sonnet in Claude Code. The read-only
-review launcher defaults to Claude CLI Opus 5.5 at medium effort and accepts up to three tasks at once.
+review launcher defaults to Claude CLI Opus 5.6 at medium effort and accepts up to three tasks at once.
 Its runs send briefs and relevant project content to Anthropic and consume Claude quota. Savings depend
 on the work and the user's plan. For a single provider, pass the same provider to sync and both setup
 commands. Claude-only projects use the script under `.claude/skills/`. Preserve the provider choice
@@ -299,7 +306,7 @@ Build one object to concept fidelity, and run a scene as an object conveyor:
 agentkit sync blender-hero-prop concept-scene-builder --provider claude,codex
 ```
 
-The [Concept Asset Builder skill](collection/skills/blender-hero-prop/SKILL.md) takes one object
+The [Blender Hero Prop skill](collection/skills/blender-hero-prop/SKILL.md) takes one object
 from its concept sheet to a Blender and/or Three.js asset: a spec measured from the concept's pixels, a
 numeric wear description per part and side, builder agents with a frozen shared studio, and an
 independent reviewer of another model (Codex CLI, with a subagent fallback) scoring a weighted rubric
@@ -336,10 +343,10 @@ Agent Manifesto Kit ships reusable instruction assets:
 | Agents | Specialized review or analysis roles for delegated judgment |
 | Pipelines | Sequenced workflows that route multiple capabilities |
 | Conventions | Shared standards for structure, naming, formatting, or portability |
-| Bundles | Cohesive groups of capabilities designed to be adopted together |
+| Bundles | Lists of capabilities for one kind of work; a skill can be in several |
 
 Bundles install their items into the provider's expected type-specific directories. For
-example, adopting the `sdd` or `qa-automation` bundle for Claude places skills under
+example, adopting the `sdd` bundle for Claude places skills under
 `.claude/skills/`, agents under `.claude/agents/`, and non-capability bundle directories,
 such as templates, under `.claude/<bundle-name>/`.
 
@@ -351,7 +358,8 @@ agentkit list [skills|agents|bundles]
 agentkit lint [name]
 agentkit adopt <name> [--provider claude|codex|agnostic] [--dest <dir>] [--force] [--cli <cli>]
 agentkit ingest <path> [--bundle <name>] [--replace] [--kit <dir>]
-agentkit sync [<name>...] [--provider claude,codex] [--remove <name,...>] [--dest <dir>] [--force] [--dry-run]
+agentkit sync [<name>...] [--provider claude,codex] [--remove <name,...>] [--drop-provider <claude|codex>]
+              [--dest <dir>] [--force] [--dry-run]
 ```
 
 Command summary:
@@ -359,7 +367,7 @@ Command summary:
 | Command | Description |
 | --- | --- |
 | `agentkit update` | Install the latest published CLI and catalog globally through npm |
-| `agentkit list [skills|agents|bundles]` | Show the full catalog or one selected view; bundle views include item summaries |
+| `agentkit list [skills|agents|bundles]` | Show the full catalog or one selected view, with the bundles that install each skill; a former name shows its current one |
 | `agentkit lint [name]` | Check all capabilities, or one named capability, for provider-specific tokens |
 | `agentkit adopt <name>` | Copy a capability or bundle into your project |
 | `agentkit ingest <path>` | Import a skill folder or agent file (Claude or Codex format) into the kit's `collection/` |
@@ -393,7 +401,9 @@ only mechanical provider transforms.
 | `agnostic` | `.ai/` | Rewrite `.claude/` path tokens to `.ai/` |
 
 Codex discovers project skills under `.agents/skills/` and custom agents only as TOML under
-`.codex/agents/`, so those two types do not use the `.codex/` root. An agent may carry Codex-only
+`.codex/agents/`, so those two types do not use the `.codex/` root. Codex 0.179 runs an agent in the sandbox of
+the session that started it and does not apply `sandbox_mode` from the agent file ([docs](https://learn.chatgpt.com/docs/agent-configuration/subagents)):
+for an enforced read-only review start the session read-only. An agent may carry Codex-only
 settings in a `codex:` frontmatter block (for example `model_reasoning_effort: high`); they are
 written as TOML keys for Codex and ignored by other providers.
 
@@ -412,8 +422,8 @@ capability into it from either tool's layout:
 | Codex agent `.toml` | `collection/agents/<name>.md`: `developer_instructions` becomes the body; `sandbox_mode = "read-only"` becomes a read-only `tools:` list; other scalar settings are kept under a `codex:` block; tables such as `[mcp_servers]` are reported and skipped |
 
 Codex paths inside Markdown (`.agents/skills/`, `.codex/agents/*.toml`) are rewritten to the
-canonical `.claude/` tokens that adopt and sync translate per provider. Pass `--bundle <name>` to
-place the item in `collection/bundles/<name>/`. Ingest refuses a name already used anywhere in the
+canonical `.claude/` tokens that adopt and sync translate per provider. The item always goes
+to the shared pool; `--bundle <name>` also adds it to the list in `collection/bundles/<name>/bundle.json`. Ingest refuses a name already used anywhere in the
 catalog, and an existing item at the same location unless you pass `--replace`. It writes into
 the kit checkout that runs the command, or into `--kit <dir>`.
 
@@ -426,7 +436,7 @@ the kit checkout that runs the command, or into `--kit <dir>`.
 | `claude` | `.claude/skills/<name>/` | `.claude/agents/<name>.md` |
 | `codex` | `.agents/skills/<name>/` | `.codex/agents/<name>.toml` |
 
-The sync set (item names and providers) and a SHA-256 hash of every written file are recorded
+The sync set (item names and the providers of each) and a SHA-256 hash of every written file are recorded
 in `.agentkit-lock.json` at the project root; commit it with the project. Names you pass are
 added to the set, `--remove` drops names, and running `agentkit sync` with no names refreshes
 the set from the current kit.
@@ -436,8 +446,11 @@ On each run, sync:
 - creates missing files and updates files it wrote whose contents still match the lock
 - keeps and reports files edited locally, and existing files it did not create; `--force`
   replaces them
-- removes files of dropped items or providers when they are unmodified, and cleans up the
-  folders that become empty
+- replaces former names in the lock file by the current ones and says so
+- removes files of dropped items when they are unmodified, and cleans up the folders that become empty; a skill
+  with an edited file is kept whole
+- writes only the providers it is run for: `--provider claude` leaves the Codex files alone, and names passed with it are
+  synced to Claude only. `--drop-provider codex` removes a provider's files
 - never touches files outside the lock file's records
 
 Sync exits with status 1 when it kept any file, so automation notices. `--dry-run` prints the

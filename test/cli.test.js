@@ -229,7 +229,7 @@ test("adopt installs one skill of a bundle and says what only the whole bundle b
     const { code, output } = await captureAsync(() => adopt({ name: "sdd-doc-author", provider: "claude", projectRoot: dir }));
     assert.equal(code, 0);
     assert.ok(existsSync(join(dir, ".claude/skills/sdd-doc-author/SKILL.md")));
-    assert.match(output, /convention sdd-doc-set.*templates.*agentkit adopt sdd/);
+    assert.match(output, /convention sdd-doc-set.*agentkit adopt sdd/);
   });
 });
 

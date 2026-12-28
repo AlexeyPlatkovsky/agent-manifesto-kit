@@ -17,8 +17,8 @@ results itself. It also brings the skills for writing tests, reviewing tests and
 | `test-review` | skill | check that tests protect the behavior they claim |
 | `review-code` | skill | review a diff, branch or set of files by severity |
 
-The last three come from `collection/skills/` through `bundle.json`. They work without the delegation setup and
-can also be synced alone by name.
+The last three work without the delegation setup and can also be synced alone by name. All items live in the kit's
+shared pool; `bundle.json` lists them.
 
 ## Prerequisites
 
@@ -40,11 +40,14 @@ command tells you if it does not.
 | `soft-dev-worker` | Sonnet, high | `gpt-6.2-sol`, high |
 | `soft-dev-reviewer` | the session's model | the session's model |
 
+In Codex a read-only agent runs in the sandbox of the session that started it, and the agent file cannot narrow it: `soft-dev-worker`
+and `soft-dev-reviewer` then write nothing because their instructions say so. For an enforced limit start the session read-only.
+
 To change them, edit `model` and the effort in the project's `.claude/agents/*.md` and `.codex/agents/*.toml`.
 `agentkit sync` keeps edited files and reports them. Codex loads project agents only in a trusted project.
 
 The lead hands work over from about 8 of its own steps (model calls). A one-line fix stays with it. The estimate behind this
-number is in the [cost notes](skills/soft-delegation/references/cost.md).
+number is in the [cost notes](../../skills/soft-delegation/references/cost.md).
 
 ## Install
 
@@ -105,7 +108,7 @@ These limits are for the review launcher. Subagents follow the session's own per
   other model is tried. Nested runs are refused.
 - The launcher does not use a `claude` executable located inside the project.
 
-The launcher's model, effort and time limit default to Claude Opus 5.5, medium and 540 seconds. Override them in your own
+The launcher's model, effort and time limit default to Claude Opus 5.6, medium and 540 seconds. Override them in your own
 environment with `SOFT_DEV_MODEL`, `SOFT_DEV_EFFORT` and `SOFT_DEV_TIMEOUT`.
 
 ## Uninstall

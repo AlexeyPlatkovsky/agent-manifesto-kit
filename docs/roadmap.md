@@ -28,7 +28,8 @@ defines version selection and the boundary between pending and already published
 - **Goal:** Extend reusable capabilities and adoption workflows while preserving the
   collection/workshop boundary.
 - **Features:** Taskpilot `amk-6` (filtered list views), `amk-7` (capability tags and tag
-  filtering), `amk-8` (unique bundle indexes and deduplication), `amk-37` (capability ingestion
+  filtering), `amk-8` (unique bundle indexes and deduplication, delivered by `amk-121`: one shared pool with
+  list-only bundles, 3.0.0), `amk-37` (capability ingestion
   and provider sync), `amk-38` (public `blender-3d` bundle), and `amk-46` (session retro with a
   Stop-hook nudge), plus `amk-56` (cost-aware Blender profiles and evidence/usage handoffs, 1.5.0)
   and `amk-62` (explicit CLI self-update through npm). The pending 1.6.0 continuation,

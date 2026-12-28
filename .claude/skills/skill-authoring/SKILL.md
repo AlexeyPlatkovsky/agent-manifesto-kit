@@ -20,8 +20,10 @@ Read it first. `.claude/pipelines/skill-authoring.md` owns the review, validatio
 4. For product skills apply `.claude/conventions/capability-portability.md`: no project paths, names or local
    workflow. Refer to another skill only as optional, with what to do when it is absent.
 5. When a skill is removed, renamed or merged, update `README.md`, bundle READMEs, `RECOMMENDS.md`, `NOTICE.md`, tests
-   and scripts that name it, and write the migration into `CHANGELOG.md`. `agentkit sync` fails in a project whose
-   lock file still names a removed skill, so give the `--remove` command.
+   and scripts that name it, and write the migration into `CHANGELOG.md`. Add the former name to
+   `collection/renames.json` (the new name, or null with a reason), so that `agentkit sync` migrates old lock files.
+   A new skill joins every bundle it serves through `includes` in the `bundle.json`; the skills it names must be there
+   too, or in the bundle's `RECOMMENDS.md` as optional.
 6. Run `npm test`.
 
 Ask the user when the location is ambiguous, when the request conflicts with `.manifesto/`, or when a name is already

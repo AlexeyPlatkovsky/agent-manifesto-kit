@@ -61,7 +61,7 @@ bundle update or when the setup feels stale.
   profiles, `agentkit` to install companions.
 
 Model defaults are written into the project's `game-dev.json` and changed there; see
-`skills/game-dev-setup/references/config.md`. `commands.lint` and `commands.test` run through the platform shell.
+[config.md](../../skills/game-dev-setup/references/config.md). `commands.lint` and `commands.test` run through the platform shell.
 
 ## Boundaries
 

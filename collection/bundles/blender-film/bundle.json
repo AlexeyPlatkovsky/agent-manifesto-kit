@@ -1,0 +1,23 @@
+{
+  "includes": [
+    "blender-film-director",
+    "blender-asset",
+    "blender-model-from-sheet",
+    "blender-realistic-model",
+    "blender-hero-prop",
+    "blender-machine",
+    "blender-voxel-character",
+    "concept-scene-builder",
+    "blender-mocap-retarget",
+    "free-animations",
+    "mixamo",
+    "kimodo-motion",
+    "free-3d-assets",
+    "free-sounds",
+    "sfx-creator",
+    "local-music-gen",
+    "local-audio-review",
+    "compare-page",
+    "visual-reviewer"
+  ]
+}

@@ -12,19 +12,21 @@
 ### Discover capabilities
 
 1. The maintainer runs `agentkit list`.
-2. The CLI displays flat capabilities and available bundles with their types.
+2. The CLI displays the shared pool by type, with the bundles that install each item, then the bundles and the
+   former names.
 3. The maintainer chooses a capability or bundle name.
 
 The maintainer may select one exact lowercase view with `agentkit list skills`, `agentkit list
 agents`, or `agentkit list bundles`. The bundles view includes each bundle's description and
-item summary; an empty valid view prints `No items found` and exits successfully. Unsupported
+item summary; a former name shows its current one; an empty valid view prints `No items found` and exits successfully. Unsupported
 selectors, extra arguments, and unknown flags fail with a concise error and no partial output.
 
 ### Adopt a capability or bundle
 
 1. The maintainer runs `agentkit adopt <name> --provider <provider>`.
 2. The CLI resolves provider-specific destinations.
-3. If a target exists, the CLI asks whether to replace or skip it unless `--force` is set.
+3. If a target exists and differs, the CLI asks whether to replace or skip it unless `--force` is set. An identical
+   copy, for example from another bundle, is left as it is.
 4. The CLI copies capability files and any bundle extras.
 5. The CLI prints the adopted target and optional recommended companions.
 
@@ -34,7 +36,8 @@ selectors, extra arguments, and unknown flags fail with a concise error and no p
    from a kit checkout.
 2. The CLI detects the source format, converts Codex agents and paths to canonical form, and
    checks that the name is unique in the catalog.
-3. The CLI writes the item under `collection/` and reports portability warnings.
+3. The CLI writes the item to the shared pool, adds it to the bundle's list when `--bundle` is given, and reports
+   portability warnings.
 
 ### Keep a project in sync
 
@@ -42,7 +45,8 @@ selectors, extra arguments, and unknown flags fail with a concise error and no p
 2. The CLI renders each skill and agent in each provider's native format and location.
 3. The CLI writes new and owned-unmodified files, keeps and reports local edits, removes
    dropped items' unmodified files, and records hashes in `.agentkit-lock.json`.
-4. Later runs of `agentkit sync` without names refresh the same set from the current kit.
+4. Later runs of `agentkit sync` without names refresh the same set from the current kit and replace former names.
+5. `--provider` limits a run to one provider; `--drop-provider` removes one.
 
 ### Adapt adopted files with an AI CLI
 

@@ -67,6 +67,8 @@ Known triggers include:
 - Catalog: the package's runtime scan of deliverable capabilities under `collection/`.
 - Provider adapter: the agent that translates source assets to target provider formats.
 - Source-of-truth format: Claude-native assets under `collection/`.
+- Shared pool: `collection/skills/` and `collection/agents/`, the only home of skills and agents.
+- Bundle: a list of pool items for one kind of work (`bundle.json`), never an owner of skills.
 - Product folder: `collection/`, containing assets shipped to consumers.
 - Workshop folder: `.claude/`, containing project-internal AI tooling and docs.
 - Consumer project: a project that installs or copies assets from this kit.
@@ -76,7 +78,8 @@ Known triggers include:
 - `README.md` for public package usage, CLI commands, providers, and adoption examples.
 - `CHANGELOG.md` for published release history.
 - `.github/workflows/release.yml` for release automation.
-- `src/catalog.ts`, `src/commands/adopt.ts`, and `src/providers.ts` for package behavior.
+- `src/catalog.ts`, `src/renames.ts`, `src/commands/` and `src/providers.ts` for package behavior; `collection/renames.json` for
+  former names.
 - `collection/` for shipped skills, agents, pipelines, conventions, bundles, and templates.
 - `docs/` for stable project context: intent, architecture, design, testing, roadmap, and
   decisions. Taskpilot project `amk` is the canonical source for work and feature tracking.
@@ -88,6 +91,10 @@ Known triggers include:
 ## Quality Expectations
 
 - Preserve the distinction between `collection/` as product and `.claude/` as workshop.
+- The kit is the source of truth for every skill that is not tied to one project: such a skill goes here first and is
+  installed from here. Changing the installed copy inside a project is fine; `sync` keeps it.
+- Skills with personal details of the maintainer or tied to one project stay out of this public repository.
+- A skill that depends on Blender starts with `blender-`.
 - Keep reusable assets modular, atomic, and selectively loaded.
 - Avoid duplicating Agent Manifesto rules inside kit assets when a framework source already owns the concern.
 - Keep skills execution-focused and free of routing or orchestration.

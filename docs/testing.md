@@ -31,7 +31,10 @@ verification scenarios and evidence in the relevant Taskpilot feature item.
 - Ingest covers skill folders, Claude agents, Codex TOML agents, bundle targets, canonical
   path rewriting, duplicate and name-clash refusal, and missing descriptions.
 - Sync covers native layouts for both providers, the lock file, update-in-place, local-edit and
-  unowned-file protection, `--force`, item and provider removal, and `--dry-run`.
+  unowned-file protection, `--force`, item removal, runs for one provider, `--drop-provider`, and `--dry-run`.
+- `test/sync-migration.test.js` syncs old lock files with every former name; `test/bundle-lists.test.js` checks that a
+  bundle has or recommends each skill its skills name, that the portable bundles share skills without conflicts, and that
+  removing one leaves the others whole.
 - Bundle scripts with logic of their own are tested from the Node suite: the
   `self-reflection` session digest, Stop hook and installer run against synthetic Claude Code and Codex logs (skipped
   when `python3` is unavailable). Coverage includes private pending-tool state, partial/truncated
