@@ -23,6 +23,8 @@ LICENCES = {  # name: (address of the text, what the user must know)
 }
 PRODUCT = ("CC0-1.0", "MIT", "CC-BY-3.0", "CC-BY-4.0")      # a skill may allow more, see common()
 MAX_BYTES = 1 << 30
+AGENT = "agentkit-assets/3.0.0"     # Poly Haven asks for a name of our own; the kit version that last changed this file
+BROWSER_ONLY = ("opengameart.org",)      # their robots.txt keeps AI agents out of the whole site
 MEDIA = (".wav", ".ogg", ".mp3", ".flac", ".aif", ".aiff", ".jpg", ".jpeg", ".png", ".exr", ".hdr", ".tga",
          ".glb", ".gltf", ".bin", ".fbx", ".obj", ".mtl", ".bvh")
 TEXTS = re.compile(r"(licen[cs]e|copying|notice|credits|readme)([._ -].*)?", re.I)      # kept from archives
@@ -31,7 +33,10 @@ TEXTS = re.compile(r"(licen[cs]e|copying|notice|credits|readme)([._ -].*)?", re.
 def fetch(url, limit=MAX_BYTES, timeout=90):
     if urllib.parse.urlsplit(url).scheme != "https":
         raise SystemExit(f"only https addresses: {url}")
-    request = urllib.request.Request(url, headers={"User-Agent": "asset-fetch/1.0"})
+    host = (urllib.parse.urlsplit(url).hostname or "").rstrip(".")
+    if any(host == site or host.endswith("." + site) for site in BROWSER_ONLY):
+        raise SystemExit(f"{host} asks AI agents to stay out. The user saves the file in a browser; then `add` the file, not the address.")
+    request = urllib.request.Request(url, headers={"User-Agent": AGENT})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as reply:
             blob = reply.read(limit + 1)

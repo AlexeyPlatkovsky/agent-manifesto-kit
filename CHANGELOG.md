@@ -61,7 +61,11 @@ current names, removes the unmodified old copies and prints each step.
 - `agentkit ingest --bundle <name>` puts the item into the pool and adds it to the bundle's list.
 - **`mixamo`**: `check` tests the token, and `download` refuses an existing file and a clip name that is inexact or not unique.
 - **`free-3d-assets`** uses version 3 of the ambientCG API; version 2 gets no updates. **`free-animations`** also lists KinemIQ.
-- **`free-sounds`** says which sites close their search to programs, and takes Kenney packs through the browser.
+- **`free-sounds`** no longer searches by script, because Freesound and OpenGameArt ask programs to stay out: `search` and
+  `get opengameart` are gone. A person searches in the browser; `get freesound <number>` fetches a chosen sound, and files from
+  OpenGameArt and Kenney are saved by hand and registered with `add`.
+- `free-3d-assets`, `free-animations` and `free-sounds` send the name `agentkit-assets/<version>` with their requests, as the API
+  terms of Poly Haven ask.
 - **`sfx-creator`** has a way without the author's sound factory: Stable Audio 3 from its publisher.
 - **`pencil-design`** follows the renamed product pen.dev and its present tools. **`playwright-cli`** uses `npx playwright cli` for a
   local install.

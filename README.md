@@ -296,8 +296,8 @@ agentkit sync free-sounds free-3d-assets free-animations --provider claude,codex
 [free-sounds](collection/skills/free-sounds/SKILL.md) covers Pixabay, Freesound, OpenGameArt, Kenney and
 archive.org; [free-3d-assets](collection/skills/free-3d-assets/SKILL.md) covers Poly Haven, ambientCG and
 Microsoft Rocketbox; [free-animations](collection/skills/free-animations/SKILL.md) covers KayKit, Quaternius,
-Rocketbox and open motion capture, and points to `mixamo` for Mixamo. They need Python 3, no account and no key. Pixabay refuses scripts, so its files are
-saved in a browser and registered from their names. `check` compares the folder with its list and writes
+Rocketbox and open motion capture, and points to `mixamo` for Mixamo. They need Python 3, no account and no key. Sounds are searched in a browser, because the
+sites ask programs to stay out; files saved there are registered with author and licence. `check` compares the folder with its list and writes
 `CREDITS.md`.
 
 Build one object to concept fidelity, and run a scene as an object conveyor:
