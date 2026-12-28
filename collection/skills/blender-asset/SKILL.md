@@ -20,15 +20,18 @@ The first row that fits decides; the subject counts before the kind of input.
 | Task | Skill |
 | --- | --- |
 | Voxel-styled character or its gear | blender-voxel-character |
-| Mech, vehicle, aircraft, turret | blender-machine |
-| Photo as reference, or a photoreal result | blender-realistic-model |
+| Mech, vehicle, aircraft, turret for a game, not a photoreal copy | blender-machine |
+| Photo as reference, or a photoreal result, a vehicle too | blender-realistic-model |
 | Sheet with views to match: object, character, creature | blender-model-from-sheet |
+| Character or creature without a sheet: first get front, side and back views, supplied or drawn, and approved | blender-model-from-sheet |
 | One hero prop or building part from concept art, highest surface fidelity | blender-hero-prop |
 | Simple prop, prototype, edit or repair | this skill |
+| Hand-keyed motion of a finished model for a game (door, turret, walker) | this skill |
 
 A revision stays with the skill whose builder script made the asset. If the skill is not
-installed, tell the user `agentkit sync <skill>` and go on only with work that does not need it
-(contract, measurements, licences); do not imitate it or report its checks as passed.
+installed, tell the user `agentkit sync <skill>` (CLI of the npm package `agent-manifesto-kit`)
+and go on only with work that does not need it (contract, measurements, licences); do not
+imitate it or report its checks as passed.
 
 A clean orthographic sheet is accepted at 95 % outline overlap or more in every view, measured
 by blender-model-from-sheet, never judged by eye.
@@ -77,7 +80,8 @@ Apply Stop Conditions immediately during every step; return the blocked work and
    sample coverage and artifact paths. Missing tools or evidence cannot count as a pass.
 5. Save the editable `.blend`, its builder/edit script and requested exports. Return the
    artifact paths, evidence, remaining defects and actual changes for the coordinator's next
-   gate. Stop this invocation after one build or repair stage.
+   gate. Called by a separate coordinator, stop after this one stage; invoked directly, go on with
+   the next stage of the profile.
 
 ## Generated and Imported Meshes
 
@@ -113,4 +117,5 @@ They do not launch agents, render, collect billing automatically or enforce a li
 
 Report: profile and stage; changed artifacts; checks with status and scope; evidence paths;
 known defects or blockers; usage-record path (or unavailable metrics). The asset files and
-persisted script are the primary output. Never claim overall acceptance from this build stage.
+persisted script are the primary output. Never claim overall acceptance before the profile's review and
+delivery stages are done.

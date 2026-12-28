@@ -1,6 +1,6 @@
 ---
 name: sfx-creator
-description: "Create game sound effects with the local sfx-factory: search its licensed library, generate with Stable Audio 3, clean, loop and layer, collect the user's ratings on a listening board, export approved WAVs with attribution. Use when a game needs new or better effects (steps, weapons, impacts, engines, ambience, UI) or the user pastes ratings from an sfx board. Not for downloading recordings (free-sounds), music (local-music-gen), speech (video-voiceover) or checks alone (local-audio-review)."
+description: "Create game sound effects with the local sfx-factory: search its licensed library, generate with Stable Audio 3, clean, loop and layer, collect the user's ratings on a listening board, export approved WAVs with attribution. Use when no free recording fits (try free-sounds first), when effects must be generated, layered, looped or made giant, or when the user pastes ratings from an sfx board. Not for music (local-music-gen), speech (video-voiceover) or checks alone (local-audio-review)."
 ---
 
 # SFX creator

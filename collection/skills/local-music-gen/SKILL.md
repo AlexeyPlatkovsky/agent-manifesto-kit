@@ -66,7 +66,9 @@ For a film take BPM and duration from its cue list, so that downbeats can land o
 
 ## Check every candidate
 
-Use `local-audio-review`: its `measure.py` and `score.py` cover everything below. Without that skill:
+Use `local-audio-review`: its `measure.py` and `score.py` cover everything below. Without that skill, tell the user
+`agentkit sync local-audio-review` (CLI of the npm package `agent-manifesto-kit`), report onset strength and scores as not
+checked, and measure the rest:
 
 ```bash
 ffmpeg -nostats -i x.wav -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|LRA|Peak):"

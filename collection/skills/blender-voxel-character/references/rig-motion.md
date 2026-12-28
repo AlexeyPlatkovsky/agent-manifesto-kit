@@ -35,7 +35,7 @@ the names of the import in code and attachments, or drop the prefix before expor
 
 ## Moving clips
 
-First look at the local FBX library of the project and its index: walk, run, slash and crouch are often already there. The
+If the project has a local FBX library, look there and in its index first: walk, run, slash and crouch are often already there. The
 token file of a clip service, its contents and the source clips are not part of a deliverable. Use sources the user has
 authorised, within the task.
 

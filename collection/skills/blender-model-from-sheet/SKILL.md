@@ -37,8 +37,8 @@ curves of 4-8 segments where the silhouette needs them, no subdivision, dense be
 
 The task can change it, and films, hero models and close-ups do: denser loops or subdivision, smooth shading with marked
 sharp edges, bevels that catch light. Record the choice at the top of the spec, for example
-`"geometry": {"style": "smooth", "triangles": 150000, "why": "film close-ups"}`, and name it in the report. The outline
-rule is the same for every style.
+`"geometry": {"style": "smooth", "triangles": 150000, "why": "film close-ups"}`, and name it in the report. A limit in
+the order wins: blender-film-director asks for under 60 000 faces. The outline rule is the same for every style.
 
 ## Tools
 

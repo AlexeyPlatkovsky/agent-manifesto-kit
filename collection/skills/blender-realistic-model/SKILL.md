@@ -1,6 +1,6 @@
 ---
 name: blender-realistic-model
-description: "Build a photoreal animal, creature, person, prop or mechanism in Blender from photos or references: high-poly master, texture-baked light version, rig, movement, GLB. Also single stages, or stills, camera orbits and video of the finished model (моделирование по фото, оптимизация, риг, анимация ходьбы, облёт модели). Not for a sheet with views (blender-model-from-sheet), a mech or vehicle (blender-machine), a stylised concept-art prop (blender-hero-prop) or a film (blender-film-director)."
+description: "Build a photoreal animal, creature, person, prop or mechanism in Blender from photos or references: high-poly master, texture-baked light version, rig, movement, GLB. Also single stages, or stills and orbit video of the finished model (моделирование по фото, оптимизация, риг, анимация ходьбы, облёт модели). Not for a sheet with views (blender-model-from-sheet), a game-ready mech or vehicle (blender-machine), a stylised concept-art prop (blender-hero-prop) or a film (blender-film-director)."
 ---
 
 # Photoreal Model from Photos or References

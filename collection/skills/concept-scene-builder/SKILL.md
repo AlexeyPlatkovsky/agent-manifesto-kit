@@ -1,6 +1,6 @@
 ---
 name: concept-scene-builder
-description: Build a game environment in Godot or Three.js (terrain, water, roads, vegetation, rocks, buildings, props, light; no units or vehicles) that matches a concept image or screenshot in style and layout, from a reusable asset kit and data-driven layout, grid or free-form. Blender is an optional step for single assets. Use when a game needs its environment rebuilt from an image. Not for one object (blender-hero-prop) or only the look of an existing game (art-direction-pass).
+description: Build a game environment in Godot or Three.js (terrain, water, roads, vegetation, rocks, buildings, props, light; no units or vehicles) that matches a concept image or screenshot in style and layout, from a reusable asset kit and data-driven layout, grid or free-form. Blender is optional. Use when a game needs its environment rebuilt from an image. Not for a film set (blender-film-director), one object (blender-hero-prop) or only the look of an existing game (art-direction-pass).
 ---
 
 # Concept Scene Builder

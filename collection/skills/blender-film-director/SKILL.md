@@ -46,16 +46,17 @@ starter film shows a walk, a blow, dust, cuts and sound. It teaches the method; 
 | Need | Skill |
 | --- | --- |
 | Models | blender-asset; blender-model-from-sheet (characters, creatures, anything with a sheet); blender-realistic-model; blender-hero-prop; blender-machine; blender-voxel-character |
-| Whole environments | concept-scene-builder |
+| A place from a concept image: GLB parts and layout | concept-scene-builder; ground, roads and water you build in `world.py`. Without an image: kit shapes, blender-asset, free-3d-assets |
 | Free models, textures, skies | free-3d-assets |
 | Clips and motion | free-animations, mixamo, kimodo-motion; blender-mocap-retarget puts them on a rig |
 | Sounds, music | free-sounds, sfx-creator; local-music-gen |
 | Listening checks, comparing versions | local-audio-review; compare-page |
-| Voice-over, optional | video-voiceover (ElevenLabs, costs money: only on the user's word) |
+| Voice-over, optional | video-voiceover (ElevenLabs, costs money: only on the user's word; `agentkit sync video-voiceover`) |
 
 **A skill is missing:** say which one and what it would add, give the command `agentkit sync blender-film` (the whole set) or
-`agentkit sync <skill>`, and let the user decide. Do not quietly build a worse version yourself. Until then go on with story,
-storyboard and animatic, with simple shapes of the kit, named as stand-ins in `story.md` and in the report.
+`agentkit sync <skill>` (`agentkit` is the CLI of the npm package `agent-manifesto-kit`), and let the user decide. Do not quietly
+build a worse version yourself. Until then go on with story, storyboard and animatic, with simple shapes of the kit, named as
+stand-ins in `story.md` and in the report.
 
 ## Hand-over of a model
 
@@ -65,6 +66,7 @@ Send this list with the order; check it on arrival. Read [references/handover.md
 - Facing −Y, Blender's front view. Figures of this kit face **+Y** with their right side at +X, so load with `turn=math.pi`.
 - Separate parts, each origin on the real joint, limbs straight; a soft body comes with an armature instead.
 - The list of poses the story needs. Each is reached without gaps and without parts passing through each other.
+- Under about 60 000 faces, flat colours with one material per colour area.
 - With a clean sheet: outline match of at least 95 % in every view, measured by blender-model-from-sheet.
 
 ## The steps

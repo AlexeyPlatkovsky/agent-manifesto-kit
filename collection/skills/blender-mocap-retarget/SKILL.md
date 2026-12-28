@@ -1,6 +1,6 @@
 ---
 name: blender-mocap-retarget
-description: "Rig, skin and retarget an existing motion-capture or library clip (Mixamo FBX, glTF) onto a finished Blender character without changing its look, check foot slide, ground, overlaps and loop, and export verified glTF clips for a game engine. Use when source animation goes onto a finished model. Not for modeling (blender-asset), finding clips (free-animations), Mixamo's own auto-rig (mixamo), generated motion (kimodo-motion), voxel characters (blender-voxel-character) or hand-keyed animation."
+description: "Rig, skin and retarget an existing motion-capture or library clip (Mixamo FBX, glTF) onto a finished Blender character without changing its look, check foot slide, ground, overlaps and loop, and export verified glTF clips for a game engine. Use when source animation goes onto a finished model. Not for modeling or hand-keyed motion (blender-asset), voxel models (blender-voxel-character), finding clips (free-animations), Mixamo's own auto-rig (mixamo) or generated motion (kimodo-motion)."
 ---
 
 # Blender Mocap Retarget

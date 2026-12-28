@@ -31,9 +31,9 @@ One JSON or text file next to the `.blend`:
 | `assumed` | depth, back side and hidden parts that no view shows |
 | `files` | `.blend`, build script, spec, trace, exports, evidence images, with SHA-256 |
 
-For a film the model keeps its full geometry; name the closest shot it was checked for. For a game add the triangle budget, the target size
-on screen and the export with its re-import. Motion belongs to the `blender-mocap-retarget` skill; hand it the record. Without that skill, name
-rig and animation as open.
+For a film the model keeps its full geometry unless the order names a limit; name the closest shot it was checked for. For a game add the triangle budget, the target size
+on screen and the export with its re-import. A library clip or motion capture goes onto the
+model with the `blender-mocap-retarget` skill, hand-keyed motion with `blender-asset`; hand over the record. Without them, name rig and animation as open.
 
 ## Prove the export
 

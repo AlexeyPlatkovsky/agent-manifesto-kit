@@ -43,6 +43,8 @@ judge form here and colour in the engine.
 
 ## Files of a build that can be repeated
 
+They are described from an earlier project and do not come with this skill; make your own equivalents.
+
 | File | Content |
 |---|---|
 | Brief and character sheet | The contract for lattice and camera, and the four projections. |

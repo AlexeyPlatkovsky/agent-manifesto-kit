@@ -69,10 +69,11 @@ the GLB and exit with an error for a missing or broken file.
 ## Neighbours
 
 - A sheet with smooth or faceted low-poly forms: `blender-model-from-sheet`. Mechs, vehicles, turrets: `blender-machine`.
-- Clips: `free-animations` chooses a source, `mixamo` rigs and downloads. If neither is installed, ask the user for FBX or
-  GLB files.
-- Moving a clip onto the finished rig: `blender-mocap-retarget` has the scripts and motion checks. If it is missing, write
-  a project script by the method in `references/rig-motion.md`.
+- Clips: `free-animations` chooses a source, `mixamo` rigs and downloads.
+- Moving a clip onto the finished rig: `blender-mocap-retarget` has the scripts and motion checks.
+
+If one of them is missing, name it with `agentkit sync <skill>` (CLI of the npm package `agent-manifesto-kit`). Only when the
+user declines, ask for FBX or GLB files, or write a project script by the method in `references/rig-motion.md`.
 
 ## Boundaries
 

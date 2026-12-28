@@ -69,7 +69,7 @@ def rhythm(path):
     return {"onset_mean": round(float(onset.mean()), 2), "tempo_bpm": round(float(numpy.atleast_1d(tempo)[0]), 1)}
 
 
-def measure(path, window, pictures):
+def measure(path, window, pictures, number=1):
     probe = json.loads(tool("ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
                             "stream=sample_rate,channels:format=duration", "-of", "json", str(path)).stdout)
     if not probe.get("streams"):
@@ -85,7 +85,7 @@ def measure(path, window, pictures):
     row["flags"] = flags(row)
     if pictures:
         pictures.mkdir(parents=True, exist_ok=True)
-        picture = pictures / f"{path.stem}_spectrum.png"
+        picture = pictures / f"{number:02d}_{path.stem}_spectrum.png"
         tool("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(path), "-lavfi",
              "showspectrumpic=s=1200x300:legend=0:scale=log", str(picture))
         row["picture"] = str(picture)
@@ -101,9 +101,9 @@ def main():
     if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
         raise SystemExit("ffmpeg and ffprobe are needed: https://ffmpeg.org/download.html (macOS: brew install ffmpeg)")
     failed = 0
-    for path in a.files:
+    for number, path in enumerate(a.files, 1):
         try:
-            print(json.dumps(measure(path, a.window, a.pictures), ensure_ascii=False), flush=True)
+            print(json.dumps(measure(path, a.window, a.pictures, number), ensure_ascii=False), flush=True)
         except (ValueError, OSError) as error:
             failed = 1
             print(f"{path}: {error}", file=sys.stderr)

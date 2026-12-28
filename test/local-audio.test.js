@@ -147,7 +147,7 @@ test("measure.py measures a real file", { skip: !hasFfmpeg && "ffmpeg is not ins
     assert.equal(row.levels_db.length, 3);
     assert.ok(row.levels_db[0] > -40 && (row.levels_db[1] === null || row.levels_db[1] < -80), JSON.stringify(row.levels_db));
     assert.deepEqual(row.flags, ["SILENCE_INSIDE"]);
-    assert.ok(existsSync(join(dir, "pics/tone_spectrum.png")));
+    assert.ok(existsSync(join(dir, "pics/01_tone_spectrum.png")));
   });
 });
 

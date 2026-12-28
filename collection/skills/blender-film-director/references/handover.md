@@ -49,5 +49,6 @@ pts = walk.pose(t, "hero"); hero.location = (0, 1.8 * t, 0)          # the film 
 - `check` measures planted feet only for figures that report `"_feet"`: a `Biped`, or your own points (kit.md).
 
 ## An environment
-From concept-scene-builder take the kit of parts and the layout, load the parts in `build()`, and keep the film's own `sun`, `sky` and
-haze: they carry the look. Mark doors, cars and lamp posts with `ref(obj, "door")`, so the size check knows them.
+From concept-scene-builder order only the parts, each as a GLB from Blender, and the layout JSON. Load the parts in `build()`, and keep
+the film's own `sun`, `sky` and haze: they carry the look. Its terrain, roads, water and grass are Godot or Three.js code that Blender
+cannot load: build them in `world.py`. Mark doors, cars and lamp posts with `ref(obj, "door")`, so the size check knows them.
