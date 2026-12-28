@@ -28,6 +28,7 @@ is what will be compared.
 | Labels, arrows, ground shadows counted as model | tighten `crop`, set `ignore_below_px`, raise `bg_threshold` |
 | White or background-coloured parts missing, or a pure line drawing | `"fill": true`; mark real gaps inside with `"open": [[x, y]]` |
 | Outline with loose ends, so filling leaks; textured background | paint a black and white mask of the same size and give it as `mask` |
+| The draft finds one view on a sheet with several (title, guide lines), or a neighbour's tail reaches into the crop | set the crops by hand and give each view a `mask` that holds only its own connected figure |
 | Gap under an arm is real | `"fill": false` records that it was checked |
 | Less than 1 px of edge error allowed | ask for a larger image; upscaling adds no information |
 
@@ -47,7 +48,8 @@ armour edges, belt, collar, cuffs, seams, colour borders, the front edge of a le
 polyline. The grey automatic edges in the picture are suggestions and include shadows: keep a line when a second view confirms
 it. A view that really has none gets `"lines": {}`.
 
-A joint seen in one view only has an unknown depth (`null`). Take it from the anatomy, and list it as assumed.
+A joint seen in one view only has an unknown depth (`null`). Take it from the anatomy, and list it as assumed; on a
+symmetric figure the hidden side has the depth of the visible one.
 
 ## When the sheet disagrees with itself
 

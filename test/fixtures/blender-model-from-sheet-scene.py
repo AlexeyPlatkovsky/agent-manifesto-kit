@@ -46,3 +46,11 @@ head.data.vertices[0].co.x -= .01
 save("changed.blend")
 bpy.data.objects.remove(head)
 save("no-head.blend")
+
+# A tooth rooted in its jaw: two shells of one object that pass through each other.
+for ob in list(bpy.data.objects):
+    bpy.data.objects.remove(ob)
+jaw, tooth = box("Jaw", (0, 0, 0), (1, 1, .2), (0, 0, 0)), box("Tooth", (.4, .4, .1), (.5, .5, .5), (0, 0, 0))
+with bpy.context.temp_override(active_object=jaw, selected_editable_objects=[jaw, tooth]):
+    bpy.ops.object.join()
+save("own.blend")

@@ -93,6 +93,8 @@ def main():
         with open(args.previous) as f:
             previous = json.load(f)["views"]
 
+    if not os.path.isdir(args.render_dir):
+        raise SystemExit(f"no render folder {args.render_dir}: run render_views.py first")
     columns, report = [], {}
     for name, view in spec["views"].items():
         limit = sheet_limit(name, view, args.min_iou)
@@ -138,7 +140,7 @@ def main():
             for i, im in enumerate(col):
                 sheet.paste(im, (x, i * h))
             x += col[0].size[0]
-        summary = " | ".join(f"{n} IoU={r['iou']:.3f} {r['status'].upper()}" for n, r in report.items() if r["iou"] is not None)
+        summary = " | ".join(f"{n} IoU={r['iou']:.4f} {r['status'].upper()}" for n, r in report.items() if r["iou"] is not None)
         ImageDraw.Draw(sheet).text((5, h * 3 + 6), summary, fill=(255, 255, 255))
         sheet.save(out)
 
@@ -153,7 +155,7 @@ def main():
         change = ""
         if (previous.get(n) or {}).get("iou") is not None:
             change = f"  {r['iou'] - previous[n]['iou']:+.3f} since the previous version"
-        print(f"{r['status'].upper():7s} {n:8s} IoU {r['iou']:.3f}  ref_only {r['ref_only_px']:6d}  extra {r['render_only_px']:6d}  "
+        print(f"{r['status'].upper():7s} {n:8s} IoU {r['iou']:.4f}  ref_only {r['ref_only_px']:6d}  extra {r['render_only_px']:6d}  "
               f"height diff {r['height_diff_mm']} mm{change}" + (f"  ({r['why']})" if r.get("why") else ""))
         band = r["worst_band"]
         if band and band["iou"] < args.min_iou:

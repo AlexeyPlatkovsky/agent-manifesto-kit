@@ -4,6 +4,8 @@
 
 - Put a section ring at every landmark and every change of direction. Front and back depth differ; turn the sections so that
   they do not twist along a limb. Straight tubes and extruded outlines lose their volume from above: check `--angles 35x20,0x90`.
+- The quickest way to meet two outlines at once: horizontal sections, their width from the front view and their depth from the
+  side view at the same height (`measure_ref.py --profile`). Plates and shields take the same section, turned diagonally.
 - Horn, claw, finger and tail need a spine, a changing section, taper and real distance to their neighbours. On curves, take the
   inner and the outer radius separately.
 - Count arches, columns, strips and segments on the sheet. One arch seen from two sides is one arch. Segments with gaps between
@@ -23,7 +25,8 @@ clay from the side, the back and above. The IoU of a whole view does not judge a
 `mesh_report.py --crossings` names every pair of parts that pass through each other, share a visible plane or hide inside one
 another, with a position. Decide for each:
 
-- a joint meant to sit in its socket: `--allow UpperArm.L:Body`;
+- a joint meant to sit in its socket: `--allow UpperArm.L:Body`, a whole chain: `--allow "Tail.*:Tail.*"`; teeth and claws rooted in
+  their own object: `--allow-own`;
 - a visible cut: move or reshape;
 - a plane shared by two faces of the same direction: it flickers, offset one until the farthest camera shows no flicker;
 - a part inside another: the bulge swallowed it, make it follow the surface.

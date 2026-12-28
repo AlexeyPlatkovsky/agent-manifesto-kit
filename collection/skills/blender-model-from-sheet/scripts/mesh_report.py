@@ -1,7 +1,7 @@
 """Per-object mesh health, part contacts and cost report for a saved .blend or an exported GLB (read-only).
 
   blender -b --factory-startup model.blend --python-exit-code 1 --python mesh_report.py -- [--collection NAME] [--exclude-prefix SRC_] [--json out.json] [--strict] [--organic] [--pairs A:B,C:D]
-          [--crossings [--allow A:B,C:D]] [--origins PART=LANDMARK,... --trace trace.json] [--baseline approved.json [--protect A,B]]
+          [--crossings [--allow A:B,Tail.*:Tail.*] [--allow-own]] [--origins PART=LANDMARK,... --trace trace.json] [--baseline approved.json [--protect A,B]]
   blender -b --factory-startup --python-exit-code 1 --python mesh_report.py -- --import model.glb [...]
 
 Reports evaluated triangles, vertices, non-manifold edges, zero-area faces, loose vertices,
@@ -18,7 +18,9 @@ Each of the following exits non-zero on its own findings, with or without --stri
 --crossings tests every pair of parts, and each part against itself, without naming them: parts that
   pass through each other, same-facing faces in one plane (flicker), parts swallowed by a closed part.
   Touching is allowed. An object with several shells counts as several parts (Body#1, Body#2).
-  --allow lists intended ones, such as a ball in its socket; A:A allows crossing shells inside A.
+  --allow lists intended ones, such as a ball in its socket; A:A allows them inside A, * stands for any text.
+  --allow-own allows shells of one object to pass through each other (teeth in a jaw); a shared plane or a
+  swallowed shell is still reported.
 --origins compares object origins with landmarks_3d of trace.py (--tol-mm, default 10).
 --baseline compares objects with an earlier --json of an approved state: a protected object that is
   missing, changed in shape, topology or materials, or moved is an error. --protect defaults to all.
@@ -26,6 +28,7 @@ Each of the following exits non-zero on its own findings, with or without --stri
 --import welds the split vertices of the export (1 micrometre) before the topology checks.
 """
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -48,6 +51,7 @@ p.add_argument("--pairs", default="")
 p.add_argument("--import", dest="glb", help="report an exported .glb/.gltf instead of the open file")
 p.add_argument("--crossings", action="store_true")
 p.add_argument("--allow", default="")
+p.add_argument("--allow-own", action="store_true")
 p.add_argument("--origins", default="")
 p.add_argument("--trace")
 p.add_argument("--tol-mm", type=float, default=10.0)
@@ -85,9 +89,10 @@ pair_names = {name for pair in pairs for name in pair}
 allowed = set()
 for value in args.allow.split(",") if args.allow else []:
     names = value.split(":")
-    if len(names) != 2 or any(n not in scoped for n in names):
+    known = [{n} if n in scoped else set(fnmatch.filter(scoped, n)) if "*" in n else set() for n in names]
+    if len(names) != 2 or not all(known):
         p.error(f"--allow must name two scoped meshes: {value}")
-    allowed.add(tuple(sorted(names)))
+    allowed |= {tuple(sorted((a, b))) for a in known[0] for b in known[1]}
 
 
 def digest(mesh):
@@ -219,7 +224,8 @@ if args.crossings:
         findings.append("CROSSINGS not_tested: no faces in scope")
     for kind, text in (("crossing", "crosses"), ("coplanar", "shares a plane with"), ("inside", "is hidden inside")):
         for hit in contacts[kind]:
-            hit["allowed"] = tuple(sorted(n if n in scoped else n.rpartition("#")[0] for n in (hit["a"], hit["b"]))) in allowed
+            owners = tuple(sorted(n if n in scoped else n.rpartition("#")[0] for n in (hit["a"], hit["b"])))
+            hit["allowed"] = owners in allowed or (args.allow_own and kind == "crossing" and hit["a"] != hit["b"] and owners[0] == owners[1])
             if not hit["allowed"]:
                 where = f", {hit['faces']} face pair(s) near {tuple(hit['at'])}" if "at" in hit else ""
                 findings.append(f"{kind.upper()} {hit['a']} {text} {hit['b'] if hit['a'] != hit['b'] else 'itself'}{where}")

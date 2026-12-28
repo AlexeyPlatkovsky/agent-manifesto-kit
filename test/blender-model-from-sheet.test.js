@@ -216,6 +216,13 @@ test('a Blender model is rendered, gated and checked part by part', { skip: noIm
     assert.equal(py('compare.py', join(dir, 'spec.json'), join(dir, 'export')).status, 0);
     render('no-head.blend', 'headless', '--style', 'clay');
     assert.equal(py('compare.py', join(dir, 'spec.json'), join(dir, 'headless')).status, 1);
+    const none = py('compare.py', join(dir, 'spec.json'), join(dir, 'nowhere'));
+    assert.equal(none.status, 1);
+    assert.match(none.output, /no render folder .*nowhere: run render_views\.py first/);
+    const edges = py('edges.py', join(dir, 'spec.json'), join(dir, 'headless'), 'front');
+    assert.equal(edges.status, 0, edges.output);
+    assert.match(edges.stdout, /^! .*reference only$/m);
+    assert.match(edges.stdout, /row\(s\) beyond [\d.]+ mm/);
   });
 
   await t.test('origins sit on the traced joints', () => {
@@ -238,6 +245,13 @@ test('a Blender model is rendered, gated and checked part by part', { skip: noIm
     assert.deepEqual(result.report.contacts.inside.map(c => [c.a, c.b]), [['Pearl', 'Head']]);
     const allowed = report('crossing.blend', 'allowed', '--crossings', '--allow', 'Arm.L:Body,Head:Pearl');
     assert.equal(allowed.status, 0, allowed.output);
+    assert.equal(report('crossing.blend', 'patterns', '--crossings', '--allow', 'Arm.*:Body,Head:P*').status, 0);
+    assert.notEqual(report('crossing.blend', 'nobody', '--crossings', '--allow', 'Wing.*:Body').status, 0);
+    assert.equal(report('crossing.blend', 'not-own', '--crossings', '--allow-own').status, 1, 'only shells of one object');
+    const rooted = report('own.blend', 'rooted', '--crossings');
+    assert.equal(rooted.status, 1);
+    assert.deepEqual(rooted.report.contacts.crossing.map(c => [c.a, c.b]), [['Jaw#1', 'Jaw#2']]);
+    assert.equal(report('own.blend', 'own', '--crossings', '--allow-own').status, 0);
     const exported = report(null, 'exported', '--import', join(dir, 'model.glb'), '--crossings');
     assert.equal(exported.status, 0, exported.output);
     assert.equal(exported.report.objects.length, 6);

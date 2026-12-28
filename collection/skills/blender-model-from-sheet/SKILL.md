@@ -97,6 +97,8 @@ python3 <skill>/scripts/compare.py ref_spec.json out
 - When the `blender-asset` skill is installed next to this one, `../blender-asset/workflows/asset.yml` sets effort, review and
   the number of repairs. Without it: a small fix gets one round of repair after the first complete build, normal work two, strict
   fidelity three, and strict work also a reviewer who sees only sheet, renders and criteria. Then report what is left.
+  Corrections measured with `compare.py` and `edges.py` are not repair rounds: go on until the gate passes, and stop when two in
+  a row gain nothing.
 - A missing sheet, or views in conflict without a priority, block only the affected part. Say what is missing and go on.
 
 ## Output
