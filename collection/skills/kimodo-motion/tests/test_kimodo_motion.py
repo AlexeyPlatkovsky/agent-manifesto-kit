@@ -144,6 +144,21 @@ class KimodoMotion(unittest.TestCase):
             km.KIMODO_ROOT = saved
         self.assertIn("cannot hold", str(e.exception))
 
+    def test_generate_finds_models_in_the_root_or_in_models(self):
+        saved, km.KIMODO_ROOT = km.KIMODO_ROOT, self.tmp
+        try:
+            self.assertEqual(km.kimodo_path("text.gguf"), os.path.join(self.tmp, "text.gguf"))
+            os.makedirs(os.path.join(self.tmp, "models"))
+            for path in ("models/text.gguf", "text.gguf"):          # the root wins when both exist
+                open(os.path.join(self.tmp, path), "w").close()
+                self.assertEqual(km.kimodo_path("text.gguf"), os.path.join(self.tmp, path))
+            out = os.path.join(self.tmp, "out")
+            with self.assertRaisesRegex(SystemExit, "not found: .*kmd-generate"):
+                km.generate("x", out, "never", [1], 30)
+            self.assertFalse(os.path.exists(out))
+        finally:
+            km.KIMODO_ROOT = saved
+
     def test_check_model_gate_cli(self):
         # the model gate reads raw/ beside the take: a take without keys (known-bad) fails it, the keyed one passes
         roots, rots = motion(self.rng, 30, 0.02)

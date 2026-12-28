@@ -55,7 +55,9 @@ def get(source, paths, out):
 
 def gltf(path):
     if Path(path).suffix.lower() not in (".glb", ".gltf"):
-        raise SystemExit(f"{path}: only .glb and .gltf; open FBX or BVH in Blender")
+        raise SystemExit(f"{path}: only .glb and .gltf; open FBX or BVH in Blender or in the engine")
+    if not Path(path).is_file():
+        raise SystemExit(f"no such file: {path}")
     blob = Path(path).read_bytes()
     if blob[:4] != b"glTF":
         return json.loads(blob)

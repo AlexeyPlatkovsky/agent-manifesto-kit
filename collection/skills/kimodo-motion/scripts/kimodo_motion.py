@@ -42,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIMODO_ROOT = os.environ.get("KIMODO_ROOT", "")
 GENERATE = os.environ.get("KIMODO_GENERATE", "build/kmd-generate")
 MOTION_GGUF = os.environ.get("KIMODO_MOTION_GGUF", "models/kimodo-soma-rp-v1.1-f32.gguf")
-TEXT_GGUF = os.environ.get("KIMODO_TEXT_GGUF", "models/Llama-3-Kimodo-Q8_0.gguf")
+TEXT_GGUF = os.environ.get("KIMODO_TEXT_GGUF", "Llama-3-Kimodo-Q8_0.gguf")      # upstream's download puts it in the root
 BLENDER = os.environ.get("BLENDER", "blender")
 STEPS = 100
 HOLD = 3                # key poses held over this many frames at either end
@@ -275,7 +275,11 @@ def post(motion_dir, window_s=POST_S):
 
 
 def kimodo_path(rel):
-    return rel if os.path.isabs(rel) else os.path.join(KIMODO_ROOT, rel)
+    """A configured path, relative to KIMODO_ROOT or absolute; a model may also lie in its models/ folder."""
+    if os.path.isabs(rel):
+        return rel
+    path, in_models = os.path.join(KIMODO_ROOT, rel), os.path.join(KIMODO_ROOT, "models", rel)
+    return in_models if not os.path.exists(path) and os.path.exists(in_models) else path
 
 
 def generate(prompt, out, name, seeds, frames, start=None, end=None, steps=STEPS, post_s=POST_S, hold=HOLD,
@@ -286,6 +290,9 @@ def generate(prompt, out, name, seeds, frames, start=None, end=None, steps=STEPS
         raise SystemExit("set KIMODO_ROOT to the kimodo.cpp install (build/kmd-generate, models/)")
     if start and end and frames < 2 * hold:
         raise SystemExit(f"{frames} frames cannot hold the start and the end pose {hold} frames each")
+    missing = [p for p in map(kimodo_path, (GENERATE, MOTION_GGUF, TEXT_GGUF)) if not os.path.exists(p)]
+    if missing:
+        raise SystemExit(f"not found: {', '.join(missing)}")
     keys = [(f, pick_pose(start)) for f in range(hold)] if start else []
     if end:
         keys += [(frames - hold + f, pick_pose(end)) for f in range(hold)]

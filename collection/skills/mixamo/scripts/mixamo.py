@@ -2,27 +2,30 @@
 """Client for Mixamo's web API (unofficial: the calls the mixamo.com page makes).
 
   mixamo.py token                          is a token configured and fresh (local check, no network)
+  mixamo.py check                          does Mixamo accept it (one request, prints no account data)
   mixamo.py raw GET|POST|PUT <path> [json] one call, prints status and body (for exploring)
   mixamo.py primary                        the account's current character
-  mixamo.py search <words> [--limit N]     animations by name
+  mixamo.py search <words> [--limit N] [--character]   animations, or Mixamo's own characters, by name
   mixamo.py upload <model.fbx|obj|zip>     upload a character; prints its id and its bounds in marker space
   mixamo.py bounds <character-id>          bounds of an uploaded, not yet rigged character
   mixamo.py rig <character-id> <markers.json> [--lod ""|ThumbIndexRing|ThumbIndex|NoFingers]
   mixamo.py status <character-id>          needs_rigging | ready
-  mixamo.py download <character-id> <product-id|name> <out.fbx> [--skin] [--in-place] [--fps 30]
+  mixamo.py download <character-id> <product-id|exact name> <out.fbx> [--skin] [--in-place] [--fps 30]
+      writes <out.fbx> and <out.fbx>.json (name, product id, settings, sha256); never overwrites a file
 
 Every command accepts --token-file PATH. The token is taken from the first of: --token-file, the MIXAMO_TOKEN
 environment variable (the token itself), the MIXAMO_TOKEN_FILE environment variable, ~/.config/mixamo/token.
 A token file holds the raw bearer token or a line `token=...`. The token is never printed and is only sent to
 mixamo.com. It lives about a day; a file's modification time says how old it is.
 """
-import json, os, sys, time, urllib.request, urllib.error, urllib.parse, uuid, mimetypes
+import hashlib, json, math, mimetypes, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, uuid
 
 API = "https://www.mixamo.com/api/v1"
 DEFAULT_TOKEN_FILE = "~/.config/mixamo/token"
 MAX_AGE_HOURS = 23
 MARKERS = ("chin", "larm", "rarm", "lelbow", "relbow", "lknee", "rknee", "groin")
-LODS = ("", "ThumbIndexRing", "ThumbIndex", "NoFingers")
+LODS = ("", "ThumbIndexRing", "ThumbIndex", "NoFingers")   # the page's labels: 65, 49, 41 and 25 joints
+BAD_TOKEN = re.compile(r"(invalid[_ -](access[_ -])?token|token[_ -]expired|expired[_ -](access[_ -])?token)", re.I)
 
 _token_flag = None   # --token-file, set by main
 _token = None        # cached after the first read
@@ -87,6 +90,11 @@ def redact(text, token=None):
     return text.replace(token, "<redacted>") if token else text
 
 
+def safe_output(text):
+    """Text for a log or a reply: without the token and without the query of any link (export links are signed)."""
+    return re.sub(r"""(https?://[^\s"'<>?]+)\?[^\s"'<>]*""", r"\1?<hidden>", redact(text).replace("\\/", "/"))
+
+
 def api_url(path):
     """Absolute URL for an API path. The bearer token goes to mixamo.com only, never to another host."""
     if not path.startswith(("http://", "https://")):
@@ -100,8 +108,7 @@ def api_url(path):
 
 def call(method, path, body=None, files=None, raw=False):
     url = api_url(path)
-    headers = {"Authorization": "Bearer " + read_token(), "X-Api-Key": "mixamo2", "Accept": "application/json",
-               "X-Requested-With": "XMLHttpRequest"}
+    headers = {"X-Api-Key": "mixamo2", "Accept": "application/json", "X-Requested-With": "XMLHttpRequest"}
     data = None
     if files:
         boundary = uuid.uuid4().hex
@@ -120,19 +127,24 @@ def call(method, path, body=None, files=None, raw=False):
         data = json.dumps(body).encode()
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(url, data=data, method=method, headers=headers)
+    request.add_unredirected_header("Authorization", "Bearer " + read_token())   # a redirect target never gets it
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
             status, text = response.status, response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
         status, text = error.code, error.read().decode("utf-8", "replace")
-    text = redact(text)
+    except OSError as error:    # URLError and timeouts
+        sys.exit(f"NETWORK_ERROR: {type(error).__name__} while contacting Mixamo; this says nothing about the token")
     if raw:
-        return status, text
-    if status == 401:
-        sys.exit("TOKEN_REJECTED: Mixamo answered 401 (the token expired or is wrong); ask the user to replace it")
+        return status, safe_output(text)
+    if status == 401 or (status in (400, 403) and BAD_TOKEN.search(text)):
+        sys.exit(f"TOKEN_REJECTED: Mixamo answered {status} (the token expired or is wrong); ask the user to replace it")
     if status >= 400:
-        sys.exit(f"HTTP {status} {method} {path}: {text[:600]}")
-    return json.loads(text) if text.strip() else {}
+        sys.exit(f"HTTP {status} {method} {safe_output(path)}: {safe_output(text)[:600]}")
+    try:
+        return json.loads(text) if text.strip() else {}
+    except ValueError:
+        sys.exit(f"MIXAMO_RESPONSE: {method} {safe_output(path)} did not answer with JSON; the API may have changed")
 
 
 def monitor(character_id, what="job", timeout=600):
@@ -142,7 +154,7 @@ def monitor(character_id, what="job", timeout=600):
         if state.get("status") == "completed":
             return state
         if state.get("status") == "failed":
-            sys.exit(f"{what} failed: {redact(json.dumps(state))[:600]}")
+            sys.exit(f"{what} failed: {safe_output(json.dumps(state))[:600]}")
         time.sleep(4)
     sys.exit(f"{what} timed out")
 
@@ -156,12 +168,53 @@ def is_product_id(value):
     return len(value) == 36 and value.count("-") == 4
 
 
+def product_by_name(name):
+    """The id of the one animation with exactly this name; Mixamo has different animations with the same name."""
+    results = search(name, 48)
+    found = [r for r in results if r["name"].lower() == name.lower()]
+    if len(found) == 1:
+        return found[0]["id"]
+    rows = "".join(f"\n  {r['id']} | {r['name']} | {r.get('description', '')}" for r in (found or results)[:12])
+    sys.exit(f"{len(found)} animations are called {name!r}; choose one by its id:{rows or ' nothing similar found'}")
+
+
+def save_fbx(link, out):
+    """Download to a temporary file, check that it is FBX, then put it in place. Returns its sha256."""
+    if not isinstance(link, str) or not link.startswith("https://"):
+        sys.exit("EXPORT_ERROR: Mixamo returned no download link")
+    folder = os.path.dirname(os.path.abspath(out))
+    os.makedirs(folder, exist_ok=True)
+    temporary, digest = None, hashlib.sha256()
+    try:    # a signed link; no token is sent with it
+        with urllib.request.urlopen(link, timeout=120) as source, \
+                tempfile.NamedTemporaryFile(dir=folder, delete=False) as target:
+            temporary = target.name
+            chunk = source.read(1 << 16)
+            if not chunk.startswith((b"Kaydara FBX Binary", b"; FBX")):
+                sys.exit("EXPORT_ERROR: the download is not an FBX file; nothing saved")
+            while chunk:
+                digest.update(chunk)
+                target.write(chunk)
+                chunk = source.read(1 << 16)
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, out)
+        temporary = None
+    except OSError as error:
+        sys.exit(f"DOWNLOAD_ERROR: {type(error).__name__}; nothing saved")
+    finally:
+        if temporary:
+            os.unlink(temporary)
+    return digest.hexdigest()
+
+
 def download_animation(character_id, product, out, skin=False, in_place=False, fps=30):
+    if fps <= 0:
+        sys.exit("--fps must be positive")
+    for path in (out, out + ".json"):
+        if os.path.exists(path):
+            sys.exit(f"{path} exists; choose another name")
     if not is_product_id(product):
-        found = [r for r in search(product, 48) if r["name"].lower() == product.lower()] or search(product, 1)
-        if not found:
-            sys.exit(f"no animation named {product}")
-        product = found[0]["id"]
+        product = product_by_name(product)
     detail = call("GET", f"/products/{product}?similar=0&character_id={character_id}")
     gms = detail["details"]["gms_hash"]
     gms["params"] = ",".join(str(p[1]) for p in gms["params"])
@@ -172,7 +225,10 @@ def download_animation(character_id, product, out, skin=False, in_place=False, f
             "preferences": {"format": "fbx7_2019", "skin": "true" if skin else "false", "fps": str(fps), "reducekf": "0"}}
     call("POST", "/animations/export", body)
     result = monitor(character_id, "export")
-    urllib.request.urlretrieve(result["job_result"], out)   # a signed download link; no token is sent with it
+    record = {"source": "Mixamo", "name": detail["name"], "product_id": product, "character_id": character_id, "fps": fps,
+              "skin": bool(skin), "in_place": gms.get("inplace"), "sha256": save_fbx(result.get("job_result"), out)}
+    with open(out + ".json", "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
     return detail["name"], gms.get("inplace")
 
 
@@ -192,9 +248,16 @@ def upload(path):
 
 def rig_inputs(markers, lod=""):
     """The rigging_inputs body for eight [x, y] markers in the uploaded model's space."""
+    if not isinstance(markers, dict):
+        sys.exit("markers must be an object: {name: [x, y]}")
     missing = [m for m in MARKERS if m not in markers]
     if missing:
         sys.exit(f"markers missing: {missing}")
+    for name in MARKERS:
+        pair = markers[name]
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2 or not all(
+                type(n) in (int, float) and math.isfinite(n) for n in pair):
+            sys.exit(f"marker {name} must be two finite numbers [x, y]")
     if lod not in LODS:
         sys.exit(f"--lod must be one of {list(LODS)}")
     inputs = {m: {"x": markers[m][0], "y": markers[m][1], "z": 0} for m in MARKERS}
@@ -212,7 +275,8 @@ def rig(character_id, markers, lod=""):
 
 
 def main(argv):
-    global _token_flag
+    global _token_flag, _token
+    _token = None
     args = list(argv)
     flag = lambda name: name in args and (args.remove(name) or True)
     def option(name, default):
@@ -236,8 +300,13 @@ def main(argv):
     elif command == "raw":
         status, text = call(args[0], args[1], json.loads(args[2]) if len(args) > 2 else None, raw=True)
         print(status); print(text[:6000])
+    elif command == "check":
+        call("GET", "/characters/primary")
+        print("TOKEN_OK: Mixamo accepted it")
     elif command == "primary":
-        print(json.dumps(call("GET", "/characters/primary"), indent=1))
+        character = call("GET", "/characters/primary")
+        print(json.dumps({k: v for k, v in character.items() if k in (
+            "id", "uuid", "name", "status", "type", "primary_character_id", "primary_character_name")}, indent=1))
     elif command == "upload":
         cid = upload(args[0]); print("character", cid); print("bounds", json.dumps(bounds(cid)))
     elif command == "bounds":
@@ -249,8 +318,8 @@ def main(argv):
         with open(args[1], encoding="utf-8") as handle:
             print(rig(args[0], json.load(handle), lod))
     elif command == "search":
-        limit = int(option("--limit", 24))
-        for r in search(" ".join(args), limit):
+        limit, kind = int(option("--limit", 24)), "Character" if flag("--character") else "Motion"
+        for r in search(" ".join(args), limit, kind):
             print(r["id"], "|", r["name"], "|", r.get("description", ""))
     elif command == "download":
         skin, in_place, fps = flag("--skin"), flag("--in-place"), int(option("--fps", 30))
