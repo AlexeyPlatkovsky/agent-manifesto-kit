@@ -19,7 +19,7 @@ Inspect the installed schema for required inputs and response type.
 elevenlabs speech-to-speech convert --schema
 ```
 
-Confirm permission for both source recording and target voice. Bind audio and voice_id to their revisions. Compare pacing and intelligibility against the source before replacing any editorial selection.
+Confirm permission for both source recording and target voice. Set model_id to eleven_voice_changer_v2: a request without it uses the deprecated English-only eleven_english_sts_v2. Split a recording longer than 5 minutes. Bind audio and voice_id to their revisions. Compare pacing and intelligibility against the source before replacing any editorial selection.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 

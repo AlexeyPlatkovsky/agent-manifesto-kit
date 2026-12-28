@@ -16,11 +16,11 @@ Use `elevenlabs auth login` in a trusted terminal if the user wants to sign in.
 Inspect the installed schema for required inputs and response type.
 
 ```sh
-elevenlabs --schema
+elevenlabs <resource> --schema
 elevenlabs <resource> <method> --schema
 ```
 
-Use a trusted working directory. The CLI can load a local .env automatically. Prefer an existing keyring login or a secret supplied by the user's environment. Do not put keys in command arguments, transcripts, project files or reports. Choose --format json for structured results. Use --output only for binary operations identified by their schema. Do not forward diagnostic headers or raw request dumps.
+`elevenlabs --help` lists the resources. The root `elevenlabs --schema` prints about 150 kB, so ask for one resource. Use a trusted working directory. The CLI can load a local .env automatically. Prefer an existing keyring login or a secret supplied by the user's environment. Do not put keys in command arguments, transcripts, project files or reports. Choose --format json for structured results. Use --output only for binary operations identified by their schema. Do not forward diagnostic headers or raw request dumps.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 

@@ -1,6 +1,6 @@
 ---
 name: video-voiceover
-description: "Produce a video voiceover phrase by phrase with the ElevenLabs CLI: plan an approved script, estimate characters and cost, find stale phrases, and store every paid response as an immutable take with audio, character timing and metadata. Use for narration that will be revised or synced to scenes. Not for a one-off speech clip, dubbing or transcription."
+description: "Produce a video voiceover phrase by phrase with the ElevenLabs CLI. Costs money: every take spends the user's credits. Plans an approved script, estimates the cost, finds stale phrases, and stores each paid response as an immutable take with character timing. For narration that will be revised or synced to scenes. Not for a one-off speech clip, dubbing or transcription. Free recorded sounds: free-sounds. Local music: local-music-gen. Listening checks: local-audio-review."
 ---
 
 # Video Voiceover
@@ -43,7 +43,7 @@ Keep it in the project, for example `voiceover/script.json`:
 - Optional: `voice_id` in a phrase (another speaker); `dictionaries`, a list of `{ "id", "version_id" }`; the settings
   `style`, `speed` and `use_speaker_boost`.
 - Optional `rate`: `cost_per_1000_characters` with `currency`, and `characters_per_second`. Take the price from the
-  user's plan or <https://elevenlabs.io/pricing>, and the pace from an existing take. Without a rate the plan gives
+  user's plan or <https://elevenlabs.io/pricing/api>, and the pace from an existing take. Without a rate the plan gives
   only character counts; report cost or duration as unknown.
 - Unknown fields are rejected, because the input hash would not cover them.
 

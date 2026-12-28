@@ -1,6 +1,6 @@
 # ElevenLabs core
 
-Shared CLI usage, existing voice selection, available models and character usage for ElevenLabs.
+Shared CLI usage, existing voice selection, available models and credit or cost usage for ElevenLabs.
 
 ```sh
 agentkit sync elevenlabs-core --provider codex,claude --dry-run

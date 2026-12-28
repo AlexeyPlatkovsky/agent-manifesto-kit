@@ -1,6 +1,6 @@
 ---
 name: elevenlabs-music
-description: "Prepare an ElevenLabs music cue from a cleared brief or composition plan."
+description: "Prepare an ElevenLabs music cue from a cleared brief or composition plan. Costs credits: local-music-gen makes music locally for free."
 ---
 
 # ElevenLabs music
@@ -20,7 +20,7 @@ elevenlabs music compose --schema
 elevenlabs music compose_detailed --schema
 ```
 
-Specify duration, sections and the speech intervals to leave clear. Confirm permitted use for the release. Check the actual length and transitions in the mix. Keep the music separate from narration.
+Specify duration, sections and the speech intervals to leave clear. Set model_id to music_v2_5: the API default music_v1 is removed on January 31, 2027. Send the body as `--json '{"prompt":"...","model_id":"music_v2_5"}'`: with single flags CLI 1.20.0 stops and asks for the deprecated music_prompt fields. Confirm permitted use for the release. Check the actual length and transitions in the mix. Keep the music separate from narration.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 

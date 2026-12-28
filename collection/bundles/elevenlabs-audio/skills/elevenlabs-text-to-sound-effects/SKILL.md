@@ -1,6 +1,6 @@
 ---
 name: elevenlabs-text-to-sound-effects
-description: "Create an ElevenLabs sound effect for a cue of known duration."
+description: "Create an ElevenLabs sound effect for a cue of known duration. Costs credits: free-sounds finds recorded sounds for free, sfx-creator makes them locally."
 ---
 
 # ElevenLabs text to sound effects
@@ -19,7 +19,7 @@ Inspect the installed schema for required inputs and response type.
 elevenlabs text-to-sound-effects convert --schema
 ```
 
-Agree on the cue, duration, prompt and loop requirement. Verify the model limits, then listen at the cut and both sides of a loop. Keep an unmixed version.
+Agree on the cue, duration, prompt and loop requirement. Set model_id to eleven_text_to_sound_v3: the API default eleven_text_to_sound_v2 is removed on March 1, 2027. Verify the model limits, then listen at the cut and both sides of a loop. Keep an unmixed version.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 

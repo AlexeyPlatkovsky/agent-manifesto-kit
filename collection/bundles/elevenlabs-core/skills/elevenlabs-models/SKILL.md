@@ -19,7 +19,7 @@ Inspect the installed schema for required inputs and response type.
 elevenlabs models list --schema
 ```
 
-Match the requested operation, language, features and length to the available model IDs. Record the chosen ID explicitly for repeatable takes. Flag unavailable requirements before changing models.
+Match the requested operation, language, features and length to the available model IDs. Record the chosen ID explicitly for repeatable takes. Check it against the [deprecated models](https://elevenlabs.io/docs/overview/models#deprecated-models): some API defaults have a removal date, so a request without model_id can stop working. Flag unavailable requirements before changing models.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 

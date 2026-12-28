@@ -21,7 +21,7 @@ elevenlabs pronunciation-dictionaries get --schema
 elevenlabs pronunciation-dictionaries download --schema
 ```
 
-Select a dictionary by ID, check the intended language and model support, then pin its version. Flag affected names and terms when the version changes. Leave the shared dictionary unchanged.
+Select a dictionary by ID, check the intended language and model support, then pin its version. Phoneme rules work only with eleven_v4, eleven_v4_turbo, eleven_v3 and eleven_flash_v2. Other models skip them and use the default pronunciation, so they need alias rules. Flag affected names and terms when the version changes. Leave the shared dictionary unchanged.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 

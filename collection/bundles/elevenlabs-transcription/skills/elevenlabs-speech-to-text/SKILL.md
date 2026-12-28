@@ -19,7 +19,7 @@ Inspect the installed schema for required inputs and response type.
 elevenlabs speech-to-text convert --schema
 ```
 
-Identify the source and permission to send it. Set the model and language if known. Choose timestamp granularity and speaker separation from the schema. Preserve the raw transcript locally and mark uncertain words in a separate revision.
+Identify the source and permission to send it. Set model_id (required, scribe_v3 is the current batch model) and the language if known. Choose timestamp granularity and speaker separation from the schema. Preserve the raw transcript locally and mark uncertain words in a separate revision.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 

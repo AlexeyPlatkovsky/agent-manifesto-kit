@@ -1,6 +1,6 @@
 ---
 name: elevenlabs-dubbing
-description: "Submit or check an approved ElevenLabs dubbing job for one target language."
+description: "Submit or check an approved ElevenLabs dubbing project and its target languages."
 ---
 
 # ElevenLabs dubbing
@@ -16,18 +16,21 @@ For authentication and output formats see `elevenlabs-shared` if installed. Othe
 Inspect the installed schema for required inputs and response type.
 
 ```sh
-elevenlabs dubbing create --schema
-elevenlabs dubbing get --schema
-elevenlabs dubbing list --schema
+elevenlabs dubbing project create --schema
+elevenlabs dubbing project get --schema
+elevenlabs dubbing project list --schema
+elevenlabs dubbing project language create --schema
+elevenlabs dubbing project language get --schema
+elevenlabs dubbing project language list --schema
 ```
 
-Check rights to dub the source and use the voices. Specify source and target language. Record the dubbing_id immediately. Poll the existing job with get. Obtain the rendered media from the approved job in the dashboard. Check duration, speaker identity and translations before approval.
+Check rights to dub the source and use the voices. Set model_id (dubbing_v2.5 is current, and a project cannot change it later) and give source and target language as BCP-47 tags. Record the project_id immediately and poll `project get` until `ready`. Add a language with `project language create`, or pass target_language when creating the project. Poll `project language get` until `completed`: `outputs` then holds signed URLs for the FLAC audio and the WebVTT subtitles, valid for about an hour. The response has no video, so put the audio on the picture yourself. Retry a failed language on the same project, because a new project is charged again. The older `dubbing create`, `dubbing get` and `dubbing list` are deprecated. Check duration, speaker identity and translations before approval.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 
 ## Boundaries
 
-Use `get` or `list` for read-only status without a separate spending approval. Only `create` starts a job. For uploads and billable jobs, confirm the content, applicable rights and spending limit. After approval run once without `--dry-run` and save the response under a new name. Check the existing request or job before retrying an uncertain result.
+`project get`, `project list`, `project language get` and `project language list` only read status and need no spending approval. `project create` charges one language up front, which the first language uses. Each further `project language create` is charged separately. For uploads and billable jobs, confirm the content, applicable rights and spending limit. After approval run once without `--dry-run` and save the response under a new name. Check the existing request or job before retrying an uncertain result.
 
 ## Output
 

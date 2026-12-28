@@ -1,6 +1,6 @@
 ---
 name: elevenlabs-usage
-description: "Read ElevenLabs character usage for a specified reporting window."
+description: "Read ElevenLabs credit or cost usage for a specified reporting window."
 ---
 
 # ElevenLabs usage
@@ -16,10 +16,11 @@ For authentication and output formats see `elevenlabs-shared` if installed. Othe
 Inspect the installed schema for required inputs and response type.
 
 ```sh
-elevenlabs usage get --schema
+elevenlabs workspace usage get_usage_by_product_over_time --schema
+elevenlabs workspace usage get_usage --schema
 ```
 
-Inspect the schema for start_unix and end_unix units. Record the exact window, time zone, filters and total. Account-level usage may include parallel jobs. Attribute a charge to a take only with matching evidence.
+Use `get_usage_by_product_over_time` for a workspace billed in credits and `get_usage` for one billed by cost (Enterprise). The older `elevenlabs usage get` is deprecated. start_time and end_time are Unix milliseconds. Set interval_seconds, for example 86400 for daily rows: usage by product defaults to 60 seconds, and cost usage accepts only whole UTC days. Record the exact window, time zone, filters and total. Account-level usage may include parallel jobs. Attribute a charge to a take only with matching evidence.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 

@@ -20,7 +20,7 @@ elevenlabs text-to-dialogue convert --schema
 elevenlabs text-to-dialogue convert_with_timestamps --schema
 ```
 
-Build ordered inputs from speaker IDs and exact lines. Check consent for every voice. Preserve turn order and take IDs, and verify speaker boundaries against the returned timing. Flag missing timing.
+Build ordered inputs from speaker IDs and exact lines. Set model_id explicitly: the API default is eleven_v3, the ElevenLabs docs recommend eleven_v4. Keep one request within 2,000 characters over all inputs and 10 voices, and split longer scenes. Check consent for every voice. Preserve turn order and take IDs, and verify speaker boundaries against the returned timing. Flag missing timing.
 
 Replace `--schema` with the reviewed inputs and `--dry-run` for local validation. Keep the preview private. A dry run gives no price or account entitlement.
 
