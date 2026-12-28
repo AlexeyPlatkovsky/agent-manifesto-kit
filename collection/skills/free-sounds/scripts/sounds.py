@@ -22,9 +22,10 @@ _last = 0.0
 
 
 def page(url):
-    """Freesound answers 429 to bursts: 2.5 seconds between requests."""
+    """Freesound answers 429 to bursts; the robots.txt of OpenGameArt asks for 10 seconds between requests."""
     global _last
-    time.sleep(max(0, _last + 2.5 - time.time()))
+    pause = 10 if urllib.parse.urlsplit(url).hostname == "opengameart.org" else 2.5
+    time.sleep(max(0, _last + pause - time.time()))
     _last = time.time()
     return ledger.fetch(url, 1 << 26)
 

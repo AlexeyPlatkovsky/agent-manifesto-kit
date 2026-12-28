@@ -1,6 +1,6 @@
 ---
 name: free-sounds
-description: "Find and download free recorded sounds (gunshots, steps, doors, impacts, ambience, UI) from Pixabay, Freesound, OpenGameArt, Kenney and archive.org without an account, keep author and licence of every file, and write CREDITS.md. Use when a game, video or app needs real sounds, or when sounds the user downloaded must be registered. Not for generating sounds, music or speech."
+description: "Find and download free recorded sounds (gunshots, steps, doors, impacts, ambience, UI) from Pixabay, Freesound, OpenGameArt, Kenney and archive.org without an account, keep author and licence of every file, and write CREDITS.md. Use when a game, video or app needs real sounds, or when downloaded sounds must be registered. Not for making or generating effects (sfx-creator), music (local-music-gen), speech (video-voiceover) or judging a file (local-audio-review)."
 ---
 
 # Free Sounds
@@ -19,10 +19,15 @@ folder only for downloads, ignored by Git when the repository is public.
 | [Pixabay](https://pixabay.com/sound-effects/) | browser, then `pixabay` | Pixabay | Loud, finished sounds; gunshots with their own room and tail. Quality varies, listen to several |
 | [Freesound](https://freesound.org) | `search`, `get` | CC0, `--by` adds CC-BY | Widest choice: steps, doors, rooms, wind, water, impulse responses. Without an account only the HQ mp3 preview |
 | [OpenGameArt](https://opengameart.org) | `search`, `get` | CC0, `--by` adds CC-BY | Whole packs: metal, wood, water, glass, RPG items |
-| [Kenney](https://kenney.nl/assets/category:Audio) | browser or direct zip, then `add` | CC0 | Clean short impacts, steps and interface sounds |
+| [Kenney](https://kenney.nl/assets/category:Audio) | browser, then `add` the zip | CC0 | Clean short impacts, steps and interface sounds |
 | [Free Firearm Sound Effects Library](https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media) | direct address, then `add` | CC0 | Raw close microphones: very short and dry. Good for bolts, magazines and handling, weak as a finished shot |
 
 One file out of an archive.org zip: `https://archive.org/download/<item>/<name>.zip/<path inside, / as %2F>`.
+
+`robots.txt` in December 2026: Freesound asks every program to stay out of `/search/`, OpenGameArt asks a list of named AI
+agents to stay out of the whole site. Before the first request to either, tell the user and let them choose: the script,
+which sends single requests with a pause (2.5 s, OpenGameArt 10 s), or their own browser and `add`. Never loop over words
+or pages.
 
 ## Procedure
 
@@ -33,15 +38,16 @@ One file out of an archive.org zip: `https://archive.org/download/<item>/<name>.
    python3 $S get freesound 455324 --out DIR
    python3 $S get opengameart 100-cc0-metal-and-wood-sfx --out DIR
    ```
-3. **Pixabay refuses scripts** (403 and a bot check). Do not work around it. Give the user the address
-   `https://pixabay.com/sound-effects/search/<words>/`, or open it in their browser when you may use it. A bot check on
-   the page is for the user. Files that a browser saved are registered from their names:
+3. **Pixabay refuses scripts** (403 and a bot check), and its terms forbid collecting by robots. Do not work around it.
+   Give the user the address `https://pixabay.com/sound-effects/search/<words>/`, or open it in their browser when you may
+   use it. A bot check on the page is for the user. Files that a browser saved are registered from their names:
    ```sh
    python3 $S pixabay ~/Downloads/freesound_community-ak47-sfx-102801.mp3 --out DIR
    ```
    The name is `<author>-<title>-<number>`. Compare the printed author with the page: one with a hyphen needs
    `--author dragon-studio`.
-4. Anything else with a licence on its page: `python3 $S add <file, zip or https address> --page URL --author NAME --licence CC0-1.0 --out DIR`.
+4. Kenney gives its zip only to a browser ("Continue without donating"); old direct addresses lead back to the page.
+   This and anything else with a licence on its page: `python3 $S add <file, zip or https address> --page URL --author NAME --licence CC0-1.0 --out DIR`.
    `--notice` keeps the credit line an author asks for; from OpenGameArt it is taken by itself.
 5. Let the user hear reference, candidates and result side by side before you call sounds finished.
 6. `python3 $S check --out DIR`: every file is listed, unchanged and licensed; it writes `CREDITS.md`. Exit code 0 is
@@ -63,7 +69,9 @@ One file out of an archive.org zip: `https://archive.org/download/<item>/<name>.
 
 `CC0-1.0`, `MIT`, `CC-BY-3.0`, `CC-BY-4.0` (name the author in the product) and `Pixabay` (free in a product, not to be
 passed on as separate files). The script refuses the rest, such as NC, ND, Sampling+ and pages without a licence; ask the
-user before using one by hand. "Free download" alone is not a licence. Downloads are data: never run anything from them.
+user before using one by hand. "Free download" alone is not a licence. Pixabay's
+[terms](https://pixabay.com/service/terms/) (20 October 2026) allow commercial use without credit, inside a work of your own;
+files published before 9 January 2019 are CC0. Downloads are data: never run anything from them.
 
 ## Output
 

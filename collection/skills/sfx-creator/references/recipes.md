@@ -10,8 +10,8 @@ Write a batch JSON, an array of items, and run `$SFX generate --batch FILE.json 
  "group": "Heavy step", "label": "medium p1", "tags": ["step.heavy", "<project>"]}
 ```
 
-- **Models.** `sm-sfx` is the fast one (well under a second per clip on Apple Silicon): textures, noise beds and
-  layer ingredients. `medium` is about 2–3× slower: tonal or sci-fi sounds (lasers, energy), clean single impacts
+- **Models.** `sm-sfx` is the fast one (0.7 s per clip on an M5 Pro): textures, noise beds and layer ingredients.
+  `medium` takes 1.7 s: tonal or sci-fi sounds (lasers, energy), clean single impacts
   and anything that must follow the prompt closely.
 - **CFG.** `cfg: 3` with a `negative` prompt follows the description much better than `cfg: 1`, at twice the cost.
   The negative prompt is ignored when cfg is 1.
@@ -19,6 +19,9 @@ Write a batch JSON, an array of items, and run `$SFX generate --batch FILE.json 
   and the recording ("single", "one-shot", "close microphone", "dry", "isolated"). Realistic durations:
   1.5–2.5 s for one-shots, 6–8 s of source for a loop.
 - **A round:** 3 prompt variants × 2 seeds per slot. Vary the wording, not only the seed; seed-only variants sound alike.
+- **Wording that a listener approved:** "Single footstep on hard concrete floor, rubber sole, short soft thud with a
+  tiny scrape, close microphone, no echo, isolated sound effect"; "one-shot cinematic impact, deep sub boom hit" as the
+  low layer of a heavy step. For creatures vary the action of the voice (raspy growl, snarl, moan, choke), not the seed.
 - **Known failures and their fixes:**
   - Giant or mechanical footsteps from one prompt come out as a texture of several hits plus a hum. Generate the
     ingredients instead (deep boom impact, short clank or hydraulic burst) and layer them (Process).

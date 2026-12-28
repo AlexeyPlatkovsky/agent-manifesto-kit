@@ -1,0 +1,4 @@
+interface:
+  display_name: "Local Music Generation"
+  short_description: "Generate music on an Apple-silicon Mac with ACE-Step 1.5, with exact length, tempo and key"
+  default_prompt: "Use $local-music-gen to generate three candidates for the music I need, check them and give me the best two to listen to."
