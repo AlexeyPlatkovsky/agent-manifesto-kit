@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blender Film Director"
+  short_description: "Storyboard, cameras, animatic, checks and final cut of a 3D film in Blender"
+  default_prompt: "Use $blender-film-director to turn this idea into a short 3D film in Blender: beats, storyboard, animatic, checked movement, then the final render with sound."

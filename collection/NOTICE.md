@@ -9,6 +9,12 @@ The curated ElevenLabs groups use command and resource names from
 The [MIT license](bundles/elevenlabs-core/skills/elevenlabs-shared/LICENSE) accompanies the core skill.
 The instructions, the take workflow and the refresh utility were written for this collection.
 
+## blender-film-director
+
+- **Source:** `film-director` by NoCodeHack — https://github.com/nocodehack/film-director, Copyright 2026 NoCodeHack.
+- **License:** Apache License 2.0; the text and the notice are in `skills/blender-film-director/LICENSE` and `NOTICE`.
+- **Nature of derivation:** Based on its idea and working method, and changed. Adapted: the time tools (`ease`, `mix`, `late`, `swing`, `path`) and the walk with locked feet in `scripts/blender/filmkit/`, the idea of camera limits in `scripts/checks.py`, and some advice in `SKILL.md` and `references/story.md`. The Blender renderer, the film kit, the checks and the starter film are new. The upstream pictures, voice and sound-search scripts are not carried over.
+
 ## compare-page
 
 - **Source:** three.js r187 — https://github.com/mrdoob/three.js: the files in `assets/lib/` are unmodified copies of the
@@ -19,13 +25,13 @@ The instructions, the take workflow and the refresh utility were written for thi
 
 - **Sources:**
   - `frontend-design` skill by Anthropic — https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md
-  - `impeccable` skill by Philipp Bakaus — https://github.com/pbakaus/impeccable (the `shape`, `craft` and `polish` sub-command lineage and the shared design laws); `impeccable` is itself derived from Anthropic's `frontend-design` skill
-- **License:** Apache License 2.0 for `impeccable`; license terms for Anthropic's skill per its repository LICENSE.txt.
+  - `impeccable` skill by Paul Bakaus — https://github.com/pbakaus/impeccable (the `shape`, `craft` and `polish` sub-command lineage and the shared design laws); `impeccable` is itself derived from Anthropic's `frontend-design` skill
+- **License:** Apache License 2.0 for both.
 - **Nature of derivation:** Generative aesthetic guidance distilled from the Anthropic upstream and the `impeccable` shape, craft and polish references. The former `frontend-impeccable-polish` skill is merged into it. Routing, sub-commands, loader scripts, and runtime dependencies are not carried over. Procedure, design laws, AI-slop list, and output contract are rewritten for this collection's single-file skill format.
 
 ## frontend-audit
 
-- **Source:** `impeccable` skill by Philipp Bakaus — https://github.com/pbakaus/impeccable (specifically the `audit` sub-command reference)
+- **Source:** `impeccable` skill by Paul Bakaus — https://github.com/pbakaus/impeccable (specifically the `audit` sub-command reference)
 - **License:** Apache License 2.0
 - **Nature of derivation:** Diagnostic checklist adapted from the `audit` sub-command, rewritten as a guide-only single-file skill. WCAG criterion references are independently verifiable; no upstream tool-invocation or script content is carried over.
 
