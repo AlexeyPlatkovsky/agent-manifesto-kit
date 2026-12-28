@@ -50,6 +50,7 @@ class _N:
             if isinstance(v, bpy.types.NodeSocket): self.t.links.new(v, sock)
             else: sock.default_value = (*v, 1) if isinstance(v, tuple) and len(v) == 3 else v
         return next(o for o in n.outputs if o.enabled)
+    def extra(self, name, **v): self("ShaderNodeOutputAOV", {k.capitalize(): x for k, x in v.items()}, aov_name=name)      # a helper picture for layers.py; ignored by a normal render
     def emit(self, c, s=1.): return self("ShaderNodeEmission", [(*c, 1) if isinstance(c, tuple) else c, s])
 
 
@@ -67,9 +68,9 @@ def _air():
     a, b = n.value("haze_from", L["haze_from"]), n.value("haze_to", L["haze_to"]); d = n.math("DIVIDE", n.math("SUBTRACT", far, a), n.math("SUBTRACT", b, a), use_clamp=True)
     z = n("ShaderNodeSeparateXYZ", [n("ShaderNodeNewGeometry").outputs["Position"]]).outputs[2]; low = n.value("haze_low", max(L["haze_low"], 1e-3))
     ground = n.math("EXPONENT", n.math("MULTIPLY", n.math("DIVIDE", n.math("MAXIMUM", z, 0.), low), -1.)); use = 1. if L["haze_low"] else 0.
-    d = n.math("POWER", d, .6); d = n.math("MULTIPLY", d, n.math("ADD", n.math("MULTIPLY", ground, use), 1. - use)); d = n.math("MULTIPLY", d, n.value("haze_max", 0. if L["base"] == "clay" else L["haze_max"]))
+    d = n.math("POWER", d, .6); d = n.math("MULTIPLY", d, n.math("ADD", n.math("MULTIPLY", ground, use), 1. - use)); n.extra("film_air", value=d); d = n.math("MULTIPLY", d, n.value("haze_max", 0. if L["base"] == "clay" else L["haze_max"]))
     s = n("ShaderNodeMixShader", [d, i.outputs[0], n.emit(n.color("haze", rgb(L["haze"])))])
-    fl = n.value("flash", 0.); hero = n("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="hero").outputs["Fac"]
+    fl = n.value("flash", 0.); hero = n("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="hero").outputs["Fac"]; n.extra("film_hero", value=hero)
     neg = n.math("GREATER_THAN", fl, 1.5); w = n.math("ABSOLUTE", n.math("SUBTRACT", hero, neg)); s = n("ShaderNodeMixShader", [n.math("GREATER_THAN", fl, .5), s, n.emit(n("ShaderNodeCombineColor", [w, w, w]))])
     g.links.new(s.outputs[0], o.inputs[0]); return g
 
@@ -105,7 +106,7 @@ def mat(name, color, shade=None, light=None, glow=0., rough=.6, metal=0., edge=N
     def tone(first, k):
         for s in spots: first = n.mixc(s[0], first, s[k])
         return first
-    if glow: _finish(n, n.emit(rgb(c), glow if L["base"] != "clay" else 1.))
+    if glow: _finish(n, n.emit(rgb(c), glow if L["base"] != "clay" else 1.)); n.extra("film_glow", color=tuple(x * glow for x in rgb(c)) + (1.,))
     elif L["base"] == "soft":
         _finish(n, n("ShaderNodeBsdfPrincipled", {"Base Color": tone((*rgb(c), 1), 1), "Roughness": rough, "Metallic": metal}))
     else:

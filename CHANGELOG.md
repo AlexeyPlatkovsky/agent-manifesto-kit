@@ -36,7 +36,8 @@ current names, removes the unmodified old copies and prints each step.
 - Bundles `assets` (sounds, music, models, textures, skies, animation clips) and `blender-film` (filming, and the skills it
   hands models, motion, sound and music to).
 - `blender-film-director`: story, storyboard, camera, animatic, edit and final render of a film in Blender, with a contract for
-  the models it is given.
+  the models it is given. Haze, lines, lamps, edge light, glow and trails of a shot can be changed without a new render
+  (`render --layers`, `assemble`), and `study` measures cuts and rhythm of a reference clip.
 - `blender-voxel-character`: voxel-styled characters from rigid parts on a grid.
 - `local-music-gen` and `local-audio-review`: music from ACE-Step, and quality scores and measurements of audio, both on an
   Apple-silicon Mac.

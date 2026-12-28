@@ -163,3 +163,64 @@ assert max(nose) == front and front > 0, (front, back, nose)
     { encoding: "utf8", env, timeout: 120000 });
   assert.equal(result.status, 0, result.stdout + result.stderr);
 }));
+
+test("study finds the cuts of a clip and measures its shots", { skip: noPython || (ffmpeg ? false : "ffmpeg not available") }, () => temp((dir) => {
+  const part = (source, seconds) => ["-f", "lavfi", "-t", String(seconds), "-i", `${source}=size=320x180:rate=24`];
+  const made = spawnSync("ffmpeg", ["-v", "error", ...part("testsrc", 1), ...part("smptebars", 1.5), ...part("mandelbrot", 0.5),
+    "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0", "-pix_fmt", "yuv420p", join(dir, "clip.mp4")], { encoding: "utf8" });
+  assert.equal(made.status, 0, made.stderr);
+  const result = director(["study", "clip.mp4"], dir);
+  assert.equal(result.status, 0, result.stderr);
+  const { shots } = JSON.parse(readFileSync(join(dir, "study-clip/study.json"), "utf8"));
+  assert.deepEqual(shots.map((s) => s.seconds), [1, 1.5, 0.5]);
+  assert.equal(shots[1].movement, 0);
+  assert.ok(existsSync(join(dir, "study-clip/study.jpg")));
+  assert.notEqual(director(["study", "none.mp4"], dir).status, 0);
+}));
+
+test("layers with neutral settings give the picture of the one-pass render, and a setting equals a real render", { skip: noBlender }, () => temp((dir) => {
+  // The shot has the lantern, ink and haze in the picture. "plain" is the same film really drawn without ink, lamp and haze.
+  assert.equal(director(["new", "one"], dir).status, 0);
+  const shots = join(dir, "film-one/shots.py");
+  writeFileSync(shots, readFileSync(shots, "utf8") + 'SHOTS = [Shot("01", .125, SHOTS[0].cam, story=.45, subject="bo.head", keys=[0])]\n');
+  rmSync(join(dir, "film-one/sound.json"));
+  for (const name of ["layers", "plain"]) cpSync(join(dir, "film-one"), join(dir, `film-${name}`), { recursive: true });
+  const change = (file, from, to) => {
+    const path = join(dir, "film-plain", file), text = readFileSync(path, "utf8");
+    assert.ok(text.includes(from), from);
+    writeFileSync(path, text.replace(from, to));
+  };
+  change("shots.py", 'base="cel", line=2.4', 'base="cel", line=0');
+  change("shots.py", "haze_max=.72", "haze_max=0");
+  change("world.py", "bulb=.15)", "bulb=.15); lantern.hide_render = True");
+  const run = (...args) => { const r = director([...args, "--workers", "1"], dir); assert.equal(r.status, 0, r.stdout + r.stderr); return r; };
+  run("render", "film-one", "--shots", "01");
+  run("render", "film-plain", "--shots", "01");
+  run("render", "film-layers", "--shots", "01", "--layers", "line,lantern");
+  const compare = (a, b) => {
+    const code = `
+import glob, json, sys
+import numpy as np
+from PIL import Image
+a, b = ([np.asarray(Image.open(p).convert("RGB")).astype(int) for p in sorted(glob.glob(f"{x}/out/frames/draft-A/01/*/[0-9]*.png"))] for x in sys.argv[1:3])
+assert len(a) == len(b) == 3, (len(a), len(b))
+d = np.abs(np.array(a) - np.array(b)); print(json.dumps([int(d.max()), float(d.mean())]))`;
+    const r = py(["-c", code, join(dir, a), join(dir, b)]);
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  };
+  const [most] = compare("film-one", "film-layers");
+  assert.ok(most <= 2, `a pixel is ${most} of 255 away from the one-pass render`);
+  assert.ok(compare("film-one", "film-plain")[1] > 2, "the two films must differ, or the next comparison proves nothing");
+  const settings = join(dir, "film-layers/layers.json");
+  writeFileSync(settings, JSON.stringify({ "01": { line: 0, haze_max: 0, lights: { lantern: 0 } } }));
+  run("assemble", "film-layers", "--shots", "01");
+  const [, mean] = compare("film-plain", "film-layers");
+  assert.ok(mean < 0.3, `mean difference ${mean} of 255`);
+  writeFileSync(settings, JSON.stringify({ all: { rim: 1, glow: 1, trail: 1, trail_frames: 2, haze_near: 2 } }));
+  run("assemble", "film-layers", "--shots", "01");
+  assert.ok(compare("film-one", "film-layers")[1] > 0.3, "rim, glow and nearer haze change the picture");
+  writeFileSync(settings, JSON.stringify({ all: { rimm: 1 } }));
+  assert.match(director(["assemble", "film-layers", "--shots", "01"], dir).stderr, /no setting rimm/);
+  assert.match(director(["render", "film-layers", "--shots", "01", "--layers", "torch"], dir).stderr, /there is no layer torch\. Possible: line, lantern, sun/);
+}));

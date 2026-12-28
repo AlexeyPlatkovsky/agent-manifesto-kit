@@ -29,6 +29,8 @@ You direct, animate and film; Blender draws what the code says. The user is the 
 | `$D check FILM` | feet, camera, contact, size, line in numbers; exit code 1 on a FAIL |
 | `$D strip FILM --shot 04 --every 1` | the frames of one shot side by side |
 | `$D render FILM [--final] [--shots 02,04]`, then `$D cut FILM [--final]` | draft in half size or the final; the video with sound |
+| `$D render FILM --shots 04 --layers line,lamp`, `$D assemble FILM --shots 04` | haze, lines, lamps, edge light, glow, trails changed without a new render |
+| `$D study CLIP` | cuts and rhythm of a reference video |
 
 ## The film folder
 
@@ -39,24 +41,23 @@ Keep them apart: a camera change must not move an arm. `pose(t)` depends only on
 the frame before, so any frame can be drawn alone and a stopped render goes on.
 
 Read [references/kit.md](references/kit.md) before writing film code: every tool, and traps of current Blender versions. The
-starter film shows a walk, a blow, dust, cuts and sound. It teaches the method; do not hand it back as the user's film.
+starter film teaches the method; do not hand it back as the user's film.
 
 ## What other skills make
 
 | Need | Skill |
 | --- | --- |
-| Models | blender-asset; blender-model-from-sheet (characters, creatures, anything with a sheet); blender-realistic-model; blender-hero-prop; blender-machine; blender-voxel-character |
+| Models | blender-asset; blender-model-from-sheet (anything with a sheet); blender-realistic-model; blender-hero-prop; blender-machine; blender-voxel-character |
 | A place from a concept image: GLB parts and layout | concept-scene-builder; ground, roads and water you build in `world.py`. Without an image: kit shapes, blender-asset, free-3d-assets |
 | Free models, textures, skies | free-3d-assets |
 | Clips and motion | free-animations, mixamo, kimodo-motion; blender-mocap-retarget puts them on a rig |
 | Sounds, music | free-sounds, sfx-creator; local-music-gen |
 | Listening checks, comparing versions | local-audio-review; compare-page |
-| Voice-over, optional | video-voiceover (ElevenLabs, costs money: only on the user's word; `agentkit sync video-voiceover`) |
+| Voice-over, optional | video-voiceover (ElevenLabs, costs money: only on the user's word) |
 
 **A skill is missing:** say which one and what it would add, give the command `agentkit sync blender-film` (the whole set) or
 `agentkit sync <skill>` (`agentkit` is the CLI of the npm package `agent-manifesto-kit`), and let the user decide. Do not quietly
-build a worse version yourself. Until then go on with story, storyboard and animatic, with simple shapes of the kit, named as
-stand-ins in `story.md` and in the report.
+build a worse version yourself. Until then go on with simple shapes of the kit, named as stand-ins in `story.md` and in the report.
 
 ## Hand-over of a model
 
@@ -75,7 +76,7 @@ Name the step you are in. **Stop** means: show the page or video, say what you f
 said to go on without asking, choose, note it in `story.md` and continue. For one fault in an existing scene go straight to its step.
 
 1. **Story · stop.** Read [references/story.md](references/story.md). Settle length, shape, who, where, what changes between first and
-   last picture; ask only what you cannot choose, in one message. Write the beats: movement, cameras and sound hang on their names.
+   last picture; ask only what you cannot choose, in one message. A reference clip: [references/reference-video.md](references/reference-video.md). Write the beats: movement, cameras and sound hang on their names.
 2. **Look · stop.** Read [references/look.md](references/look.md). Block one key moment with simple shapes, true sizes and the real
    light, define 2 or 3 different looks, run `looks`. The user picks from pictures.
 3. **Characters and place.** Order them by the list above. `poses`: each reads in one second, also as a black shape. `light`: if
@@ -89,7 +90,8 @@ said to go on without asking, choose, note it in `story.md` and continue. For on
 7. **Light, effects, sound.** Effects follow the movement by a few frames and never hide the moment that matters. Place the sounds
    (references/story.md), then `board` again: does the eye go to the right place?
 8. **Draft, then final · stop.** `render`, `cut`, show the draft. After the OK time three final frames, say how long the film takes,
-   then `render --final`, `cut --final`. If `cut` names shots from older code, draw them again.
+   then `render --final`, `cut --final`. If `cut` names shots from older code, draw them again. For a shot whose haze,
+   lines or lamps are still open, and for slow motion: [references/compositing.md](references/compositing.md).
 
 ## When the user says
 

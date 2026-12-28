@@ -25,6 +25,7 @@ The percentages are a rule of thumb, the direction is what the film crews descri
 - **The foot** travels slowly up and comes down fast; the body sinks after it, the dust comes 1 to 3 frames later.
 - **Big parts smooth, small parts nervous.** Armour plates, cables, water, birds and cars react quickly while the giant is slow. That contrast shows the size ([Stewart, 2018](https://www.linkedin.com/pulse/big-heavy-animation-jeremy-stewart/)).
 - **Balance:** the weight stands over the feet, or the figure is falling. `check` measures it.
+- **The surroundings answer.** A blow or a landing looks as heavy as what happens around it: people duck, cars jump on their springs, glass breaks, dust and debris fly, wires swing. Give every heavy contact two or three such reactions, each a little later the farther away it is.
 - **Pushing** is slow: press, get pressed back, lean in more. Start from the hips.
 
 ## Blows that land

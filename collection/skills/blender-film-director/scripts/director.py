@@ -16,7 +16,10 @@
   check FILM                 feet, camera, contact, size, line ... in numbers, no pictures   (steps 5 and 6)
   strip FILM --shot 03 [--every 2]   the frames of one shot side by side, to see the movement
   render FILM [--final] [--shots 02,03] [--look B] [--workers 2]   draft in half size, or the full film
+  render FILM --shots 04 --layers line,lantern [--final]   the same frames in layers, then assembled (references/compositing.md)
+  assemble FILM --shots 04 [--final]   the layers put together again after a change in layers.json, without a render
   cut FILM [--final]         frames + sound.json -> the video. Says which shots are from older code
+  study VIDEO                cuts, shot lengths and rhythm of a reference clip (references/reference-video.md)
   sound FILM                 sound.json -> out/mix.wav
   open FILM --at 3.2         saves this moment as a .blend file, to look around by hand
 Pictures of old code are never mixed in silently: every version of the code has its own folder. `clean FILM` deletes all but the newest."""
@@ -25,6 +28,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
+# Settings of layers.json, {"all": {...}, "04": {...}}, with their neutral values. None: the value of the look.
+SETTINGS = dict(line=1, lights={}, haze_max=None, haze=None, haze_near=1, rim=0, rim_color="#fff1d6", rim_from=[1, 1], rim_width=6, glow=0, glow_size=.03, trail=0, trail_frames=8)
 QUALITY = {"look": (1280, 16), "board": (960, 10), "animatic": (640, 6), "draft": (960, 12), "final": (None, 32)}      # width, samples
 
 
@@ -165,6 +170,61 @@ def draw_film(film, I, q, look, shots, workers):
     if todo: print(f"{len(todo)} frames, {size[0]}x{size[1]}, look {look}, {workers} Blender"); t = run(film, "frames", film / "out", todo, workers=min(workers, len(todo)), size=size, samples=n, look=look, quick=q != "final"); print(f"drawn in {t / 60:.1f} min")
 
 
+def layer_path(film, q, look, shot, v, f): return film / "out" / "layers" / f"{q}-{look}" / shot / v / f"{f:04d}.exr"
+
+
+def settings(film, I, look):
+    """layers.json -> all settings of every shot, neutral where nothing is said."""
+    p = film / "layers.json"; text = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}; L = I["looks"][look]; names = [s["name"] for s in I["shots"]]
+    for k, v in text.items():
+        if k != "all" and k not in names: die(f"layers.json: there is no shot {k}")
+        for x in v: x in SETTINGS or die(f"layers.json: there is no setting {x}. Settings: {', '.join(SETTINGS)}")
+    base = {**SETTINGS, "haze_max": L["haze_max"], "haze": L["haze"]}
+    return {n: {**base, **text.get("all", {}), **text.get(n, {}), "lights": {**text.get("all", {}).get("lights", {}), **text.get(n, {}).get("lights", {})}} for n in names}
+
+
+def draw_layers(film, I, q, look, shots, names, workers):
+    if q == "final" and I["looks"][look]["base"] == "soft" and I["blur"] > 1: die(f"Layers have no motion blur of {I['blur']} sub-frames. Render this film in one pass, or set blur=1.")
+    v = version(film); size, n = dims(I, q); todo = []
+    for s in I["shots"]:
+        for f in range(s["count"]) if s["name"] in shots else ():
+            p = layer_path(film, q, look, s["name"], v, f); j = p.with_suffix(".json"); have = json.loads(j.read_text())["layers"] if j.exists() else None
+            if have is None or not set(names) <= set(have): todo.append((s["first"] + f, str(p), sorted({*names, *(have or [])})))
+    if not todo: return
+    names = todo[0][2]; print(f"{len(todo)} frames in layers, {size[0]}x{size[1]}, look {look}, {1 + len(names)} renders each")
+    t = run(film, "frames", film / "out", [x[:2] for x in todo], workers=min(workers, len(todo)), size=size, samples=n, look=look, quick=q != "final", layers=names); print(f"drawn in {t / 60:.1f} min")
+
+
+def assemble(film, I, q, look, shots, workers):
+    v = version(film); size, _ = dims(I, q); S = settings(film, I, look); todo = []
+    for s in I["shots"]:
+        for f in range(s["count"]) if s["name"] in shots else ():
+            p = layer_path(film, q, look, s["name"], v, f)
+            if not p.with_suffix(".json").exists(): die(f"Shot {s['name']} has no complete layers of this code in {q}. Run: director.py render {film.name}{' --final' if q == 'final' else ''} --shots {s['name']} --layers line")
+            todo.append((str(p), str(frame_path(film, q, look, s["name"], v, f)), S[s["name"]]))
+    t = run(film, "assemble", film / "out", todo, workers=min(workers, len(todo)), size=size, look=I["looks"][look], quiet=True); print(f"{len(todo)} frames assembled in {t:.0f} s")
+
+
+# ---------- a reference clip ----------
+def study(path):
+    """Cuts and movement of a video in numbers, and one page with the first, middle and last frame of every shot. Reads the clip only."""
+    path = Path(path); path.is_file() or die(f"There is no video {path}"); w, h = 160, 90
+    probe = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=avg_frame_rate,width,height", "-of", "json", str(path)]))["streams"]
+    if not probe: die(f"{path} has no picture")
+    a, b = map(int, probe[0]["avg_frame_rate"].split("/")); fps = a / b; raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"scale={w}:{h}", "-pix_fmt", "rgb24", "-f", "rawvideo", "-fps_mode", "passthrough", "-"], stdout=subprocess.PIPE, check=True).stdout
+    x = np.frombuffer(raw, "u1").reshape(-1, h, w, 3).astype("f4"); n = len(x); d = np.r_[0, np.abs(np.diff(x, axis=0)).mean((1, 2, 3))] if n > 1 else np.zeros(1)
+    around = np.array([np.median(np.delete(d[max(i - 6, 1):i + 7], min(i - 1, 6))) if n > 3 and i else 0 for i in range(n)]); cuts = [0] + [i for i in range(1, n) if d[i] > 18 and d[i] > 4 * around[i] + 4 and d[i] == d[max(i - 2, 0):i + 3].max()]
+    out = Path.cwd() / f"study-{path.stem}"; out.mkdir(exist_ok=True); rows = []; files = []
+    for k, (p, q) in enumerate(zip(cuts, cuts[1:] + [n]), 1):
+        m = d[p + 1:q]; rows.append(dict(shot=k, start=round(p / fps, 2), seconds=round((q - p) / fps, 2), movement=round(float(m.mean()), 1) if len(m) else 0., strongest=round((p + 1 + int(m.argmax())) / fps, 2) if len(m) else round(p / fps, 2)))
+        for name, f in (("start", p), ("middle", (p + q) // 2), ("end", q - 1)):
+            file = out / f"{k:02d}-{name}.png"; subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(f - .25, 0) / fps:.4f}", "-i", str(path), "-frames:v", "1", str(file)], check=True)
+            if file.exists(): files.append((file, f"{k:02d} {name}  {f / fps:.2f} s"))
+    (out / "study.json").write_text(json.dumps(dict(video=path.name, fps=round(fps, 3), seconds=round(n / fps, 2), shots=rows), indent=1)); print(f"{n / fps:.2f} s, {fps:.3g} fps, {len(rows)} shots\nshot  start  seconds  movement  strongest at")
+    for r in rows: print(f"{r['shot']:4d} {r['start']:6.2f} {r['seconds']:8.2f} {r['movement']:9.1f} {r['strongest']:8.2f}")
+    sheet(files, out / "study.jpg", columns=3)
+
+
 def newest(film, I, q, look):
     """The best frames for every shot: today's code if they are complete, else the newest complete version. Returns files and the names of old shots."""
     v = version(film); files, old = [], []
@@ -177,7 +237,7 @@ def newest(film, I, q, look):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("command"); p.add_argument("film", nargs="?")
-    for a in ("--at", "--look", "--name", "--who", "--shot", "--shots"): p.add_argument(a)
+    for a in ("--at", "--look", "--name", "--who", "--shot", "--shots", "--layers"): p.add_argument(a)
     p.add_argument("--every", type=int, default=2); p.add_argument("--workers", type=int, default=2); p.add_argument("--final", action="store_true"); p.add_argument("--no-sound", action="store_true"); A = p.parse_args(); c = A.command
 
     if c == "doctor":
@@ -189,9 +249,10 @@ def main():
         d = Path(A.film if A.film.startswith("film-") else f"film-{A.film}"); 
         if d.exists(): die(f"{d} exists already")
         shutil.copytree(HERE.parent / "starter", d, ignore=shutil.ignore_patterns("out", "__pycache__")); (d / "assets").mkdir(exist_ok=True); print(f"{d}/ is ready. It holds the starter film: look at it, learn the method, then replace the character, the place, the story and the look."); return
+    if c == "study": study(A.film); return
     film = film_dir(A.film); out = film / "out"; out.mkdir(exist_ok=True)
     if c == "clean":
-        v = version(film); gone = [d for d in (out / "frames").glob("*/*/*") if d.is_dir() and d.name != v and any(x.name == v for x in d.parent.iterdir())]; [shutil.rmtree(d) for d in gone]; print(f"{len(gone)} old versions deleted. Shots without new frames keep their old ones."); return
+        v = version(film); gone = [d for kind in ("frames", "layers") for d in (out / kind).glob("*/*/*") if d.is_dir() and d.name != v and any(x.name == v for x in d.parent.iterdir())]; [shutil.rmtree(d) for d in gone]; print(f"{len(gone)} old versions deleted. Shots without new frames keep their old ones."); return
 
     I = info(film); look = A.look or I["look"]; L = I["looks"].get(look) or (dict(base="clay", grain=0, halation=0, bars=0) if look == "clay" else die(f"There is no look {look}. Looks: {', '.join(I['looks'])}"))
     if c in ("still", "looks", "light", "board", "open", "strip"):
@@ -223,9 +284,14 @@ def main():
         import sound; print(sound.make(film, I)); return
     q = "animatic" if c == "animatic" else "final" if A.final else "draft"; look = "clay" if c == "animatic" and not A.look else look; L = I["looks"].get(look, dict(base="clay", grain=0, halation=0, bars=0)); shots = A.shots.split(",") if A.shots else None
     for s in shots or []: s in [k["name"] for k in I["shots"]] or die(f"There is no shot {s}")
-    if c in ("animatic", "render"): draw_film(film, I, q, look, shots, A.workers)
+    if c == "assemble" or c == "render" and A.layers:
+        if look not in I["looks"]: die(f"Layers need a look of shots.py: {', '.join(I['looks'])}")
+        some = shots or [s["name"] for s in I["shots"]]
+        if c == "render": draw_layers(film, I, q, look, some, [x for x in A.layers.split(",") if x and x != "base"], A.workers)
+        assemble(film, I, q, look, some, A.workers)
+    elif c in ("animatic", "render"): draw_film(film, I, q, look, shots, A.workers)
     elif c != "cut": die(f"Unknown command {c}\n\n{__doc__}")
-    if c == "render" and shots:
+    if c in ("render", "assemble") and shots:
         for s in I["shots"]:
             if s["name"] in shots: video([frame_path(film, q, look, s["name"], version(film), f) for f in range(s["count"])], I["fps"], dims(I, q)[0], L, out / f"{q}-{s['name']}.mp4")
         return

@@ -60,6 +60,8 @@ class Runner:
     def shoot(self, path): bpy.context.scene.render.filepath = path; bpy.ops.render.render(write_still=True)
 
     def draw(self, F, path):
+        if "layers" in self.job:
+            import layers; s, f, *_, meta = self.apply(F); layers.draw(self.shoot, path, self.job["layers"], dict(frame=F, shot=s.name, t=round(s.T[f], 4), **meta)); return
         n = self.film.blur if self.look.LOOK["base"] == "soft" and not self.job.get("quick") else 1; s, f, *_, meta = self.apply(F)
         if n == 1: self.shoot(path + ".tmp.png")
         else:
@@ -76,7 +78,7 @@ class Runner:
                 k = tl.find(s, x)
                 if k is None: raise ValueError(f"shot {s.name}: the beat {x} is not inside this shot")
                 keys.append(dict(frame=s.first + k, shot=s.name, note=s.note, what=x if isinstance(x, str) else f"{x:.1f}s"))
-        return dict(fps=tl.film.fps, size=tl.film.size, seconds=tl.seconds(), look=tl.film.look, looks={k: {**self.look.DEFAULT, **v} for k, v in tl.film.looks.items()}, title=tl.film.title, beats=tl.film_beats(), story_beats=tl.beats, keys=keys, shots=[dict(name=s.name, first=s.first, count=s.count, kind=s.kind, note=s.note, story=[s.T[0], s.T[-1]]) for s in tl.shots])
+        return dict(fps=tl.film.fps, size=tl.film.size, blur=tl.film.blur, seconds=tl.seconds(), look=tl.film.look, looks={k: {**self.look.DEFAULT, **v} for k, v in tl.film.looks.items()}, title=tl.film.title, beats=tl.film_beats(), story_beats=tl.beats, keys=keys, shots=[dict(name=s.name, first=s.first, count=s.count, kind=s.kind, note=s.note, story=[s.T[0], s.T[-1]]) for s in tl.shots])
 
     def measure(self):
         import filmkit; from mathutils import Vector; tl, film, story = self.tl, self.film, self.story; dg = lambda: bpy.context.evaluated_depsgraph_get(); out = self.info(); rows = []; every = self.job.get("every", 4); self.refs = [(o.name, o["ref"], max(v[2] for v in o.bound_box) * o.matrix_world.to_scale().z) for o in bpy.data.objects if o.get("ref")]
@@ -116,7 +118,10 @@ class Runner:
 
 
 def main():
-    job = json.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8")); r = Runner(job); os.makedirs(job["out"], exist_ok=True); mode = job["mode"]
+    job = json.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8")); mode = job["mode"]
+    if mode == "assemble": import layers; layers.assemble(job); say("done"); return
+    r = Runner(job); os.makedirs(job["out"], exist_ok=True)
+    if "layers" in job: import layers; layers.check_names(job["layers"])
     if mode == "info": json.dump(r.info(), open(job["out"] + "/info.json", "w"))
     elif mode == "measure": json.dump(r.measure(), open(job["out"] + "/motion.json", "w"))
     elif mode == "poses": r.poses()

@@ -67,7 +67,7 @@ Only figures in `HEIGHTS` are measured. Details: `FILM/out/motion.json`.
 ## Traps
 Tested with Blender 5.2.1 and 5.3.1 (check, board, animatic). Most tutorials on the web are older.
 - Inputs of a Geometry Nodes modifier moved in 5.3: use `set_input(mod, "Name", value)` from look.py.
-- The compositor of a scene is `scene.compositing_node_group`. The kit doesn't use it: grain, glow and speed lines are added afterwards in `director.py`, so they cost no new render.
+- The compositor of a scene is `scene.compositing_node_group`. Only `assemble` uses it (compositing.md); grain, halation and speed lines are added afterwards in `director.py`, so they cost no new render.
 - Don't use `bpy.ops` in `pose(t)`; set `matrix_world`, `location`, `rotation_euler`. No keyframes are needed.
 - Objects with a scale that isn't 1 get wrong line widths. Build shapes in their real size.
 - Fine stripes in a shadow on a flat wall: the mesh is shaded smooth. Use flat shading for machine parts (`loft` does it from `power=3.5` up).
