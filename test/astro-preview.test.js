@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILL = "collection/skills/astro-preview";
 const resources = ["scripts/portal.py", "scripts/test_portal.py", "references/manifest.md", "references/update.md",
-  "references/previewing.md"];
+  "references/previewing.md", "references/reviews.md"];
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
 
 test("Astro Preview installs complete copies for both providers and passes lint", async () => {

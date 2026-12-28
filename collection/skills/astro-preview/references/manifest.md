@@ -22,7 +22,7 @@ that root (no leading `/`, no `..`, no hidden segments).
 | `version` | `1` | Format version; other values are rejected |
 | `type` | required | `game` or `app`; selects the wiki template and the card icon |
 | `title` | README heading | Display title on the card |
-| `wiki` | `docs/wiki` | Folder of `*.md` wiki pages |
+| `wiki` | `docs/wiki` | Folder of the wiki: `*.md` sections and folders with their subpages |
 | `sounds` | `[]` | Up to 16 approved audio folders |
 | `run` | none | One-line command run from the root; shown first in Overview → Run as `cd '<root>' && <run>` |
 | `autoUpdate` | `true` | Lets the hook update the wiki; `portal.py disable` sets it to `false` |

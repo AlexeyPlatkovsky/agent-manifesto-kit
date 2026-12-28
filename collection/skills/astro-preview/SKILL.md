@@ -1,6 +1,6 @@
 ---
 name: astro-preview
-description: Work with Astro Preview, the local portal and asset viewer of all projects - register a project with a manifest and a wiki, keep the wiki current from commits (optionally by hook), declare sounds and the run command, and open stable previews of images, sound, models, animations and local HTML/Vite pages. Use when a project should appear in the portal, its wiki is stale, or assets need a preview.
+description: Work with Astro Preview, the local portal and asset viewer of all projects - register a project, keep its wiki current from commits, declare sounds and the run command, submit variants to Reviews and act on the notes there, open stable previews and comparisons of images, sound, video, models and local pages. Use when a project belongs in the portal, its wiki is stale, or assets need a preview.
 ---
 
 # Astro Preview
@@ -8,27 +8,28 @@ description: Work with Astro Preview, the local portal and asset viewer of all p
 ## Scope
 
 Astro Preview is a local TypeScript server and browser app (http://127.0.0.1:4174). Its home shows every registered
-project as a card; inside a project an icon rail switches Overview (README, Run commands, LAUNCH), Wiki, Files,
-Sounds, Roadmap, Reviews and Launch settings. This skill keeps a project's portal files current and opens assets in
-the viewer. Building or changing Astro Preview itself is outside it. Astro only reads projects; everything the portal
-shows lives in the project:
+project as a card; tabs inside a project switch Overview (README, Run commands, LAUNCH), Wiki, Library, Comparisons,
+Reports, Files, Sounds, Roadmap, Reviews and Launch settings. This skill keeps a project's portal files current and opens
+assets in the viewer. Building or changing Astro Preview itself is outside it. Astro only reads projects, except for
+decisions and notes in Reviews; everything the portal shows lives in the project:
 
 | File | Purpose |
 | --- | --- |
 | `.astro/portal.json` | Manifest: `type` (`game` or `app`), `title`, `wiki` folder, `sounds` folders, `run` command, `autoUpdate`, `model`, `effort` |
-| `docs/wiki/NN-slug.md` | Wiki pages, ordered by file name; the first `# heading` is the page title |
+| `docs/wiki/NN-slug.md` | Wiki sections, ordered by file name; the first `# heading` is the title. Subpages: `docs/wiki/NN-slug/**/*.md` |
 | `docs/wiki/.state.json` | Written by the updater: last processed commit and time; drives the "Needs update" mark |
 | sound folders | Every audio file in a folder listed in `sounds` is an approved sound; subfolders are categories; sfx-factory sidecars (`<name>.json`) and `ATTRIBUTION.txt` supply licence and credits |
+| `review/items.json` | Reviews: art and sounds that wait for a decision, with the user's notes. Read [references/reviews.md](references/reviews.md) before you submit variants or act on notes |
 | `docs/roadmap.html` | Roadmap page built by the `roadmap` skill, linked in the Roadmap section |
 
 Manifest format and defaults: [references/manifest.md](references/manifest.md).
 
 ## Prerequisites
 
-- An Astro Preview checkout; the consumer supplies its path as `ASTRO_PREVIEW_DIR` (or `register --astro-dir`). Do not assume a personal path or a published npm package. Its `README.md` is the tool documentation. Install [Node.js](https://nodejs.org/en/download) matching its `package.json` engine and run `npm --prefix "$ASTRO_PREVIEW_DIR" install` once if dependencies are absent. Verify with `node "$ASTRO_PREVIEW_DIR/bin/viewer.mjs" --help`; if the checkout cannot be located, ask for its path; do not substitute another viewer silently.
+- An Astro Preview checkout; the consumer supplies its path as `ASTRO_PREVIEW_DIR` (or `register --astro-dir`). It is not on npm. Its `README.md` is the tool documentation. Install [Node.js](https://nodejs.org/en/download) matching its `package.json` engine and run `npm --prefix "$ASTRO_PREVIEW_DIR" install` once if dependencies are absent. Verify with `node "$ASTRO_PREVIEW_DIR/bin/viewer.mjs" --help`; if you cannot find the checkout, ask for its path; do not switch to another viewer silently.
 - Portal commands: [Python 3.10+](https://www.python.org/downloads/) (standard library) and `git`; verify `python3 .claude/skills/astro-preview/scripts/portal.py --help`.
 - Wiki updates by model: a logged-in [Claude Code](https://code.claude.com/docs/en/setup) `claude` CLI (`claude --version`). Without it, write the wiki pages yourself.
-- Vite profiles: the project's own installed [Vite](https://vite.dev/guide/); verify `node node_modules/vite/bin/vite.js --version` from its Vite directory. Astro Preview never installs packages.
+- Vite profiles: the project's own installed [Vite](https://vite.dev/guide/); Astro Preview never installs packages.
 - `.blend`, OBJ and FBX previews: [Blender](https://www.blender.org/download/) at the default macOS path or `VIEWER_BLENDER`; verify it with `--version`. GLB/glTF need no Blender.
 
 ## Portal commands
@@ -54,17 +55,25 @@ Tests of the tool: `python3 -m unittest discover -s .claude/skills/astro-preview
    `npm run dev` or `godot --path .`). Keep paths relative, no `..` or hidden folders.
 2. Fill the wiki: either `update` (the configured model reads the repository and fills every page), or write the
    pages yourself from what the project really contains. English, concise, no invented features. Keep the
-   `NN-slug.md` names of the template; add pages with new numbers when a topic needs its own page.
+   `NN-slug.md` names of the template; single things go into subpages (next section).
 3. `register` (or Astro's **Add project**) so the card appears; Astro refreshes on reload.
 4. Optionally `hook install`. Commit `.astro/portal.json` and `docs/wiki/` following the project's own Git rules.
 
-Wiki pages show the project, not only describe it. Embed the project's own files with Markdown image syntax and a
+## Wiki pages
+
+`X.md` is the page of a section and the folder `X/` beside it holds its subpages, up to four levels:
+`05-entities.md`, `05-entities/units.md`, `05-entities/units/scout.md`. Every unit, enemy, weapon, item and level has its own
+page inside its section, added in the same change as the thing itself; not at the top level, not one long list. A page
+starts with the best picture of its subject: the portal shows subpages as cards with that picture, so the section's page
+does not list them. Pages that a project tool generates stay where the tool writes them.
+
+Pages show the project, not only describe it. Embed the project's own files with Markdown image syntax and a
 path relative to the page, one per line (consecutive lines form a gallery), with a short caption as alt text:
 `![Hero concept](../../art/concepts/hero.png)`, `![Tank](../../models/tank.glb)`, `![Key art](<../../art/key art.png>)`.
 Images show at full size, GLB/glTF as a rendered still and other models (.blend .fbx .obj) as their thumbnail;
 clicking opens a preview tab. Only files inside the project root that its scan lists resolve, so hidden, build and
 dependency folders and symlinks never show. Concepts & Art, Characters & Entities and Levels & World should carry
-visuals when the repository has them; the updater's prompt asks for this, and `update --full` adds them to old pages.
+visuals when the repository has them. The updater's prompt asks for all this, and `update --full` applies it to old pages.
 
 ## How the update works
 
@@ -74,19 +83,19 @@ wiki alone; the hook runs it in the background on `main`. Details, refusals and 
 
 ## Previewing assets
 
-Register the smallest useful output folders, open a stable link with the relevant files side by side, and look at (or play) the result in the
-browser. Commands, comparison tools and Vite profiles: [references/previewing.md](references/previewing.md). Viewer-only work
-needs no manifest or wiki.
+Register the smallest useful output folders, open a stable link with the relevant files side by side, and look at (or play)
+the result in the browser. Compare models with their reference drawing in the built-in **Reference study** (`open ... --study 3`)
+instead of a page of your own. Commands, comparison tools and Vite profiles:
+[references/previewing.md](references/previewing.md). Viewer-only work needs no manifest or wiki.
 
 ## Boundaries
 
-- Never make Astro Preview write into a project; change the project's files and let the portal re-read them. Do not hand-edit `.state.json`; turn automation off with `disable`, not by deleting the hook. Wiki pages describe the project as it is; plans belong in the task tracker and the roadmap.
+- Never make Astro Preview write into a project beyond its Reviews; change the project's files and let the portal re-read them. Do not hand-edit `.state.json`; turn automation off with `disable`, not by deleting the hook. Wiki pages describe the project as it is; plans belong in the task tracker and the roadmap.
 - Registering folders authorizes catalog/cache changes only; viewers keep source assets read-only. Review decisions, comments, archive and deletion write review state; do them only on explicit request.
 - Starting Vite or Godot runs the project's trusted code with host permissions. Launch only the user's intended project. Keep the server on loopback; never upload assets, publish the app or replace a user's running process.
 
 ## Output
 
 - Portal: manifest path and type, wiki pages created or updated (and whether committed), hook and `autoUpdate` state, or "not touched".
-- Viewer URL, whether the server was reused or started, registered project name/ID and roots.
-- Assets/view mode, optional profile/runtime URL, and observed rendering, playback or comparison metrics.
-- Limitations, missing prerequisites, failed updates or unverified playback/rendering.
+- Viewer: URL, server reused or started, project name/ID and roots, assets and view mode, what you saw or measured.
+- Limitations, missing prerequisites, failed updates, unverified playback or rendering.

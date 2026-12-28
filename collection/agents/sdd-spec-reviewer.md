@@ -14,9 +14,9 @@ tools: Read, Grep, Glob
 
 ## Required Environment
 
-The `sdd-doc-set` convention (tiers, document ownership, ID scheme, traceability spine)
-ships in the SDD bundle and is the authority for every check below. If it is unavailable,
-report that as a blocker.
+`.claude/conventions/sdd-doc-set.md` (tiers, document ownership, ID scheme, traceability spine)
+is the authority for every check below. If it is missing, report a blocker with the fix:
+`agentkit adopt sdd` installs it, `agentkit sync` brings only skills and agents.
 
 ## Required Inputs and Context
 

@@ -32,6 +32,8 @@ it under the output contract.
 2. Identify reusable helpers, fixtures, page objects, selectors, setup flows, and assertions.
 3. Inspect relevant source code only as needed to understand observable behavior.
 4. Use live UI or artifact evidence only for missing structure, selector, console, network, visual, or timing facts.
+   For the live UI run `playwright-cli` in the shell and follow the `playwright-cli` skill
+   (`.claude/skills/playwright-cli/SKILL.md`). If the command is missing, do not install it: mark the fact `UNKNOWN`.
 5. Classify every material finding as `CONFIRMED_FROM_CODE`, `CONFIRMED_FROM_LIVE_UI`, `CONFIRMED_FROM_ARTIFACT`, or `UNKNOWN`.
 6. Produce a compact handoff for the writer, debugger, or reviewer.
 

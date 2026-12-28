@@ -26,7 +26,7 @@ implement step logic and does not emit its own output artifact.
 | Stage | Capability | Required Visible Artifact |
 | --- | --- | --- |
 | 1. Detect | direct — locate the target's instruction entrypoint and capability area | none |
-| 2. Select | direct — confirm the bundle or items to install and their dependencies | none |
+| 2. Select | direct — confirm the bundle or items to install: a bundle's skills and agents are named in the `includes` of its `bundle.json`, its own pipelines, conventions and templates are in its folder; look a name that is not found up in `collection/renames.json` | none |
 | 3. Install | `Skill: kit-adopt` | `Skill: kit-adopt - output below` |
 | 4. Offer companions | direct — present the installed bundle's `RECOMMENDS.md` companions; install any the user selects via `Skill: kit-adopt` | `Skill: kit-adopt - output below` for selected companions, or a note that none were selected |
 | 5. Verify | direct, or `Agent: instruction-evaluator` when the target provides one | a portability/registration check result |
@@ -37,14 +37,16 @@ whose expected visible artifact is missing.
 ## Authority Sources
 
 - the `capability-portability` concept (consumer-declared configuration only)
-- each selected asset's declared Required Environment
+- each selected asset's declared Required Environment and the "Depends on" column of its bundle's README
 
 ## Stop Conditions
 
 - No instruction entrypoint can be found in the target — stop and ask where capabilities
   should be registered.
-- The install step reports a collision or missing dependency — resolve before verifying.
-- Verification finds a copied asset still references kit-only paths — return to stage 3.
+- The install step reports an edited copy that it did not replace, or a missing dependency — resolve with the user before
+  verifying. An identical copy that another bundle installed is not a collision.
+- Verification finds a copied asset that still points to kit-only paths (`collection/...`) or to a convention or template
+  that is not installed — return to stage 3.
 
 ## Output Contract
 

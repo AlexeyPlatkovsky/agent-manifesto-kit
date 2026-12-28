@@ -2,6 +2,8 @@
   "includes": [
     "qa-test-debugger",
     "qa-explorer",
-    "qa-test-reviewer"
+    "qa-test-reviewer",
+    "test-writer",
+    "playwright-cli"
   ]
 }

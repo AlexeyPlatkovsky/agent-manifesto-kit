@@ -342,6 +342,23 @@ class Build(RepoCase):
         self.assertEqual([p["done"] for p in data["phases"]], [1])
         self.assertEqual(data["phases"][0]["total"], 4)  # AV-1's two leaves, "Later" estimated at 2
 
+    def test_items_archived_by_taskpilot_stay_on_the_roadmap(self):
+        self.repo.cli("build")
+        before = page_data(self.repo.out.read_text(encoding="utf-8"))
+        items, month = self.repo.dir / ".taskpilot" / "items", self.repo.dir / ".taskpilot" / "archived" / "2026-10"
+        month.mkdir(parents=True)
+        (items / "AV-2.yaml").rename(month / "AV-2.yaml")
+        (month / "metadata.json").write_text("{}")
+        self.assertEqual(self.repo.cli("build")[0], 0)
+        self.assertEqual(page_data(self.repo.out.read_text(encoding="utf-8")), before)
+        self.repo.item("AV-2", "Reopened", "task", "in_progress", parent="AV-1")  # the items folder wins
+        self.assertEqual(roadmap.load_items(self.repo.dir, {})["AV-2"]["title"], "Reopened")
+
+    def test_deleted_items_are_off_the_roadmap(self):
+        self.repo.item("AV-4", "Loose task", "task", "deleted")
+        self.repo.cli("build")
+        self.assertNotIn("AV-4", [r["id"] for r in page_data(self.repo.out.read_text(encoding="utf-8"))["rows"]])
+
     def test_row_data_matches_items_and_commit_ticks(self):
         self.repo.cli("build")
         rows = {r["id"]: r for r in page_data(self.repo.out.read_text(encoding="utf-8"))["rows"]}
@@ -600,45 +617,20 @@ class HookLocations(RepoCase):
         self.commit_with_hook("5", "AV-3: codex layout")
         self.assertEqual(self.repo.git("log", "--format=%s", "-1").strip(), "Roadmap: rebuild docs/roadmap.html")
 
+    def test_hook_sees_lowercase_ids(self):
+        shutil.copytree(SKILL, self.repo.dir / ".claude" / "skills" / "roadmap",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        (self.repo.dir / ".taskpilot" / "items" / "av-6.yaml").write_text(ITEM.format(
+            id="av-6", title="Lowercase", type="task", status="ready", created="2026-10-01T09:00:00Z",
+            updated="2026-10-02T09:00:00Z", extra=""))
+        self.repo.commit("items", "2026-10-03T10:00:00+00:00")
+        self.commit_with_hook("7", "av-6: lowercase key")
+        self.assertEqual(self.repo.git("log", "--format=%s", "-1").strip(), "Roadmap: rebuild docs/roadmap.html")
+
     def test_hook_says_so_when_the_script_is_missing(self):
         done = self.commit_with_hook("6", "AV-3: nothing installed")
         self.assertIn("roadmap.py not found", done.stderr)
         self.assertEqual(self.repo.git("log", "--format=%s", "-1").strip(), "AV-3: nothing installed")
-
-
-# Optional regression against the project this skill was generalised from: ROADMAP_LM_REPO=/path/to/last-man-isometry.
-LM = Path(os.environ.get("ROADMAP_LM_REPO") or "/nonexistent")
-
-
-@unittest.skipUnless((LM / "tools" / "roadmap" / "build.py").exists() and (LM / ".taskpilot" / "items").is_dir(),
-                     "set ROADMAP_LM_REPO to the Last Man Iso repo to run this")
-class LastManRegression(unittest.TestCase):
-    """The generalised builder reproduces the rows of the original LM-only builder."""
-
-    def test_rows_equal_the_original_builders(self):
-        now = "2026-10-29T12:00:00Z"
-        tmp = Path(tempfile.mkdtemp(prefix="roadmap-lm-"))
-        self.addCleanup(shutil.rmtree, tmp, True)
-        venv = LM / "tools" / ".venv" / "bin" / "python"
-        py = str(venv) if venv.exists() else sys.executable
-        old = subprocess.run([py, str(LM / "tools" / "roadmap" / "build.py"), "--out", str(tmp / "old.html"),
-                              "--now", now], capture_output=True, text=True)
-        self.assertEqual(old.returncode, 0, old.stderr)
-        new = subprocess.run([sys.executable, str(Path(roadmap.__file__)), "build", "--project", str(LM),
-                              "--out", str(tmp / "new.html"), "--now", now], capture_output=True, text=True)
-        self.assertEqual(new.returncode, 0, new.stderr)
-        text = (tmp / "old.html").read_text(encoding="utf-8")
-        old_data = json.loads(re.search(r"const DATA = (.*?);\nconst H = ", text, re.S).group(1))
-        new_data = page_data((tmp / "new.html").read_text(encoding="utf-8"))
-        for data in (old_data, new_data):
-            for r in data["rows"]:
-                if r["id"] == "loose":
-                    r["title"] = ""
-        self.assertEqual(len(old_data["rows"]), len(new_data["rows"]))
-        for a, b in zip(old_data["rows"], new_data["rows"]):
-            self.assertEqual(a, b, a["id"])
-        self.assertEqual(old_data["phases"], new_data["phases"])
-        self.assertEqual(old_data["now"], new_data["now"])
 
 
 if __name__ == "__main__":

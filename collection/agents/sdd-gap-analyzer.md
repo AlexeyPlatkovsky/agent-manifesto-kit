@@ -14,9 +14,9 @@ tools: Read, Grep, Glob
 
 ## Required Environment
 
-The `sdd-doc-set` convention (folder layout, document ownership, tiers, extension-doc
-vocabulary, ID scheme) ships in the SDD bundle and defines the target structure. If it is
-unavailable, report that as a blocker.
+`.claude/conventions/sdd-doc-set.md` (folder layout, document ownership, tiers, extension-doc
+vocabulary, ID scheme) defines the target structure. If it is missing, report a blocker with the
+fix: `agentkit adopt sdd` installs it, `agentkit sync` brings only skills and agents.
 
 ## Required Inputs and Context
 

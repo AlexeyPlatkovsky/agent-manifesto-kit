@@ -21,9 +21,9 @@ fi
 [ -f "$script" ] || { echo "post-commit: roadmap.py not found (set ROADMAP_PY)" >&2; exit 0; }
 py="${ROADMAP_PYTHON:-}"
 if [ -z "$py" ]; then if command -v python3 >/dev/null 2>&1; then py=python3; else py=python; fi; fi
-# Only commits that touch items or name an id (<LETTERS>-<digits>) matter.
-git diff-tree --no-commit-id --name-only -r -m HEAD | grep -q '^\.taskpilot/items/' \
-  || git log -1 --format=%B HEAD | grep -Eq '[A-Z][A-Z0-9]*-[0-9]+' || exit 0
+# Only commits that touch items or name an id (<letters>-<digits>) matter.
+git diff-tree --no-commit-id --name-only -r -m HEAD | grep -Eq '^\.taskpilot/(items|archived)/' \
+  || git log -1 --format=%B HEAD | grep -Eq '[A-Za-z][A-Za-z0-9]*-[0-9]+' || exit 0
 out="$("$py" "$script" path --project "$root")" || { echo "post-commit: roadmap path failed" >&2; exit 0; }
 "$py" "$script" build --project "$root" >/dev/null || { echo "post-commit: roadmap build failed" >&2; exit 0; }
 git -C "$root" add -- "$out" 2>/dev/null

@@ -35,15 +35,22 @@ implement step logic and does not emit its own output artifact.
 | 7. Features (Standard+) | `Skill: sdd-feature-author` (once per feature) | `Skill: sdd-feature-author - output below` |
 | 8. Index | `Skill: sdd-index-sync` | `Skill: sdd-index-sync - output below` |
 | 9. Review | `Agent: sdd-spec-reviewer` | `Agent: sdd-spec-reviewer - output below` |
-| 10. Suggest companions | direct — present this bundle's `RECOMMENDS.md` companions; install any the user adopts via the kit-adopt path | a note of companions offered and which were adopted |
+| 10. Suggest companions | direct — offer the companions below; install those the user picks | a note of companions offered and which were installed |
 
 On the `Lean` tier, skip stages 4, 5, and 7. Stage 10 is opt-in and may be declined. Do not
 advance past a stage whose expected visible artifact is missing.
 
+## Companions
+
+Offer the ones the project does not have yet: `brainstorm` (scope and `idea.md`), `test-writer` (tests from
+`scenarios.md`), `test-review`, `code-reviewer` (implementation against the spec), `documentation-maintenance` and
+`prepare-release-notes`. `agentkit adopt <name>` installs one; without the CLI use the `kit-adopt` skill. The bundle's
+`RECOMMENDS.md` in the kit holds the current list; it is not copied into the project.
+
 ## Authority Sources
 
-- the `sdd-doc-set` convention
-- the bundle's templates under `templates/`
+- `.claude/conventions/sdd-doc-set.md`
+- the templates in `.claude/sdd/templates/`
 
 ## Stop Conditions
 
@@ -52,7 +59,7 @@ advance past a stage whose expected visible artifact is missing.
   advancing.
 - `sdd-spec-reviewer` verdict is `Needs revision` — fix the cited findings, re-run the
   affected authoring stage and stage 8, then re-run stage 9.
-- The convention cannot be read — stop and report the missing source.
+- The convention or the templates cannot be read — stop; `agentkit adopt sdd` installs them, `agentkit sync` does not.
 
 ## Output Contract
 

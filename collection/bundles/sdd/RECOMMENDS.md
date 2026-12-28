@@ -15,3 +15,4 @@ See `../kit-adopt/conventions/recommended-companions.md` for the declaration for
 | `code-reviewer` | agent | `collection/agents/code-reviewer.md` | Reviewing implementation against the spec |
 | `documentation-maintenance` | skill | `collection/skills/documentation-maintenance/` | Keeping docs in sync after the build |
 | `prepare-release-notes` | skill | `collection/skills/prepare-release-notes/` | Closing a `roadmap.md` milestone |
+| `kit-adopt` | bundle | `collection/bundles/kit-adopt/` | Installing companions by hand and registering them in the project |

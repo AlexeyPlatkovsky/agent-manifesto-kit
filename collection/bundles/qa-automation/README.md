@@ -5,36 +5,32 @@ debugging, and reviewing automated tests with strong evidence trails, browser in
 and validation discipline.
 
 This bundle is product output. It is meant to be copied into a consumer project and
-adapted with minimal effort. The bundle is independently copyable as a unit; each item
-below is also copyable on its own, subject to the dependencies listed.
+adapted with minimal effort. Its skills and agents live in the kit's shared pool (`collection/skills/`,
+`collection/agents/`) and `bundle.json` lists them. The convention and the pipelines stay in this folder: they
+sequence exactly these items, and `agentkit sync` does not install them.
 
 ## Contents
 
 | Item | Type | Path | Depends on |
 | --- | --- | --- | --- |
 | `qa-verification` | convention | `conventions/qa-verification.md` | - |
-| `qa-test-debugger` | skill | `skills/qa-test-debugger/` | `qa-verification` |
-| `qa-explorer` | agent | `agents/qa-explorer.md` | `qa-verification` |
-| `qa-test-reviewer` | agent | `agents/qa-test-reviewer.md` | `qa-verification` |
+| `qa-test-debugger` | skill | `../../skills/qa-test-debugger/` | `qa-verification` |
+| `qa-explorer` | agent | `../../agents/qa-explorer.md` | `qa-verification` |
+| `qa-test-reviewer` | agent | `../../agents/qa-test-reviewer.md` | `qa-verification` |
 | `qa-test-from-spec` | pipeline | `pipelines/qa-test-from-spec.md` | skills + agents + `qa-verification` |
 | `qa-test-debug` | pipeline | `pipelines/qa-test-debug.md` | skills + agents + `qa-verification` |
-| Companions | manifest | `RECOMMENDS.md` | two required, the rest optional |
+| `test-writer` | skill | `../../skills/test-writer/` | - |
+| `playwright-cli` | skill | `../../skills/playwright-cli/` | Playwright CLI |
+| Companions | manifest | `RECOMMENDS.md` | optional |
 
-## Required Companions
-
-Two general skills of the collection do part of the work; install them with the bundle:
-
-- `test-writer` (`collection/skills/test-writer/`): stage 3 of `qa-test-from-spec`.
-- `playwright-cli` (`collection/skills/playwright-cli/`): live browser evidence for `qa-explorer` and debugging.
+## Install
 
 ```bash
 agentkit adopt qa-automation
-agentkit adopt test-writer
-agentkit adopt playwright-cli
 ```
 
-`agentkit sync qa-automation test-writer playwright-cli` keeps the skills and agents in sync, but not the
-pipelines and the convention.
+It includes `test-writer` (stage 3 of `qa-test-from-spec`) and `playwright-cli` (live browser evidence for `qa-explorer`
+and debugging). `agentkit sync qa-automation` keeps the skills and agents current, but not the pipelines and the convention.
 
 ## Workflow Shape
 
@@ -55,7 +51,7 @@ automation work, especially documentation maintenance, code review and frontend 
 
 ## How to Copy
 
-- Whole bundle: copy `collection/bundles/qa-automation/` into your project's capability area.
-- A single item: copy its file or folder plus anything in the "Depends on" column.
+- Whole bundle: `agentkit adopt qa-automation`.
+- A single item: `agentkit adopt <name>`, plus anything in the "Depends on" column.
 - For live browser exploration, install and verify Playwright CLI before using
   `playwright-cli`.

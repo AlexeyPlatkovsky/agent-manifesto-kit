@@ -1,6 +1,6 @@
 ---
 name: docs-manager
-description: Manages technical project documentation. Use to create missing docs, update existing docs after implementation, review code changes for documentation impact, and flag contract drift between code and docs. Never modifies source code.
+description: Manages technical project documentation. Use to create missing docs, update existing docs after implementation, review code changes for documentation impact, and flag contract drift between code and docs. Never modifies source code. For the small documentation update that follows one change, the documentation-maintenance skill is enough.
 tools: Glob, Grep, Read, WebFetch, WebSearch, Edit, NotebookEdit, Write
 ---
 

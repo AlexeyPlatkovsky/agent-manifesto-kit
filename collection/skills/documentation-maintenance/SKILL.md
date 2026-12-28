@@ -1,6 +1,6 @@
 ---
 name: documentation-maintenance
-description: Finds documentation that a completed change made wrong or incomplete and updates only that. Use after changes to behavior, public interfaces, commands, architecture or project structure.
+description: Finds documentation that a completed change made wrong or incomplete and updates only that. Use after changes to behavior, public interfaces, commands, architecture or project structure. For new documentation, a reorganization or a review of many documents use the docs-manager agent, for changelog entries prepare-release-notes.
 ---
 
 # Documentation Maintenance

@@ -1,6 +1,6 @@
 ---
 name: qa-test-reviewer
-description: Independently reviews automated test changes for correctness, coverage, flakiness, selector quality, maintainability, and validation gaps before handoff.
+description: Independently reviews automated test changes for correctness, coverage, flakiness, selector quality, maintainability, and validation gaps before handoff. Use when tests need a reviewer with a fresh context; for product code use code-reviewer.
 tools: Read, Grep, Glob, Bash
 ---
 

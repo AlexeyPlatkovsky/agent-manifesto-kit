@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Resolves high-impact design or setup decisions one question at a time before execution begins.
+description: Resolves high-impact design or setup decisions one question at a time before execution begins, with options, trade-offs and a confirmed summary. Use when several valid paths exist and the choice is the user's; not for facts you can look up or small choices with an obvious default.
 ---
 
 ## Scope

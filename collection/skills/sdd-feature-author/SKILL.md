@@ -1,12 +1,17 @@
 ---
 name: sdd-feature-author
-description: Creates or revises one feature folder of a docs/ SDD tree - requirements, tasks and scenarios together, with stable IDs and links between them. Use when a feature is added or changed.
+description: Creates or revises one feature folder of a docs/ SDD tree - requirements, tasks and scenarios together, with stable IDs and links between them. Use when a feature is added or changed; for the other SDD documents use sdd-doc-author.
 ---
 
 # SDD Feature Author
 
-One folder per run: `features/F<NNN>_<short-name>/` with `requirements.md`, `tasks.md` and `scenarios.md`. The bundle's
-`sdd-doc-set` convention defines the schema and IDs; the templates are in `templates/features/F000_template/`.
+One folder per run: `features/F<NNN>_<short-name>/` in the docs root (`docs/`), with `requirements.md`, `tasks.md` and `scenarios.md`.
+`.claude/conventions/sdd-doc-set.md` defines the schema and IDs; the templates are in
+`.claude/sdd/templates/features/F000_template/`.
+
+If one of them is missing, tell the user that `agentkit adopt sdd` (npm package `agent-manifesto-kit`) installs both; `agentkit sync` brings only skills and
+agents. When the project already has feature folders, follow the newest complete one instead and say that the convention
+was not checked. With neither, stop: IDs and links that do not fit the set are costly to change later.
 
 1. New feature: the next free `F<NNN>`. Revision: keep the folder and every existing ID; mark dropped items as superseded
    instead of renumbering.
