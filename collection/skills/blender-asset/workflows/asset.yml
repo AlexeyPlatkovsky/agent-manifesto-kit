@@ -27,13 +27,14 @@ selection:
 builders:
   rule: The first match decides; the subject counts before the kind of input. A revision stays with the skill whose builder script made the asset.
   choices:
+    - {when: "hand-keyed motion of a finished model for a game", skill: blender-asset}
     - {when: voxel-styled character or its gear, skill: blender-voxel-character}
-    - {when: "mech, vehicle, aircraft or turret for a game, not a photoreal copy", skill: blender-machine}
+    - {when: "mech, vehicle, aircraft or turret, not a photoreal copy", skill: blender-machine}
     - {when: "photo as reference or a photoreal result, a vehicle too", skill: blender-realistic-model}
-    - {when: "sheet with views of an object, character or creature", skill: blender-model-from-sheet}
+    - {when: "sheet whose views must match by outline: object, character or creature", skill: blender-model-from-sheet}
     - {when: "character or creature without a sheet: first get front, side and back views approved", skill: blender-model-from-sheet}
-    - {when: one hero prop or building part from concept art, skill: blender-hero-prop}
-    - {when: "simple prop, prototype, edit or repair, hand-keyed motion of a finished model", skill: blender-asset}
+    - {when: one hero prop or building part from concept art or its asset sheet for the highest surface fidelity, skill: blender-hero-prop}
+    - {when: "simple prop, prototype, edit or repair", skill: blender-asset}
   missing_skill: Tell the user `agentkit sync <skill>` and continue only with work that does not need it; its checks are not_tested.
   own_review: A builder that runs its own independent review replaces the review stage here; do not review the same round twice.
 profiles:

@@ -200,7 +200,7 @@ def assemble(film, I, q, look, shots, workers):
     for s in I["shots"]:
         for f in range(s["count"]) if s["name"] in shots else ():
             p = layer_path(film, q, look, s["name"], v, f)
-            if not p.with_suffix(".json").exists(): die(f"Shot {s['name']} has no complete layers of this code in {q}. Run: director.py render {film.name}{' --final' if q == 'final' else ''} --shots {s['name']} --layers line")
+            if not p.with_suffix(".json").exists(): die(f"Shot {s['name']} has no complete layers of this code in {q}. Run: director.py render {film.name}{' --final' if q == 'final' else ''} --shots {s['name']} --layers base")
             todo.append((str(p), str(frame_path(film, q, look, s["name"], v, f)), S[s["name"]]))
     t = run(film, "assemble", film / "out", todo, workers=min(workers, len(todo)), size=size, look=I["looks"][look], quiet=True); print(f"{len(todo)} frames assembled in {t:.0f} s")
 
@@ -252,7 +252,7 @@ def main():
     if c == "study": study(A.film); return
     film = film_dir(A.film); out = film / "out"; out.mkdir(exist_ok=True)
     if c == "clean":
-        v = version(film); gone = [d for kind in ("frames", "layers") for d in (out / kind).glob("*/*/*") if d.is_dir() and d.name != v and any(x.name == v for x in d.parent.iterdir())]; [shutil.rmtree(d) for d in gone]; print(f"{len(gone)} old versions deleted. Shots without new frames keep their old ones."); return
+        v = version(film); gone = [d for kind in ("frames", "layers") for d in (out / kind).glob("*/*/*") if d.is_dir() and d.name != v and (kind == "layers" or any(x.name == v for x in d.parent.iterdir()))]; [shutil.rmtree(d) for d in gone]; print(f"{len(gone)} old versions deleted. Shots without new frames keep their old ones."); return
 
     I = info(film); look = A.look or I["look"]; L = I["looks"].get(look) or (dict(base="clay", grain=0, halation=0, bars=0) if look == "clay" else die(f"There is no look {look}. Looks: {', '.join(I['looks'])}"))
     if c in ("still", "looks", "light", "board", "open", "strip"):
@@ -297,6 +297,9 @@ def main():
         return
     files, old = newest(film, I, q, look); wav = None
     if (film / "sound.json").exists() and not A.no_sound: import sound; wav = sound.make(film, I)
+    if look in I["looks"] and (film / "layers.json").exists():      # frames of a plain render, or assembled before the last change of layers.json
+        want, plain = settings(film, I, look), {**SETTINGS, "haze_max": L["haze_max"], "haze": L["haze"]}; lost = [s["name"] for s in I["shots"] if json.loads(files[s["first"]].with_suffix(".json").read_text()).get("settings", plain) != want[s["name"]]]
+        if lost: print(f"layers.json is not in the picture of shots {', '.join(lost)}. Run assemble for them, or render with --layers if the code has changed.")
     if old: print(f"From older code: shots {', '.join(old)}. Render them again if the change touches them.")
     labels = [f"{s['name']} {s['kind']}   {(s['first'] + f) / I['fps']:.2f} s   {s['note']}"[:110] for s in I["shots"] for f in range(s["count"])] if q == "animatic" else None
     video(files, I["fps"], dims(I, q)[0], L, out / {"animatic": "animatic.mp4", "draft": "draft.mp4", "final": f"{film.name}.mp4"}[q], labels, wav, 20 if q == "animatic" else 16)

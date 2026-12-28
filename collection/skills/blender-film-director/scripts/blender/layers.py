@@ -3,7 +3,7 @@ One render gives <frame>.exr: the picture and three helpers that cost nothing ex
 without their ink) and film_glow (light of glowing materials). Every name asked for costs one more render: <frame>.line.exr is the picture without ink,
 <frame>.<lamp>.exr the picture without that lamp. picture - picture without X = what X adds, so any strength of X is only arithmetic.
 Every setting has a neutral value; with all of them neutral the picture of the one-pass render comes out again."""
-import bpy, json, math, os, shutil
+import bpy, json, math, os
 from filmkit.look import _N, rgb
 
 # The colour comes first: in Blender 5.2 a number listed before a colour stays empty (right in 5.3).
@@ -53,7 +53,7 @@ def assemble(job):
         tree = bpy.data.node_groups.new("layers", "CompositorNodeTree"); tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
         S.compositing_node_group = tree; n = _N(tree); n.t.links.new(_picture(n, source, s, job), n("NodeGroupOutput").inputs[0])
         os.makedirs(os.path.dirname(target), exist_ok=True); r.filepath = target + ".tmp.png"; bpy.ops.render.render(write_still=True)
-        shutil.copyfile(source[:-4] + ".json", target[:-4] + ".json"); os.replace(target + ".tmp.png", target)
+        json.dump(dict(json.load(open(source[:-4] + ".json")), settings=s), open(target[:-4] + ".json", "w")); os.replace(target + ".tmp.png", target)
         S.compositing_node_group = None; bpy.data.node_groups.remove(tree)
         for im in list(bpy.data.images): bpy.data.images.remove(im)
 

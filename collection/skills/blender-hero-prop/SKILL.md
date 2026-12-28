@@ -1,6 +1,6 @@
 ---
 name: blender-hero-prop
-description: "Build ONE prop (street furniture, vending machine, building part) from concept art or an asset sheet to the highest fidelity, in Blender and/or Three.js, in the style of its scene. Use when a single object must look like its concept art or a scene is built object by object. Not for matching a sheet's outline or characters (blender-model-from-sheet), mechs and vehicles (blender-machine), whole scenes (concept-scene-builder) or photoreal subjects from photos (blender-realistic-model)."
+description: "Build ONE prop (street furniture, vending machine, building part) from concept art or its asset sheet to the highest surface fidelity, in Blender and/or Three.js, in the style of its scene. Use when a single object must look like its concept art or a scene is built object by object. Not for characters or matching a sheet by outline (blender-model-from-sheet), mechs and vehicles (blender-machine), whole scenes (concept-scene-builder) or photoreal subjects from photos (blender-realistic-model)."
 ---
 
 # Blender Hero Prop

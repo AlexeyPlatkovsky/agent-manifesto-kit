@@ -8,7 +8,10 @@ $D render FILM --shots 04 --layers line,lantern [--final]     # draws the layers
 $D assemble FILM --shots 04 [--final]                          # after every change in layers.json: seconds, no render
 ```
 `--layers base` takes only the helpers that come free. The assembled frames replace the frames of the shot, so `cut` works as before.
-Without `layers.json` they are the picture of the one-pass render.
+Without `layers.json` they are the picture of the one-pass render. The soft look has no `line`.
+
+**Plain `render` ignores `layers.json`.** After a change of the code, and for the final, repeat the `--layers` line for these shots. `cut` names the shots whose
+frames do not have the settings of `layers.json`.
 
 ## layers.json, in the film folder
 `{"all": {"haze_max": 0.8}, "04": {"line": 0.6, "lights": {"lantern": 1.4}, "rim": 0.8, "rim_from": [1, 0.5]}}`

@@ -16,7 +16,7 @@ You direct, animate and film; Blender draws what the code says. The user is the 
 
 [Blender](https://www.blender.org/download/) 5.0 or newer (checked with 5.2.1 and 5.3.1; `BLENDER=/path` picks one),
 [ffmpeg](https://ffmpeg.org/download.html) and [uv](https://docs.astral.sh/uv/), or Python 3.10+ with `pip install pillow numpy`.
-`D="uv run <this skill>/scripts/director.py"`; `$D doctor` says what is missing, `$D --help` lists every command.
+`$D` below stands for `uv run <this skill>/scripts/director.py`; `$D doctor` says what is missing, `$D --help` lists every command.
 
 | Command | Result in `FILM/out/` |
 | --- | --- |
@@ -47,7 +47,7 @@ starter film teaches the method; do not hand it back as the user's film.
 
 | Need | Skill |
 | --- | --- |
-| Models | blender-asset; blender-model-from-sheet (anything with a sheet); blender-realistic-model; blender-hero-prop; blender-machine; blender-voxel-character |
+| Models | blender-asset; blender-model-from-sheet (character, creature, object with a sheet); blender-realistic-model; blender-hero-prop; blender-machine; blender-voxel-character |
 | A place from a concept image: GLB parts and layout | concept-scene-builder; ground, roads and water you build in `world.py`. Without an image: kit shapes, blender-asset, free-3d-assets |
 | Free models, textures, skies | free-3d-assets |
 | Clips and motion | free-animations, mixamo, kimodo-motion; blender-mocap-retarget puts them on a rig |

@@ -1,6 +1,6 @@
 ---
 name: blender-asset
-description: Entry point for building or revising one 3D asset in Blender. Writes a measured contract, picks quick, standard or production effort and the right builder skill (sheet with views, photo, hero prop, mech or vehicle, voxel character), and builds simple props, prototypes and focused fixes itself. Use for any Blender model or repair when no narrower skill is named. Not for whole environments (concept-scene-builder), films (blender-film-director) or clips for a finished rig (blender-mocap-retarget).
+description: Entry point for building or revising one 3D asset in Blender. Writes a measured contract, picks quick, standard or production effort and the right builder skill (sheet with views, photo, hero prop, mech or vehicle, voxel character), and builds simple props, prototypes and focused fixes itself. Use for any Blender model or repair when no narrower skill is named. Not for whole environments (concept-scene-builder), films (blender-film-director) or library clips on a rig (blender-mocap-retarget).
 ---
 
 # Blender Asset
@@ -19,14 +19,14 @@ The first row that fits decides; the subject counts before the kind of input.
 
 | Task | Skill |
 | --- | --- |
-| Voxel-styled character or its gear | blender-voxel-character |
-| Mech, vehicle, aircraft, turret for a game, not a photoreal copy | blender-machine |
-| Photo as reference, or a photoreal result, a vehicle too | blender-realistic-model |
-| Sheet with views to match: object, character, creature | blender-model-from-sheet |
-| Character or creature without a sheet: first get front, side and back views, supplied or drawn, and approved | blender-model-from-sheet |
-| One hero prop or building part from concept art, highest surface fidelity | blender-hero-prop |
-| Simple prop, prototype, edit or repair | this skill |
 | Hand-keyed motion of a finished model for a game (door, turret, walker) | this skill |
+| Voxel-styled character or its gear | blender-voxel-character |
+| Mech, vehicle, aircraft, turret, not a photoreal copy | blender-machine |
+| Photo as reference, or a photoreal result, a vehicle too | blender-realistic-model |
+| Sheet whose views must match by outline: object, character, creature | blender-model-from-sheet |
+| Character or creature without a sheet: first get front, side and back views, supplied or drawn, and approved | blender-model-from-sheet |
+| One hero prop or building part from concept art or its asset sheet, highest surface fidelity | blender-hero-prop |
+| Simple prop, prototype, edit or repair | this skill |
 
 A revision stays with the skill whose builder script made the asset. If the skill is not
 installed, tell the user `agentkit sync <skill>` (CLI of the npm package `agent-manifesto-kit`)

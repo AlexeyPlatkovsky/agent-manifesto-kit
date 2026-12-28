@@ -3,7 +3,7 @@
 Optional, when the user gives a clip, filmed, drawn or made by an AI. You learn its timing and staging, then stage your own scene in 3D.
 
 1. Keep the clip outside `assets/`: it is not part of the film. Ask what the user likes in it: rhythm, camera, a pose, the mood.
-2. `$D study CLIP` reads it on this computer and writes `study-CLIP/`: cuts, length and movement of every shot, the second of the strongest movement, and a page
+2. `$D study CLIP` reads it on this computer and writes `study-CLIP/` into the current folder: cuts, length and movement of every shot, the second of the strongest movement, and a page
    with the first, middle and last frame of each. A flash counts as a cut: look at the page.
 3. For a moment that matters, look at every frame: `ffmpeg -ss 6.2 -t 0.8 -i CLIP -vf "scale=320:-1,tile=6x4" -frames:v 1 strip.png`.
 4. Write a table into `story.md`: shot, seconds, camera (height, distance, path, lens guess), key poses with their second, where the eye goes, what makes it work.

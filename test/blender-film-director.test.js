@@ -178,7 +178,7 @@ test("study finds the cuts of a clip and measures its shots", { skip: noPython |
   assert.notEqual(director(["study", "none.mp4"], dir).status, 0);
 }));
 
-test("layers with neutral settings give the picture of the one-pass render, and a setting equals a real render", { skip: noBlender }, () => temp((dir) => {
+test("layers with neutral settings give the picture of the one-pass render, and a setting equals a real render", { skip: noBlender || (ffmpeg ? false : "ffmpeg not available") }, () => temp((dir) => {
   // The shot has the lantern, ink and haze in the picture. "plain" is the same film really drawn without ink, lamp and haze.
   assert.equal(director(["new", "one"], dir).status, 0);
   const shots = join(dir, "film-one/shots.py");
@@ -220,6 +220,11 @@ d = np.abs(np.array(a) - np.array(b)); print(json.dumps([int(d.max()), float(d.m
   writeFileSync(settings, JSON.stringify({ all: { rim: 1, glow: 1, trail: 1, trail_frames: 2, haze_near: 2 } }));
   run("assemble", "film-layers", "--shots", "01");
   assert.ok(compare("film-one", "film-layers")[1] > 0.3, "rim, glow and nearer haze change the picture");
+  assert.doesNotMatch(run("cut", "film-layers").stdout, /layers\.json is not/);
+  writeFileSync(settings, JSON.stringify({ "01": { line: 0.5 } }));
+  assert.match(run("cut", "film-layers").stdout, /layers\.json is not in the picture of shots 01/, "changed, but not assembled");
+  writeFileSync(join(dir, "film-one/layers.json"), JSON.stringify({ "01": { line: 0.5 } }));
+  assert.match(run("cut", "film-one").stdout, /layers\.json is not in the picture of shots 01/, "a plain render ignores the settings");
   writeFileSync(settings, JSON.stringify({ all: { rimm: 1 } }));
   assert.match(director(["assemble", "film-layers", "--shots", "01"], dir).stderr, /no setting rimm/);
   assert.match(director(["render", "film-layers", "--shots", "01", "--layers", "torch"], dir).stderr, /there is no layer torch\. Possible: line, lantern, sun/);
