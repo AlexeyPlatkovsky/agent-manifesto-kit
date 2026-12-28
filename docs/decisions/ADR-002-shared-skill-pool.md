@@ -22,5 +22,6 @@ Skills made locally drifted away from the kit in several home folders.
 ## Consequences
 
 - A skill that names another skill has it as an install candidate: a test requires the bundle to include or recommend it.
+- A bundle folder with its own `skills/` or `agents/` stops the CLI with the way to fix it.
 - A single `sdd` or `qa` skill can be installed without its convention or templates; the CLI says what is missing.
 - Renaming or removing a skill needs an entry in `renames.json` and a major part of the version (`release`).

@@ -3,8 +3,8 @@ id: amk-122
 title: F121-T1 Move bundle-owned skills and agents to the shared pool; bundle.json lists them
 priority: normal
 type: task
-status: in_progress
+status: done
 created_at: '2026-12-28T09:18:50Z'
-updated_at: '2026-12-28T09:18:50Z'
+updated_at: '2026-12-28T09:53:25Z'
 parent_id: amk-121
 created_by: claude

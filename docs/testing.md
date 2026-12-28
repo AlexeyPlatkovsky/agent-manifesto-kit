@@ -91,6 +91,12 @@ surface yield `null` (`not_tested`) and fail strict gates. BVH surface checks do
 absence of containment.
 Instruction reviews cover the 1.6.0 geometry, provenance, animated-review and freezing rules.
 
+Since 3.0.0 the Blender files `blender-checks`, `blender-film-director`, `blender-model-from-sheet`,
+`blender-realistic-model`, `blender-voxel-character`, `game-art-skills` and `kimodo-motion` run one real scene per
+script. The film test draws a short shot in layers and compares it with one-pass renders: neutral settings may differ by at most
+2 of 255, and ink, lamp and haze set to zero must match a film that was drawn without them. 3.0.0 was validated with
+Blender 5.2.1 LTS and 5.3.1, Node 24.18 and macOS; the test files are independent and can run at the same time.
+
 Record Node/npm versions and Blender availability with test totals. Historical 1.5.0 validation:
 Blender availability produces 99 passing tests; without Blender, its parent test is skipped
 and the 11 nested cases are not registered, producing 87 passes and one skip (88 total).

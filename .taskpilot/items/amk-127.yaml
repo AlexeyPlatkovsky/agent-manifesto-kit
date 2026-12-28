@@ -3,8 +3,8 @@ id: amk-127
 title: F121-T6 Check every skill for being current in December 2026
 priority: normal
 type: task
-status: in_progress
+status: done
 created_at: '2026-12-28T09:18:53Z'
-updated_at: '2026-12-28T09:18:53Z'
+updated_at: '2026-12-28T09:53:29Z'
 parent_id: amk-121
 created_by: claude
