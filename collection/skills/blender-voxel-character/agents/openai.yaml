@@ -1,0 +1,4 @@
+interface:
+  display_name: "Voxel Character Builder"
+  short_description: "Game characters of rigid cubes on a grid, built and checked in Blender"
+  default_prompt: "Use $blender-voxel-character to build a voxel game character from this reference and check it at the game camera."
