@@ -2,10 +2,10 @@
 
   python3 diff_renders.py BEFORE_DIR AFTER_DIR [--tolerance 2] [--out diff.png]
 
-For every <view>.png present in both folders: silhouette IoU of the alpha masks, the largest
-per-channel difference, and how many pixels differ by more than --tolerance (0-255). Exits
-non-zero when any view changed beyond the tolerance, so a "the model did not change" claim is
-checked rather than asserted. --out writes a sheet highlighting changed pixels in red.
+For every <view>.png present in both folders: the largest per-channel difference and how many pixels
+differ by more than --tolerance (0-255). Exits non-zero when any view changed beyond the tolerance,
+so a "the model did not change" claim is checked rather than asserted. --out writes a sheet
+highlighting changed pixels in red. compare.py measures the outline against the reference.
 """
 import argparse
 import glob
@@ -23,7 +23,8 @@ def main():
     p.add_argument("--out")
     args = p.parse_args()
     views = sorted(os.path.basename(f) for f in glob.glob(os.path.join(args.before, "*.png"))
-                   if os.path.exists(os.path.join(args.after, os.path.basename(f))))
+                   if os.path.exists(os.path.join(args.after, os.path.basename(f)))
+                   and os.path.basename(f) != "compare.png")
     if not views:
         raise SystemExit("no matching <view>.png files in both folders")
     changed, tiles = False, []
@@ -34,12 +35,10 @@ def main():
             print(f"{name}: size differs {a.shape[1]}x{a.shape[0]} vs {b.shape[1]}x{b.shape[0]}")
             changed = True
             continue
-        ma, mb = a[..., 3] > 128, b[..., 3] > 128
-        iou = (ma & mb).sum() / max((ma | mb).sum(), 1)
         diff = np.abs(a - b).max(2)
         over = diff > args.tolerance
         changed |= bool(over.any())
-        print(f"{name:14s} IoU {iou:.4f}  max channel diff {int(diff.max()):3d}  pixels over tolerance {int(over.sum())}")
+        print(f"{name:14s} max channel diff {int(diff.max()):3d}  pixels over tolerance {int(over.sum())}")
         tile = np.asarray(Image.fromarray(b.astype(np.uint8)).convert("RGB")).copy()
         tile[over] = (230, 40, 40)
         tiles.append(Image.fromarray(tile))

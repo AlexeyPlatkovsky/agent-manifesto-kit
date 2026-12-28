@@ -1,0 +1,4 @@
+interface:
+  display_name: "Model from Sheet"
+  short_description: "Objects, characters and creatures from a sheet, accepted by measured outline"
+  default_prompt: "Use $blender-model-from-sheet to trace this sheet, build the model in Blender and prove at least 95 % outline overlap in every view."

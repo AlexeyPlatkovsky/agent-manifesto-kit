@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from refspec import background_colour, composite, load_reference, load_spec  # noqa: E402
+from refspec import background_colour, composite, load_image, load_spec  # noqa: E402
 
 
 def main():
@@ -27,16 +27,16 @@ def main():
     p.add_argument("points")
     args = p.parse_args()
     spec = load_spec(args.spec)
-    _, arr = load_reference(spec)
-    bg = background_colour(arr)
     with open(args.points) as f:
         points = json.load(f)
     renders = {}
     print(f"{'label':16s} {'reference':>15s} {'render':>15s}  ratio")
     for label, (view, x, y) in points.items():
         cx0, cy0, cx1, cy1 = spec["views"][view]["crop"]
+        arr = load_image(spec["views"][view]["reference"])[1]
         if view not in renders:
-            img = composite(Image.open(os.path.join(args.render_dir, f"{view}.png")).convert("RGBA"), bg)
+            img = composite(Image.open(os.path.join(args.render_dir, f"{view}.png")).convert("RGBA"),
+                            background_colour(arr))
             renders[view] = (np.asarray(img).astype(float), img.size[0] / (cx1 - cx0), img.size[1] / (cy1 - cy0))
         ren, sx, sy = renders[view]
         rx, ry = round((x - cx0) * sx), round((y - cy0) * sy)
