@@ -49,7 +49,7 @@ const INLINE_EDIT = "cd /proj && python3 - <<'EOF'\nimport re\np='build.py'; s=o
 function claudeLog() {
   return [
     claudeUser("Build the model from the reference"),
-    ...claudeTool("Skill", { skill: "blender-reference-model" }),
+    ...claudeTool("Skill", { skill: "blender-model-from-sheet" }),
     ...claudeTool("Bash", { command: INLINE_EDIT }),
     ...claudeTool("Bash", { command: INLINE_EDIT }),
     ...claudeTool("Bash", { command: "blender -b m.blend --python render_views.py -- spec.json out" }, { error: true, output: "Exit code 1 Traceback" }),
@@ -94,7 +94,7 @@ test("digest summarizes a Claude Code log: failures, inline scripts, edits, skil
     assert.equal(d.signals.inline_scripts, 2);
     assert.deepEqual(d.signals.churn, ["build.py", 2], "edits made by inline scripts are counted");
     assert.equal(d.edits["/proj/build.py"], 1);
-    assert.equal(d.skills["blender-reference-model"], 1);
+    assert.equal(d.skills["blender-model-from-sheet"], 1);
     assert.equal(d.skills["blender-mocap-retarget"], 1);
     assert.equal(d.agents["visual-reviewer"], 1);
     assert.equal(d.corrections, 1);

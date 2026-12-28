@@ -1,0 +1,27 @@
+schema_version: 1
+id: amk-121
+title: Move all skills into one shared pool with list-only bundles (3.0.0)
+priority: high
+type: feature
+status: in_progress
+created_at: '2026-12-28T09:08:37Z'
+updated_at: '2026-12-28T09:18:55Z'
+description: 'Goal: agentkit is the single source of every skill that is not tied to one project. All skills live in one flat pool, a bundle is only a list, and one skill can be in several bundles. Scope: move bundle-owned skills and agents to the pool, a rename map for old lock files, sync that never deletes another provider''s files, list with bundle names, blender- names with merged duplicates, blender-film-director and local audio skills, the bundles assets, blender-3d and blender-film, and a check that every skill is current in December 2026. Non-goals: publishing, pushing, personal or single-game skills, changes in consumer projects.'
+links:
+  relates_to:
+  - amk-8
+created_by: claude
+dor:
+- The owner decided the shared pool, list-only bundles, the three portable bundles, the blender- names and the merges on 2026-12-28.
+- Bundle layout, sync, adopt, list and the lock files of real projects were read before the change.
+- Child tasks F121-T1 through F121-T8 exist under amk-121.
+dod:
+- Every skill and agent has one source in the pool; a bundle folder holds only its list, README, RECOMMENDS and what cannot be shared.
+- A test fails when a skill of a bundle names a skill that the bundle neither installs nor recommends.
+- sync for one provider never deletes files of another provider; --drop-provider does it on request.
+- Lock files with former names sync with a clear message; copies of four real lock files pass a dry run.
+- list shows for each skill the bundles that install it.
+- blender-model-from-sheet requires at least 95 % outline overlap per view on a clean orthographic sheet, measured by its script.
+- assets, blender-3d and blender-film each install into an empty folder, all three together install without conflicts, and removing one leaves the others whole.
+- No SKILL.md is larger than 8192 bytes; every skill was checked against official sources or the installed tool.
+- npm test passes; findings of the instruction review and the acceptance test are resolved.

@@ -1,6 +1,6 @@
 ---
 name: concept-scene-builder
-description: Build a game environment scene (terrain, water, roads, vegetation, rocks, buildings, props, lighting; no units or vehicles) that matches a concept image or screenshot in style and layout, from a reusable asset kit and data-driven layout. Any genre, grid or free-form. Godot or Three.js + Blender. Use when a game needs its environment rebuilt from a concept image or screenshot; not for one object (concept-asset-builder) or only the look of an existing scene (art-direction-pass).
+description: Build a game environment scene (terrain, water, roads, vegetation, rocks, buildings, props, lighting; no units or vehicles) that matches a concept image or screenshot in style and layout, from a reusable asset kit and data-driven layout. Any genre, grid or free-form. Godot or Three.js + Blender. Use when a game needs its environment rebuilt from a concept image or screenshot; not for one object (blender-hero-prop) or only the look of an existing scene (art-direction-pass).
 ---
 
 # Concept Scene Builder
@@ -20,7 +20,7 @@ Units, characters and vehicles in the concept are not built; their positions may
 - Godot 4, or Three.js with Node and Playwright. A real display and GPU for captures: headless Godot does not render.
 - Blender 4.2 or later: `blender` on PATH, the `BLENDER` variable, or the standard install location. Without it, build
   everything in the engine at lower fidelity and say so.
-- Optional skills: `concept-asset-builder` (close-up objects), `art-direction-pass` (`compare.py`, capture harness, look
+- Optional skills: `blender-hero-prop` (close-up objects), `art-direction-pass` (`compare.py`, capture harness, look
   pass). Fallbacks are named where they are used.
 - `scripts/` of this skill, run by path from the project root.
 

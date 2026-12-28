@@ -101,11 +101,11 @@ The [Blender bundle](collection/bundles/blender-3d/README.md) includes Quick, St
 Production workflows, compact create/fix handoffs and per-phase usage records. Start with
 `blender-asset`; animation and export checks are optional additions to the selected profile.
 
-Use the standalone [Realistic Reference Blender skill](collection/skills/realistic-reference-blender/SKILL.md)
+Use the standalone [Realistic Reference Blender skill](collection/skills/blender-realistic-model/SKILL.md)
 to build from visual references, bake a lightweight asset, or rig and verify animation:
 
 ```bash
-agentkit sync realistic-reference-blender --provider claude,codex
+agentkit sync blender-realistic-model --provider claude,codex
 ```
 
 Use the local Astro Preview application for project asset previews:
@@ -203,13 +203,13 @@ sheets, blind pairs and image metrics (Pillow and numpy).
 Build a game environment from a concept image, and game-ready machines from a spec:
 
 ```bash
-agentkit sync concept-scene-builder machine-builder --provider claude,codex
+agentkit sync concept-scene-builder blender-machine --provider claude,codex
 ```
 
 The [Concept Scene Builder skill](collection/skills/concept-scene-builder/SKILL.md) turns a concept into
 a parametric asset kit, a layout JSON (hex, square or free-form in metres) and a data-built golden
 scene, with grid-overlay, crop and blend tools (Pillow and numpy). The
-[Machine Builder skill](collection/skills/machine-builder/SKILL.md) builds mechs and vehicles as rigid
+[Machine Builder skill](collection/skills/blender-machine/SKILL.md) builds mechs and vehicles as rigid
 parts on an armature from a spec and ships a Blender `validate.py` for collisions, support margin,
 budgets and sockets in test poses, and for collisions over the frames of a clip. It starts each machine from a unit brief, and its optional exact-solids route
 (build123d) ships `solidkit.py` for body, joint and range-of-motion checks and `section.py` for mesh
@@ -296,10 +296,10 @@ saved in a browser and registered from their names. `check` compares the folder 
 Build one object to concept fidelity, and run a scene as an object conveyor:
 
 ```bash
-agentkit sync concept-asset-builder concept-scene-builder --provider claude,codex
+agentkit sync blender-hero-prop concept-scene-builder --provider claude,codex
 ```
 
-The [Concept Asset Builder skill](collection/skills/concept-asset-builder/SKILL.md) takes one object
+The [Concept Asset Builder skill](collection/skills/blender-hero-prop/SKILL.md) takes one object
 from its concept sheet to a Blender and/or Three.js asset: a spec measured from the concept's pixels, a
 numeric wear description per part and side, builder agents with a frozen shared studio, and an
 independent reviewer of another model (Codex CLI, with a subagent fallback) scoring a weighted rubric

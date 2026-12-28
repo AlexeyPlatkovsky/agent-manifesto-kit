@@ -67,7 +67,7 @@ Maintain this file as part of product or release-affecting work. Release automat
 - `soft-dev`: the agent `soft-dev-executor` carries out a list of mechanical edits on a smaller model (Sonnet in Claude
   Code, `gpt-6.2-sol` in Codex).
 - `soft-delegation`: a threshold for a hand-off (about 8 of the lead's own steps), a brief template and
-  [cost notes](collection/bundles/soft-dev/skills/soft-delegation/references/cost.md).
+  [cost notes](collection/skills/soft-delegation/references/cost.md).
 
 ### Changed
 

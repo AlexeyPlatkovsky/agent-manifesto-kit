@@ -1,4 +1,4 @@
-"""NumPy-only tests of realistic-reference-blender's algorithms.py. No Blender needed."""
+"""NumPy-only tests of blender-realistic-model's algorithms.py. No Blender needed."""
 import runpy
 import sys
 import unittest

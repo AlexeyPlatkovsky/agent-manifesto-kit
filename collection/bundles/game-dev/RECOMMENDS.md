@@ -14,8 +14,8 @@ See `../kit-adopt/conventions/recommended-companions.md` for the declaration for
 | `blender-3d` | bundle | `collection/bundles/blender-3d/` | `.blend`, FBX or GLB files, or Blender on the machine: props, reference models, retargeting |
 | `art-direction-pass` | skill | `collection/skills/art-direction-pass/` | Concept art exists: bring the game's look closer to it, per category |
 | `concept-scene-builder` | skill | `collection/skills/concept-scene-builder/` | Concept art exists: rebuild an environment scene from it |
-| `concept-asset-builder` | skill | `collection/skills/concept-asset-builder/` | Concept art exists: build single objects to concept fidelity |
-| `machine-builder` | skill | `collection/skills/machine-builder/` | Mechs, vehicles, turrets or aircraft to model |
+| `blender-hero-prop` | skill | `collection/skills/blender-hero-prop/` | Concept art exists: build single objects to concept fidelity |
+| `blender-machine` | skill | `collection/skills/blender-machine/` | Mechs, vehicles, turrets or aircraft to model |
 | `mixamo` | skill | `collection/skills/mixamo/` | Humanoid models that need a rig and animation clips |
 | `compare-page` | skill | `collection/skills/compare-page/` | `policies.preview` is `web-page`: results as HTML comparison pages |
 | `sfx-creator` | skill | `collection/skills/sfx-creator/` | Audio files exist or sounds are planned, with a local sfx-factory |

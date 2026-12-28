@@ -1,0 +1,10 @@
+schema_version: 1
+id: amk-123
+title: F121-T2 Rename map, provider-safe sync and bundle names in list
+priority: normal
+type: task
+status: in_progress
+created_at: '2026-12-28T09:18:51Z'
+updated_at: '2026-12-28T09:18:51Z'
+parent_id: amk-121
+created_by: claude

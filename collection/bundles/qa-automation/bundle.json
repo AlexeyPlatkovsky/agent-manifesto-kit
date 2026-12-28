@@ -1,0 +1,7 @@
+{
+  "includes": [
+    "qa-test-debugger",
+    "qa-explorer",
+    "qa-test-reviewer"
+  ]
+}

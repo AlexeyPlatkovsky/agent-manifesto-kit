@@ -4,7 +4,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILL = "collection/skills/roadmap";
@@ -12,11 +13,12 @@ const resources = ["scripts/roadmap.py", "scripts/test_roadmap.py", "assets/temp
   "references/format.md", "agents/openai.yaml"];
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
 
-test("Roadmap installs complete runnable copies for both providers", () => {
+test("Roadmap installs complete runnable copies for both providers", async () => {
   const dir = mkdtempSync(join(tmpdir(), "akt-roadmap-"));
   try {
     assert.match(run(["list"]), /roadmap/);
     run(["sync", "roadmap", "--provider", "claude,codex", "--dest", dir]);
+    const suites = [];
     for (const base of [".claude/skills", ".agents/skills"]) {
       const installed = join(dir, base, "roadmap");
       for (const resource of ["SKILL.md", ...resources]) {
@@ -27,10 +29,11 @@ test("Roadmap installs complete runnable copies for both providers", () => {
         assert.equal(readFileSync(join(installed, resource), "utf8"), expected, resource);
       }
       // the skill's own model-free tests, run from the installed copy
-      execFileSync("python3", ["-B", "-m", "unittest", "discover", "-s", join(installed, "scripts")], {
-        encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" }, stdio: "pipe",
-      });
+      suites.push(promisify(execFile)("python3", ["-B", "-m", "unittest", "discover", "-s", join(installed, "scripts")], {
+        encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+      }));
     }
+    await Promise.all(suites); // both copies at the same time
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

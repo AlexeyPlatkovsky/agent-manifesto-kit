@@ -1,0 +1,8 @@
+{
+  "includes": [
+    "blender-asset",
+    "blender-mocap-retarget",
+    "blender-model-from-sheet",
+    "visual-reviewer"
+  ]
+}

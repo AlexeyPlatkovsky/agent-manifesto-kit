@@ -10,7 +10,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const CLI = join(ROOT, "dist/cli.js");
 const VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"))).version;
 const BUNDLE = "collection/bundles/blender-3d";
-const ASSET = `${BUNDLE}/skills/blender-asset`;
+const ASSET = "collection/skills/blender-asset";
 
 function run(args, cwd = ROOT) {
   return execFileSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8" });
@@ -26,10 +26,10 @@ test("Blender profiles sync to both providers and preserve a locally adapted wor
         assert.equal(readFileSync(join(dir, base, "blender-asset", resource), "utf8"),
           readFileSync(join(ROOT, ASSET, resource), "utf8"));
       }
-      assert.ok(existsSync(join(dir, base, "blender-reference-model/scripts/mesh_report.py")));
+      assert.ok(existsSync(join(dir, base, "blender-model-from-sheet/scripts/mesh_report.py")));
       assert.ok(existsSync(join(dir, base, "blender-mocap-retarget/scripts/verify_gltf.py")));
-      for (const reference of ["blender-reference-model/references/organic-forms.md",
-        "blender-reference-model/references/pitfalls.md", "blender-mocap-retarget/references/pitfalls.md"]) {
+      for (const reference of ["blender-model-from-sheet/references/organic-forms.md",
+        "blender-model-from-sheet/references/pitfalls.md", "blender-mocap-retarget/references/pitfalls.md"]) {
         assert.ok(existsSync(join(dir, base, reference)), reference);
       }
     }
@@ -56,7 +56,7 @@ test("Blender nested workflow and executable helpers ship in the npm package", (
     writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
     mkdirSync(join(dir, "collection"));
     cpSync(join(ROOT, "collection/.npmignore"), join(dir, "collection/.npmignore"));
-    cpSync(join(ROOT, BUNDLE), join(dir, BUNDLE), { recursive: true });
+    for (const path of [BUNDLE, "collection/skills", "collection/agents"]) cpSync(join(ROOT, path), join(dir, path), { recursive: true });
     mkdirSync(join(dir, ASSET, "scripts/__pycache__"), { recursive: true });
     writeFileSync(join(dir, ASSET, "scripts/__pycache__/task_state.pyc"), "fixture");
     const [preview] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
@@ -65,9 +65,9 @@ test("Blender nested workflow and executable helpers ship in the npm package", (
     assert.equal(preview.version, VERSION);
     const paths = new Set(preview.files.map(({ path }) => path));
     for (const path of [`${ASSET}/SKILL.md`, `${ASSET}/workflows/asset.yml`,
-      `${ASSET}/scripts/task_state.py`, `${ASSET}/scripts/record_run.py`, `${BUNDLE}/README.md`,
-      `${BUNDLE}/agents/visual-reviewer.md`,
-      `${BUNDLE}/skills/blender-mocap-retarget/scripts/verify_gltf.py`]) {
+      `${ASSET}/scripts/task_state.py`, `${ASSET}/scripts/record_run.py`, `${BUNDLE}/README.md`, `${BUNDLE}/bundle.json`,
+      "collection/agents/visual-reviewer.md",
+      "collection/skills/blender-mocap-retarget/scripts/verify_gltf.py"]) {
       assert.ok(paths.has(path), `missing ${path}`);
     }
     assert.ok(![...paths].some((p) => p.includes("__pycache__") || p.endsWith(".pyc")));

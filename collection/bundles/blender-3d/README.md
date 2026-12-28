@@ -25,7 +25,7 @@ set an explicit initial ceiling; later increases require a user decision.
 | `blender-asset/workflows/asset.yml` | Declarative profile selection, stage sequencing, review and completion rules |
 | `blender-asset/scripts/task_state.py` | Compact task handoff, file-dependent evidence and repair reservations |
 | `blender-asset/scripts/record_run.py` | Per-phase usage journal with parent/child identities and unknown-value coverage |
-| `blender-reference-model` skill and scripts | Measurements, matched renders, identity details and mesh diagnostics |
+| `blender-model-from-sheet` skill and scripts | Measurements, matched renders, identity details and mesh diagnostics |
 | `blender-mocap-retarget` skill and scripts | Appearance preservation, source-motion comparison, motion and export checks |
 | `visual-reviewer` agent | Read-only image review with at most five ranked findings |
 

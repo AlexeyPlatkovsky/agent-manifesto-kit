@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const blender = process.env.BLENDER || 'blender';
 const available = spawnSync(blender, ['--version'], { encoding: 'utf8' }).status === 0;
-const scripts = fileURLToPath(new URL('../collection/bundles/blender-3d/skills/blender-mocap-retarget/scripts/', import.meta.url));
+const scripts = fileURLToPath(new URL('../collection/skills/blender-mocap-retarget/scripts/', import.meta.url));
 const fixture = fileURLToPath(new URL('./fixtures/blender-checks.py', import.meta.url));
-const meshScript = fileURLToPath(new URL('../collection/bundles/blender-3d/skills/blender-reference-model/scripts/mesh_report.py', import.meta.url));
+const meshScript = fileURLToPath(new URL('../collection/skills/blender-model-from-sheet/scripts/mesh_report.py', import.meta.url));
 
 function run(script, args, blend) {
   const result = spawnSync(blender, ['-b', '--factory-startup', ...(blend ? [blend] : []),

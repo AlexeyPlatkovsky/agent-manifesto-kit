@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { findBundle, findCapability, packageRoot, type Capability } from "../catalog.js";
-import { destinationFor, type Provider } from "../providers.js";
-import { lint, transform } from "../portability.js";
-import { renderFile } from "./adopt.js";
+import { findBundle, findCapability, missingAlone, packageRoot, scanBundles, type Capability } from "../catalog.js";
+import type { Provider } from "../providers.js";
+import { lint } from "../portability.js";
+import { describeRename, readRenames, type Rename } from "../renames.js";
+import { renderCapability } from "../render.js";
 
 export type SyncProvider = Extract<Provider, "claude" | "codex">;
 export const SYNC_PROVIDERS: readonly SyncProvider[] = ["claude", "codex"];
@@ -15,8 +16,10 @@ export interface SyncOptions {
   names: string[];
   /** Names to drop from the sync set; their unmodified files are removed. */
   remove?: string[];
-  /** Providers to write; defaults to the lock file's providers, then claude and codex. */
+  /** Providers this run writes; defaults to the lock file's providers, then claude and codex. Others are left alone. */
   providers?: SyncProvider[];
+  /** Providers to drop from the project; their unmodified files are removed. */
+  dropProviders?: SyncProvider[];
   projectRoot: string;
   /** Overwrite locally modified or unowned files instead of keeping them. */
   force?: boolean;
@@ -35,6 +38,8 @@ interface Lock {
   kitVersion: string;
   providers: SyncProvider[];
   items: string[];
+  /** Items synced to fewer providers than `providers` lists. */
+  itemProviders?: Record<string, SyncProvider[]>;
   files: Record<string, LockEntry>;
 }
 
@@ -43,6 +48,9 @@ interface Desired {
   item: string;
   provider: SyncProvider;
 }
+
+/** The sync set: item name -> the providers it is synced to. */
+type SyncSet = Map<string, Set<SyncProvider>>;
 
 const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 /** Lock paths are project-relative with forward slashes, stable across platforms. */
@@ -64,24 +72,13 @@ function kitVersion(kitRoot: string): string {
   }
 }
 
-function walkFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") || entry.name === "__pycache__") continue;
-    const p = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walkFiles(p));
-    else out.push(p);
-  }
-  return out;
-}
-
 /** Resolve a sync-set name to the skills and agents it contributes. */
 function resolveItem(name: string, kitRoot: string): Capability[] | string {
   const bundle = findBundle(name, kitRoot);
   if (bundle) {
-    const other = bundle.items.filter((i) => i.type !== "skill" && i.type !== "agent");
+    const other = [...bundle.items.filter((i) => i.type !== "skill" && i.type !== "agent").map((i) => `${i.type} ${i.name}`), ...bundle.extras];
     if (other.length > 0) {
-      console.warn(`warning: bundle "${name}" also has ${other.map((i) => `${i.type} ${i.name}`).join(", ")}; sync covers skills and agents only — use "agentkit adopt ${name}" for the rest.`);
+      console.warn(`warning: bundle "${name}" also has ${other.join(", ")}; sync covers skills and agents only — use "agentkit adopt ${name}" for the rest.`);
     }
     return bundle.items.filter((i) => i.type === "skill" || i.type === "agent");
   }
@@ -90,22 +87,29 @@ function resolveItem(name: string, kitRoot: string): Capability[] | string {
   if (!match) return `no capability or bundle named "${name}"`;
   if (match.bundle) return `"${name}" belongs to bundle "${match.bundle}"; sync the bundle instead`;
   if (match.type !== "skill" && match.type !== "agent") return `"${name}" is a ${match.type}; sync covers skills and agents only`;
+  const missing = missingAlone(match, scanBundles(kitRoot));
+  if (missing) console.warn(`note: ${missing}`);
   return [match];
 }
 
-function render(cap: Capability, item: string, provider: SyncProvider, projectRoot: string, out: Map<string, Desired>): void {
-  const target = destinationFor(cap, provider, projectRoot);
-  const add = (abs: string, content: Buffer) => out.set(lockPath(projectRoot, abs), { content, item, provider });
-  if (cap.isDir) {
-    for (const file of walkFiles(cap.sourceCopyPath)) {
-      const dest = join(target, relative(cap.sourceCopyPath, file));
-      if (file.endsWith(".md")) add(dest, Buffer.from(transform(readFileSync(file, "utf8"), provider)));
-      else add(dest, readFileSync(file));
-    }
-  } else {
-    add(target, Buffer.from(renderFile(cap, readFileSync(cap.sourceCopyPath, "utf8"), provider)));
+/** Point the set's former names at their current ones for the providers of this run; returns the files to leave behind. */
+function applyRenames(set: SyncSet, renames: Map<string, Rename>, providers: SyncProvider[]): Set<string> {
+  const abandoned = new Set<string>();
+  for (const [name, targets] of [...set]) {
+    const rename = renames.get(name);
+    const moved = providers.filter((p) => targets.has(p));
+    if (!rename || moved.length === 0) continue;
+    console.warn(`${rename.to ? "renamed" : "removed"}: ${describeRename(rename)}`);
+    for (const p of moved) targets.delete(p);
+    if (targets.size === 0) set.delete(name);
+    if (rename.to) set.set(rename.to, new Set([...(set.get(rename.to) ?? []), ...moved]));
+    else if (rename.keepFiles) abandoned.add(name);
   }
+  return abandoned;
 }
+
+/** `.claude/skills/x/scripts/a.py` -> `.claude/skills/x`: a skill is kept or removed as a whole. */
+const unitOf = (rel: string) => /^(.+?\/skills\/[^/]+)\//.exec(rel)?.[1] ?? rel;
 
 function removeEmptyParents(projectRoot: string, abs: string): void {
   let dir = dirname(abs);
@@ -131,28 +135,79 @@ export function sync(opts: SyncOptions): number {
     return 1;
   }
 
-  const remove = new Set(opts.remove ?? []);
-  const items = [...new Set([...(lock?.items ?? []), ...opts.names])].filter((n) => !remove.has(n));
-  const unknownRemovals = [...remove].filter((n) => !(lock?.items ?? []).includes(n) && !opts.names.includes(n));
-  if (unknownRemovals.length > 0) console.warn(`warning: not in the sync set: ${unknownRemovals.join(", ")}`);
-  const providers = opts.providers ?? lock?.providers ?? [...SYNC_PROVIDERS];
-  if (items.length === 0 && !lock) {
+  const drop = opts.dropProviders ?? [];
+  const clash = drop.filter((p) => opts.providers?.includes(p));
+  if (clash.length > 0) {
+    console.error(`sync: ${clash.join(", ")} cannot be both synced and dropped.`);
+    return 1;
+  }
+  const providers = (opts.providers ?? lock?.providers ?? [...SYNC_PROVIDERS]).filter((p) => !drop.includes(p));
+  const touched = new Set([...providers, ...drop]);
+  const renames = readRenames(kitRoot);
+
+  const set: SyncSet = new Map((lock?.items ?? []).map((n) => [n, new Set(lock?.itemProviders?.[n] ?? lock?.providers)]));
+  const remove = opts.remove ?? [];
+  const removed = new Set<string>();
+  const applyRemovals = () => {
+    for (const name of remove) {
+      const targets = set.get(name);
+      if (!targets) continue;
+      removed.add(name);
+      for (const p of touched) targets.delete(p);
+      if (targets.size === 0) set.delete(name);
+    }
+  };
+  for (const name of opts.names) {
+    const rename = renames.get(name);
+    if (rename && !rename.to && !set.has(name)) {
+      console.error(`sync: ${describeRename(rename)}.`);
+      return 1;
+    }
+    set.set(name, new Set([...(set.get(name) ?? []), ...providers]));
+  }
+  // "sync --provider claude" without names brings the whole set to that provider.
+  if (opts.providers && opts.names.length === 0 && remove.length === 0 && drop.length === 0) {
+    for (const targets of set.values()) for (const p of providers) targets.add(p);
+  }
+  for (const [name, targets] of [...set]) {
+    for (const p of drop) targets.delete(p);
+    if (targets.size === 0) set.delete(name);
+  }
+  // A name is removed as the lock file spells it, and again by its current name.
+  applyRemovals();
+  const abandoned = applyRenames(set, renames, providers);
+  applyRemovals();
+  for (const name of remove.filter((n) => !removed.has(n))) {
+    const to = renames.get(name)?.to;
+    console.warn(`warning: not in the sync set: ${name}${to ? ` (now "${to}")` : ""}`);
+  }
+  if (set.size === 0 && !lock) {
     console.error('sync: nothing to sync. Name capabilities or bundles, e.g. "agentkit sync blender-3d".');
     return 1;
   }
 
   const desired = new Map<string, Desired>();
-  for (const item of items) {
+  const linted = new Set<string>();
+  for (const [item, targets] of set) {
+    const wanted = providers.filter((p) => targets.has(p));
+    if (wanted.length === 0) continue;
     const caps = resolveItem(item, kitRoot);
     if (typeof caps === "string") {
       console.error(`sync: ${caps}. Run "agentkit list" to see options.`);
       return 1;
     }
     for (const cap of caps) {
-      for (const f of lint(readFileSync(cap.sourcePath, "utf8"))) {
-        console.warn(`warning: ${cap.name}:${f.line} contains "${f.token}" — review before relying on it.`);
+      if (!linted.has(cap.sourcePath)) {
+        linted.add(cap.sourcePath);
+        for (const f of lint(readFileSync(cap.sourcePath, "utf8"))) {
+          console.warn(`warning: ${cap.name}:${f.line} contains "${f.token}" — review before relying on it.`);
+        }
       }
-      for (const provider of providers) render(cap, item, provider, projectRoot, desired);
+      for (const provider of wanted) {
+        for (const [abs, content] of renderCapability(cap, provider, projectRoot)) {
+          desired.set(lockPath(projectRoot, abs), { content, item, provider });
+        }
+      }
     }
   }
 
@@ -189,23 +244,35 @@ export function sync(opts: SyncOptions): number {
     }
   }
 
-  for (const [rel, entry] of Object.entries(lock?.files ?? {})) {
-    if (desired.has(rel)) continue;
-    const abs = join(projectRoot, rel);
-    if (!existsSync(abs)) continue;
-    if (sha256(readFileSync(abs)) === entry.sha256 || opts.force) {
+  const stale = Object.entries(lock?.files ?? {}).filter(([rel]) => !desired.has(rel));
+  for (const [rel, entry] of stale.filter(([, e]) => !touched.has(e.provider))) files[rel] = entry;
+  const gone = stale.filter(([rel, e]) => touched.has(e.provider) && !abandoned.has(e.item) && existsSync(join(projectRoot, rel)));
+  // One edited file keeps the rest of its skill, unless the skill itself is still synced and only this file left it.
+  const live = new Set([...desired.keys()].map(unitOf));
+  const edited = gone.filter(([rel, e]) => !opts.force && sha256(readFileSync(join(projectRoot, rel))) !== e.sha256).map(([rel]) => rel);
+  const keptUnits = new Set(edited.map(unitOf).filter((unit) => !live.has(unit)));
+  for (const [rel, entry] of gone) {
+    if (edited.includes(rel)) {
+      const to = renames.get(entry.item)?.to;
+      report.kept.push(`${rel} (modified locally; no longer synced, left in place${to ? `; move your changes to ${to}` : ""})`);
+    } else if (!keptUnits.has(unitOf(rel))) {
+      const abs = join(projectRoot, rel);
       if (!opts.dryRun) {
         unlinkSync(abs);
         removeEmptyParents(projectRoot, abs);
       }
       report.removed.push(rel);
-    } else {
-      report.kept.push(`${rel} (modified locally; no longer synced, left in place)`);
     }
   }
 
+  const items = [...set.keys()];
+  const left = [...new Set([...(lock?.providers ?? []), ...providers])].filter((p) => !drop.includes(p));
   if (!opts.dryRun) {
-    const next: Lock = { version: 1, kitVersion: kitVersion(kitRoot), providers, items, files };
+    const partial = Object.fromEntries([...set].filter(([, t]) => left.some((p) => !t.has(p))).map(([n, t]) => [n, left.filter((p) => t.has(p))]));
+    const next: Lock = {
+      version: 1, kitVersion: kitVersion(kitRoot), providers: left, items,
+      ...(Object.keys(partial).length > 0 ? { itemProviders: partial } : {}), files,
+    };
     writeFileSync(join(projectRoot, LOCK_FILE), JSON.stringify(next, null, 2) + "\n");
   }
 
@@ -215,10 +282,12 @@ export function sync(opts: SyncOptions): number {
   for (const rel of report.removed) console.log(`${prefix}- ${rel}`);
   for (const rel of report.kept) console.warn(`${prefix}! kept ${rel}`);
   console.log(
-    `${prefix}Synced ${items.length} item(s) for ${providers.join(", ")} -> ${projectRoot}: ` +
+    `${prefix}Synced ${items.filter((n) => providers.some((p) => set.get(n)?.has(p))).length} item(s) for ${providers.join(", ")} -> ${projectRoot}: ` +
       `${report.created.length} created, ${report.updated.length} updated, ${report.unchanged} unchanged, ` +
       `${report.removed.length} removed, ${report.kept.length} kept.`,
   );
+  const others = left.filter((p) => !touched.has(p));
+  if (others.length > 0) console.log(`Files for ${others.join(", ")} were left as they are; "--drop-provider ${others[0]}" removes them.`);
   if (report.kept.length > 0) console.warn("Kept files were not overwritten; review them, or rerun with --force to replace them.");
   return report.kept.length > 0 ? 1 : 0;
 }

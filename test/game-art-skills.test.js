@@ -4,7 +4,8 @@ import { cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { promisify } from "node:util";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILLS = {
@@ -12,21 +13,21 @@ const SKILLS = {
     "references/kit-and-layout.md", "references/assets.md", "references/defect-pass.md",
     "references/assembly-and-look.md", "scripts/snapshot.sh", "scripts/grid_overlay.py", "scripts/crop.py",
     "scripts/blend.py", "scripts/test_tools.py", "agents/openai.yaml"],
-  "machine-builder": ["assets/spec.example.yaml", "scripts/validate.py", "scripts/solidkit.py", "scripts/section.py",
+  "blender-machine": ["assets/spec.example.yaml", "scripts/validate.py", "scripts/solidkit.py", "scripts/section.py",
     "scripts/mesh_fidelity.py", "references/brief.md", "references/solids.md", "references/generated-mesh.md",
     "references/field-lessons.md", "references/foundations.md", "references/concept.md", "references/profiles.md",
     "references/blueprint.md", "references/detailing.md", "references/review.md",
     "references/export-and-validation.md", "references/game-mesh.md", "scripts/snapshot.sh", "agents/openai.yaml"],
-  "concept-asset-builder": ["references/reference-and-spec.md", "references/wear-description.md",
+  "blender-hero-prop": ["references/reference-and-spec.md", "references/wear-description.md",
     "references/build-and-transfer.md", "references/review.md", "references/wear-language.md", "references/field-lessons.md",
     "references/examples/postbox_blender.py", "assets/templates/agent_brief.md", "assets/templates/rubric.json",
     "assets/templates/zones.json", "scripts/init_workspace.sh", "scripts/wear_stats.py", "scripts/overlay_masks.py", "scripts/codex_review.sh",
     "scripts/measure_silhouette.py", "scripts/blender/studio.py", "scripts/threejs/studio.js", "scripts/godot/capture.gd",
     "scripts/test_tools.py", "agents/openai.yaml"],
-  "realistic-reference-blender": ["references/production.md", "references/tools.md", "scripts/algorithms.py",
+  "blender-realistic-model": ["references/production.md", "references/tools.md", "scripts/algorithms.py",
     "scripts/audit.py", "scripts/landmarks.py", "agents/openai.yaml"],
 };
-const PY_TESTED = new Set(["concept-scene-builder", "concept-asset-builder"]);
+const PY_TESTED = new Set(["concept-scene-builder", "blender-hero-prop"]);
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
 const python = (args) => execFileSync("python3", ["-B", ...args], {
   encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" }, stdio: "pipe",
@@ -35,12 +36,13 @@ const blender = process.env.BLENDER || "blender";
 const blenderAvailable = spawnSync(blender, ["--version"], { encoding: "utf8" }).status === 0;
 
 for (const [name, resources] of Object.entries(SKILLS)) {
-  test(`${name} installs complete copies for both providers and passes lint`, () => {
+  test(`${name} installs complete copies for both providers and passes lint`, async () => {
     const dir = mkdtempSync(join(tmpdir(), `akt-${name}-`));
     try {
       assert.match(run(["list"]), new RegExp(name));
       assert.match(run(["lint", name]), /No breaking provider-specific tokens found/);
       run(["sync", name, "--provider", "claude,codex", "--dest", dir]);
+      const suites = [];
       for (const base of [".claude/skills", ".agents/skills"]) {
         const installed = join(dir, base, name);
         for (const resource of ["SKILL.md", ...resources]) {
@@ -50,11 +52,13 @@ for (const [name, resources] of Object.entries(SKILLS)) {
             ? source.replaceAll(".claude/skills/", ".agents/skills/") : source;
           assert.equal(readFileSync(join(installed, resource), "utf8"), expected, resource);
         }
-        if (PY_TESTED.has(name)) python(["-m", "unittest", "discover", "-s", join(installed, "scripts")]);
+        if (PY_TESTED.has(name)) suites.push(promisify(execFile)("python3", ["-B", "-m", "unittest", "discover", "-s", join(installed, "scripts")],
+          { encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }));
         else for (const script of resources.filter((r) => r.endsWith(".py"))) {
           python(["-c", "import ast,sys; ast.parse(open(sys.argv[1]).read())", join(installed, script)]);
         }
       }
+      await Promise.all(suites); // both copies at the same time
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -78,13 +82,13 @@ for (const [name, resources] of Object.entries(SKILLS)) {
   });
 }
 
-test("machine-builder validate.py passes a sound unit and fails a colliding one", {
+test("blender-machine validate.py passes a sound unit and fails a colliding one", {
   skip: blenderAvailable || process.env.BLENDER ? false : `Blender unavailable (${blender}); set BLENDER or add blender to PATH`,
   timeout: 180000,
 }, () => {
   const dir = mkdtempSync(join(tmpdir(), "akt-machine-validate-"));
-  const fixture = fileURLToPath(new URL("./fixtures/machine-builder-unit.py", import.meta.url));
-  const validate = join(ROOT, "collection/skills/machine-builder/scripts/validate.py");
+  const fixture = fileURLToPath(new URL("./fixtures/blender-machine-unit.py", import.meta.url));
+  const validate = join(ROOT, "collection/skills/blender-machine/scripts/validate.py");
   const blend = (args) => spawnSync(blender, ["-b", "--factory-startup", ...args], { encoding: "utf8", timeout: 60000 });
   try {
     const spec = join(dir, "spec.json");
@@ -130,13 +134,13 @@ test("machine-builder validate.py passes a sound unit and fails a colliding one"
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("machine-builder validate.py sees joint collisions, poses the rig does not reach and clip frames", {
+test("blender-machine validate.py sees joint collisions, poses the rig does not reach and clip frames", {
   skip: blenderAvailable || process.env.BLENDER ? false : `Blender unavailable (${blender}); set BLENDER or add blender to PATH`,
   timeout: 240000,
 }, () => {
   const dir = mkdtempSync(join(tmpdir(), "akt-machine-joints-"));
-  const fixture = fileURLToPath(new URL("./fixtures/machine-builder-unit.py", import.meta.url));
-  const validate = join(ROOT, "collection/skills/machine-builder/scripts/validate.py");
+  const fixture = fileURLToPath(new URL("./fixtures/blender-machine-unit.py", import.meta.url));
+  const validate = join(ROOT, "collection/skills/blender-machine/scripts/validate.py");
   const blend = (args) => spawnSync(blender, ["-b", "--factory-startup", ...args], { encoding: "utf8", timeout: 60000 });
   const check = (mode, name, spec) => {
     const file = join(dir, `${mode}.blend`);
@@ -182,12 +186,12 @@ test("machine-builder validate.py sees joint collisions, poses the rig does not 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("machine-builder mesh_fidelity.py counts kept vertices and surface deviation", {
+test("blender-machine mesh_fidelity.py counts kept vertices and surface deviation", {
   skip: blenderAvailable || process.env.BLENDER ? false : `Blender unavailable (${blender}); set BLENDER or add blender to PATH`,
   timeout: 120000,
 }, () => {
-  const fixture = fileURLToPath(new URL("./fixtures/machine-builder-fidelity.py", import.meta.url));
-  const scripts = join(ROOT, "collection/skills/machine-builder/scripts");
+  const fixture = fileURLToPath(new URL("./fixtures/blender-machine-fidelity.py", import.meta.url));
+  const scripts = join(ROOT, "collection/skills/blender-machine/scripts");
   const result = spawnSync(blender, ["-b", "--factory-startup", "--python-exit-code", "1", "--python", fixture, "--", scripts],
     { encoding: "utf8", timeout: 60000 });
   assert.equal(result.status, 0, result.stdout + result.stderr);
