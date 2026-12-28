@@ -11,7 +11,7 @@ capabilities (such as the SDD bundle) to any project.
 
 | Item | Type | Path | Depends on |
 | --- | --- | --- | --- |
-| `kit-adopt` | skill | `skills/kit-adopt/` | `capability-portability` concept |
+| `kit-adopt` | skill | `../../skills/kit-adopt/` | `capability-portability` concept |
 | `kit-adopt` | pipeline | `pipelines/kit-adopt.md` | `kit-adopt` skill |
 | `recommended-companions` | convention | `conventions/recommended-companions.md` | — |
 
@@ -30,7 +30,8 @@ capabilities (such as the SDD bundle) to any project.
 
 ## How to copy
 
-- Copy `collection/bundles/kit-adopt/` into your kit working area, then run the `kit-adopt`
-  pipeline to install other bundles into a target project.
+- `agentkit adopt kit-adopt` installs the skill, the pipeline and the convention; then run the `kit-adopt`
+  pipeline to install other bundles into a target project. The pipeline and the convention stay in this folder: the
+  pipeline has the skill's name and only sequences it.
 - The skill can also be used on its own for a single install without the detect/verify
   routing.

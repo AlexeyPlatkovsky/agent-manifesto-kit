@@ -1,6 +1,7 @@
 # Skill Template
 
-Use this template for skills under `collection/skills/`, `collection/bundles/*/skills/` and `.claude/skills/`.
+Use this template for skills under `collection/skills/` and `.claude/skills/`. A bundle owns no skills: it lists them in
+its `bundle.json`. A skill that depends on Blender starts with `blender-`.
 
 A skill is a directory with a required `SKILL.md`: YAML frontmatter, then Markdown instructions. Readers are
 current frontier models (2026: Claude 5, GPT-6, Gemini 4). Write what they cannot know, not how to work well.

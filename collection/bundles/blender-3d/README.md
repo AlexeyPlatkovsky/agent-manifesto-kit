@@ -1,7 +1,25 @@
 # Blender 3D
 
-A portable Blender asset workflow with effort matched to the task. Use the same bundle for a
-small prop, a reference-matched game asset, or a complex model with animation and engine checks.
+Everything for 3D work in Blender: models from a sheet, from photos or from concept art, machines, voxel characters,
+motion on a rig, scenes, and the checks around them, with effort matched to the task. Start with `blender-asset`: it
+chooses the skill and the effort.
+
+## Which skill for what
+
+| You have | Skill |
+| --- | --- |
+| A brief for a simple prop, or a fix to an existing asset | `blender-asset` |
+| A sheet with views of an object, character or creature | `blender-model-from-sheet` |
+| Photos of a subject that must look real | `blender-realistic-model` |
+| Concept art of one prop or building part | `blender-hero-prop` (also a Three.js route without Blender) |
+| A mech, vehicle, aircraft or turret | `blender-machine` |
+| A voxel-styled character | `blender-voxel-character` |
+| A clip that must play on a rig | `blender-mocap-retarget` |
+| A whole environment | `concept-scene-builder` |
+| No clip yet | `free-animations` (free libraries), `mixamo` (auto-rig and clips) |
+| No model, texture or sky yet | `free-3d-assets` |
+| Versions to compare | `compare-page` |
+| A render that needs a fresh pair of eyes | `visual-reviewer` agent |
 
 ## Profiles
 
@@ -17,19 +35,17 @@ retargeting and engine export add their own criteria to any profile; they do not
 The calling agent chooses the smallest suitable profile and records why. Project budgets may
 set an explicit initial ceiling; later increases require a user decision.
 
-## Contents
+## What the workflow is made of
 
 | Item | Purpose |
 | --- | --- |
-| `blender-asset` skill | Entry capability for a build or focused revision, with or without a reference |
 | `blender-asset/workflows/asset.yml` | Declarative profile selection, stage sequencing, review and completion rules |
 | `blender-asset/scripts/task_state.py` | Compact task handoff, file-dependent evidence and repair reservations |
 | `blender-asset/scripts/record_run.py` | Per-phase usage journal with parent/child identities and unknown-value coverage |
-| `blender-reference-model` skill and scripts | Measurements, matched renders, identity details and mesh diagnostics |
-| `blender-mocap-retarget` skill and scripts | Appearance preservation, source-motion comparison, motion and export checks |
-| `visual-reviewer` agent | Read-only image review with at most five ranked findings |
+| `blender-model-from-sheet` scripts | Measurements, matched renders, outline overlap with a 95 % gate, crossing parts, mesh checks |
+| `blender-mocap-retarget` scripts | Appearance preservation, source-motion comparison, motion and export checks |
 
-The complete bundle is the supported installation unit. The YAML is read by the calling agent;
+Each skill also installs alone and says what to do when another one is missing. The YAML is read by the calling agent;
 it is not an executable orchestrator. No always-on hooks, automatic teams or fixed model presets
 are installed. Machine paths, model/effort preferences, task state and usage logs belong in the
 consumer project, outside the synced skill directories.
@@ -45,7 +61,7 @@ the normal sync conflict rules. Use `agentkit adopt blender-3d --provider <provi
 one-off copy intended for local adaptation. No CLI changes are needed for these profiles.
 
 - Install [Blender](https://www.blender.org/download/), verify `blender --version`.
-  Current fixture validation uses Blender 5.2.1 LTS; other versions need project verification.
+  The shipped scripts were run with Blender 5.2.1 LTS and 5.3.1; other versions need project verification.
 - Install [Python 3](https://www.python.org/downloads/), verify `python3 --version`.
   State and usage helpers use only its standard library. Image tools need
   `python3 -m pip install Pillow numpy`; verify `python3 -c "import PIL, numpy"`.

@@ -49,13 +49,14 @@ Do not advance past a stage whose expected visible artifact is missing.
 
 ## Authority Sources
 
-- the `qa-verification` convention
+- `.claude/conventions/qa-verification.md`
 - project test conventions, docs, package scripts, CI config, and nearby tests
 - failure artifacts and the expected behavior source
 
 ## Stop Conditions
 
 - The failing test, command, or artifact cannot be identified.
+- A skill or agent of a stage is not installed. `agentkit adopt qa-automation` installs them all.
 - Required dependencies, services, browsers, or credentials are unavailable.
 - The likely fix requires a product decision outside the approved task.
 - Verification is blocked and no meaningful alternate validation path exists.

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const SCRIPTS = fileURLToPath(new URL("../collection/bundles/blender-3d/skills/blender-asset/scripts/", import.meta.url));
+const SCRIPTS = fileURLToPath(new URL("../collection/skills/blender-asset/scripts/", import.meta.url));
 const opts = { skip: spawnSync("python3", ["--version"]).status === 0 ? false : "python3 not available" };
 
 function withTmp(fn) {

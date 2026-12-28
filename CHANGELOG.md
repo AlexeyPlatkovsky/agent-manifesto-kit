@@ -4,6 +4,92 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 3.0.0 - 2026-12-28
+
+One shared pool holds every skill, and a bundle is only a list. The same skill can be in several bundles, installing one
+bundle never overwrites another, and what depends on Blender starts with `blender-`.
+
+### Migration
+
+Run `agentkit sync` once in each project. It replaces former names in `.agentkit-lock.json`, installs the skills under their
+current names, removes the unmodified old copies and prints each step.
+
+| Former name | Current name |
+| --- | --- |
+| `machine-builder` | `blender-machine` |
+| `concept-asset-builder` | `blender-hero-prop` |
+| `realistic-reference-blender` | `blender-realistic-model` |
+| `blender-reference-model` | `blender-model-from-sheet` |
+
+- Names that left in 2.0.0 no longer stop a sync: they are replaced or dropped with the reason.
+- A skill with a locally edited file stays whole under its old name; the report says where to move the changes.
+- Copies made with `agentkit adopt` are in no lock file; delete the old folders by hand.
+- A script that relied on `agentkit sync --provider claude` to delete the Codex files needs `--drop-provider codex` now.
+- Projects with the `game-dev` bundle: run `install.py --force-file` of `game-dev-setup` for `delegate.py`, `gamedev_config.py` and
+  `prompts/code_review.md` to refresh the copies in `tools/game-dev/`.
+- Projects with a `roadmap` page: build it once more, it was missing the items that Taskpilot archives.
+- `compare.py` of `blender-model-from-sheet` exits with 0 (passed), 1 (below the limit) or 3 (as good as a sheet allows whose
+  views disagree; not a pass) and writes a nested `compare.json`. `mesh_report.py --baseline/--protect` guards approved parts.
+
+### Added
+
+- Bundles `assets` (sounds, music, models, textures, skies, animation clips) and `blender-film` (filming, and the skills it
+  hands models, motion, sound and music to).
+- `blender-film-director`: story, storyboard, camera, animatic, edit and final render of a film in Blender, with a contract for
+  the models it is given. Haze, lines, lamps, edge light, glow and trails of a shot can be changed without a new render
+  (`render --layers`, `assemble`), and `study` measures cuts and rhythm of a reference clip.
+- `blender-voxel-character`: voxel-styled characters from rigid parts on a grid.
+- `local-music-gen` and `local-audio-review`: music from ACE-Step, and quality scores and measurements of audio, both on an
+  Apple-silicon Mac.
+- `collection/renames.json`: former names, read by `sync`, `adopt` and `list`.
+- `agentkit sync --drop-provider <claude|codex>` removes a provider's synced files.
+- `agentkit list` shows for each skill the bundles that install it, and what a former name is called now.
+
+### Changed
+
+- **`blender-3d`** also lists `blender-realistic-model`, `blender-hero-prop`, `blender-machine`, `blender-voxel-character`,
+  `concept-scene-builder`, `compare-page`, `free-3d-assets`, `free-animations` and `mixamo`.
+- **`blender-model-from-sheet`** builds characters and creatures too: it traces joints and inner lines, checks for crossing
+  parts, and requires at least 95 % outline overlap per view on a clean orthographic sheet, measured by overlay. Low-poly is a
+  default that the task can change.
+- **`qa-automation`** installs `test-writer` and `playwright-cli`, which its pipelines need.
+- `agentkit sync --provider X` writes only for that provider and leaves the other one's files alone. The lock file records items
+  that are synced to fewer providers than the project uses.
+- `agentkit sync` keeps or removes a skill as a whole, and warns when a settings file still calls a script it removes.
+- `agentkit adopt` leaves a target alone that already equals the kit's version, and installs a single skill of any bundle,
+  with a note when it needs files that only the bundle has.
+- `agentkit ingest --bundle <name>` puts the item into the pool and adds it to the bundle's list.
+- **`mixamo`**: `check` tests the token, and `download` refuses an existing file and a clip name that is inexact or not unique.
+- **`free-3d-assets`** uses version 3 of the ambientCG API; version 2 gets no updates. **`free-animations`** also lists KinemIQ.
+- **`free-sounds`** no longer searches by script, because Freesound and OpenGameArt ask programs to stay out: `search` and
+  `get opengameart` are gone. A person searches in the browser; `get freesound <number>` fetches a chosen sound, and files from
+  OpenGameArt and Kenney are saved by hand and registered with `add`.
+- `free-3d-assets`, `free-animations` and `free-sounds` send the name `agentkit-assets/<version>` with their requests, as the API
+  terms of Poly Haven ask.
+- **`sfx-creator`** says at the start that the sfx-factory is a private tool of the kit's author, and has a way without it: Stable
+  Audio 3 from its publisher.
+- **`pencil-design`** follows the renamed product pen.dev and its present tools. **`playwright-cli`** uses `npx playwright cli` for a
+  local install.
+- **`astro-preview`** covers wiki subpages and the format of Reviews, and updates wikis with Claude Sonnet 5.6 by default. A model
+  written in a project's `.astro/portal.json` stays. **`compare-page`** plays the sound of video groups on request.
+- **`soft-delegation`** and the `soft-dev` bundle start Claude Opus 5.6 by default.
+- Pinned to tested versions, because newer ones break the scripts: three.js 0.187.0 in `blender-hero-prop`, build123d 0.13.0 in
+  `blender-machine`.
+- ElevenLabs skills name the model in every request, since two API defaults are switched off in early 2027, and replace the deprecated
+  commands of `dubbing` and `usage`.
+- Each ElevenLabs group installs `elevenlabs-shared` itself; `elevenlabs-core` is needed only for voices, models and usage.
+- A bundle folder with its own `skills/` or `agents/` stops the CLI with the way to fix it.
+
+### Fixed
+
+- `blender-hero-prop`: a baked part no longer paints over the edge of its neighbour in the texture.
+- `blender-mocap-retarget` and `blender-asset`: scripts that failed or measured wrongly in Blender 5.2 and 5.3.
+- `kimodo-motion`: the setup steps work again (missing submodule, model path, downloader on macOS).
+- `self-reflection` reads the compressed session logs of Codex.
+- `roadmap` shows archived items, hides deleted ones and accepts item ids in lower case.
+- `codex exec` calls of `blender-hero-prop` and `game-dev-setup` never ask for approval, so nothing can agree on the user's behalf.
+- Agents no longer carry a field that Codex reported as unknown at every sync.
+
 ## 2.0.8 - 2026-12-26
 
 ### Added
@@ -67,7 +153,7 @@ Maintain this file as part of product or release-affecting work. Release automat
 - `soft-dev`: the agent `soft-dev-executor` carries out a list of mechanical edits on a smaller model (Sonnet in Claude
   Code, `gpt-6.2-sol` in Codex).
 - `soft-delegation`: a threshold for a hand-off (about 8 of the lead's own steps), a brief template and
-  [cost notes](collection/bundles/soft-dev/skills/soft-delegation/references/cost.md).
+  [cost notes](collection/skills/soft-delegation/references/cost.md).
 
 ### Changed
 

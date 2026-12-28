@@ -33,16 +33,23 @@ implement step logic and does not emit its own output artifact.
 | 5. Features | `Skill: sdd-feature-author` (once per extracted feature) | `Skill: sdd-feature-author - output below` |
 | 6. Index | `Skill: sdd-index-sync` | `Skill: sdd-index-sync - output below` |
 | 7. Review | `Agent: sdd-spec-reviewer` | `Agent: sdd-spec-reviewer - output below` |
-| 8. Suggest companions | direct — present this bundle's `RECOMMENDS.md` companions; install any the user adopts via the kit-adopt path | a note of companions offered and which were adopted |
+| 8. Suggest companions | direct — offer the companions below; install those the user picks | a note of companions offered and which were installed |
 
 Author docs in the order the gap-analysis plan specifies (foundational docs first). Stage 8
 is opt-in and may be declined. Do not advance past a stage whose expected visible artifact is
 missing.
 
+## Companions
+
+Offer the ones the project does not have yet: `brainstorm` (scope and `idea.md`), `test-writer` (tests from
+`scenarios.md`), `test-review`, `code-reviewer` (implementation against the spec), `documentation-maintenance` and
+`prepare-release-notes`. `agentkit adopt <name>` installs one; without the CLI use the `kit-adopt` skill. The bundle's
+`RECOMMENDS.md` in the kit holds the current list; it is not copied into the project.
+
 ## Authority Sources
 
-- the `sdd-doc-set` convention
-- the bundle's templates under `templates/`
+- `.claude/conventions/sdd-doc-set.md`
+- the templates in `.claude/sdd/templates/`
 - the stage 2 gap-analysis output
 
 ## Stop Conditions
@@ -52,7 +59,8 @@ missing.
 - A doc-authoring or feature step blocks — resolve before advancing.
 - `sdd-spec-reviewer` verdict is `Needs revision` — fix the cited findings, re-run the
   affected stage and stage 6, then re-run stage 7.
-- The convention or repository root cannot be read — stop and report the missing source.
+- The repository root cannot be read — stop and report it.
+- The convention or the templates cannot be read — stop; `agentkit adopt sdd` installs them, `agentkit sync` does not.
 
 ## Output Contract
 

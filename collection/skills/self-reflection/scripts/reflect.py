@@ -14,7 +14,7 @@ import tempfile
 import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from providers import NAMES, Codex, adapter, belongs, default_roots, read  # noqa: E402
+from providers import NAMES, Codex, adapter, belongs, current, default_roots, log_size, open_log, read  # noqa: E402
 
 
 def atomic_json(path, data):
@@ -54,7 +54,7 @@ def load_state(directory, project=None):
 
 def digest(path, end):
     h = hashlib.sha256()
-    with Path(path).open('rb') as f:
+    with open_log(path) as f:
         left = end
         while left:
             chunk = f.read(min(left, 1024 * 1024))
@@ -122,7 +122,7 @@ def prepare(project, roots, state_dir, limit=None, session=None):
                     meta = source.metadata(path)
                 except ValueError:
                     # A previously reviewed file must never silently disappear on corruption.
-                    if any(s.get('path') == str(path) for s in state['sessions'].values()):
+                    if any(s.get('path') and current(s['path']) == path for s in state['sessions'].values()):
                         raise
                     warnings.append(f'Unrecognized/incomplete {name} log: {path}')
                     continue
@@ -155,7 +155,7 @@ def prepare(project, roots, state_dir, limit=None, session=None):
                 if not same:
                     raise ValueError('Reviewed prefix changed or was truncated; preserve state and investigate: '
                                      + sid + '.' + source.rewrite_hint)
-            size = path.stat().st_size
+            size = log_size(path)
             entry = {'session': sid, 'provider': name, 'parent': parent, 'subagent': meta['subagent'],
                      'created': meta.get('created'), 'reviewed_bytes': start, 'available_bytes': size,
                      'status': 'reviewed' if start == size else 'pending'}
@@ -172,6 +172,8 @@ def prepare(project, roots, state_dir, limit=None, session=None):
                                'start': start, 'end': end, 'events': count, 'sha256': digest(path, end),
                                'parent': parent, 'subagent': meta['subagent'], 'agent': meta.get('agent'),
                                'created': meta.get('created')})
+                if meta.get('history_start') is not None:
+                    ranges[-1]['history_start'] = meta['history_start']  # Codex: first record of the child's own work
                 repeats = source.repeats(path, start, end)
                 if repeats:
                     ranges[-1]['repeats'] = repeats  # records written again; evidence leaves them out

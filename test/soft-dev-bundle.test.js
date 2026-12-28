@@ -7,11 +7,12 @@ import { delimiter, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { sync } from "../dist/commands/sync.js";
-import { planActivation } from "../collection/bundles/soft-dev/skills/soft-dev-setup/scripts/setup.mjs";
+import { planActivation } from "../collection/skills/soft-dev-setup/scripts/setup.mjs";
 
-const BUNDLE = fileURLToPath(new URL("../collection/bundles/soft-dev/", import.meta.url));
-const SETUP = join(BUNDLE, "skills/soft-dev-setup/scripts/setup.mjs");
-const DELEGATE = join(BUNDLE, "skills/soft-delegation/scripts/delegate.py");
+const POOL = fileURLToPath(new URL("../collection/", import.meta.url));
+const BUNDLE = join(POOL, "bundles/soft-dev");
+const SETUP = join(POOL, "skills/soft-dev-setup/scripts/setup.mjs");
+const DELEGATE = join(POOL, "skills/soft-delegation/scripts/delegate.py");
 const BOTH = ["codex", "claude"];
 
 function tempDir(t) {
@@ -232,12 +233,12 @@ test("the helpers name a smaller model for both providers, the reviewer keeps th
 });
 
 test("only the skill holds the threshold, and it names existing helpers", () => {
-  const skill = readFileSync(join(BUNDLE, "skills/soft-delegation/SKILL.md"), "utf8");
+  const skill = readFileSync(join(POOL, "skills/soft-delegation/SKILL.md"), "utf8");
   const { agents } = on({ agents: null, claude: null });
   assert.match(skill, /Under about 8 steps: do it here/);
   assert.match(agents, /Below the skill's threshold/);
   assert.doesNotMatch(agents, /\d+ (steps|calls|of your)/);
-  for (const [, name] of skill.matchAll(/`(soft-dev-[a-z]+)`/g)) assert.ok(existsSync(join(BUNDLE, `agents/${name}.md`)), name);
+  for (const [, name] of skill.matchAll(/`(soft-dev-[a-z]+)`/g)) assert.ok(existsSync(join(POOL, `agents/${name}.md`)), name);
 });
 
 test("launcher requirements are not part of the setup for subagents", () => {
@@ -282,7 +283,7 @@ else if (mode === "meet") {
     if (fs.readdirSync(log).filter((f) => f.endsWith(".json")).length === 3) { clearInterval(poll); answer(); }
     else if (Date.now() > end) process.exit(4);
   }, 20);
-} else answer({ modelUsage: { "claude-opus-5-5": {} }, total_cost_usd: 0.0123 });
+} else answer({ modelUsage: { "claude-opus-5-6": {} }, total_cost_usd: 0.0123 });
 `;
 
 const POSIX = { skip: process.platform === "win32" && "the fake CLI is a POSIX script" };
@@ -320,7 +321,7 @@ function alive(pid) {
 }
 
 test("the snapshot from the skill names every changed file, tracked or not", POSIX, (t) => {
-  const command = /^git ls-files .*$/m.exec(readFileSync(join(BUNDLE, "skills/soft-delegation/SKILL.md"), "utf8"))[0];
+  const command = /^git ls-files .*$/m.exec(readFileSync(join(POOL, "skills/soft-delegation/SKILL.md"), "utf8"))[0];
   const [dir, T] = [tempDir(t), tempDir(t)];
   const sh = (line) => spawnSync("sh", ["-c", line], { cwd: dir, encoding: "utf8", env: { ...process.env, T } });
   const put = (name, text) => writeFileSync(join(dir, name), text);
@@ -344,11 +345,11 @@ test("the launcher calls claude read-only with the prompt on stdin", POSIX, (t) 
     extra: { CLAUDECODE: "1", CLAUDE_CODE_EFFORT_LEVEL: "max", ANTHROPIC_API_KEY: "login-value" },
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /worker -: ok .*models used: claude-opus-5-5; reported cost: \$0\.0123.*\nfake answer/);
+  assert.match(result.stdout, /worker -: ok .*models used: claude-opus-5-6; reported cost: \$0\.0123.*\nfake answer/);
   const [call, ...others] = calls();
   assert.equal(others.length, 0);
   assert.deepEqual(call.argv.slice(0, -1), [
-    "-p", "--model", "claude-opus-5-5", "--effort", "medium", "--restricted", "--permission-mode", "dontAsk",
+    "-p", "--model", "claude-opus-5-6", "--effort", "medium", "--restricted", "--permission-mode", "dontAsk",
     "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--no-session-persistence",
     "--disable-slash-commands", "--output-format", "json", "--tools", "Read,Glob,Grep", "--settings",
   ]);
@@ -474,7 +475,7 @@ test("the launcher's reviewer uses the criteria of the reviewer agent", POSIX, (
   const { brief, run, calls } = delegation(t);
   assert.equal(run(["run", "--role", "reviewer", "--task", brief("a.md", "fine")]).status, 0);
   const flat = (text) => text.replace(/`/g, "").replace(/\s+/g, " ").trim();
-  const agent = readFileSync(join(BUNDLE, "agents/soft-dev-reviewer.md"), "utf8");
+  const agent = readFileSync(join(POOL, "agents/soft-dev-reviewer.md"), "utf8");
   const prompt = flat(calls()[0].stdin);
   for (const heading of ["Review scope", "Output Contract"]) {
     const body = agent.split(`## ${heading}\n`)[1].split("\n## ")[0];

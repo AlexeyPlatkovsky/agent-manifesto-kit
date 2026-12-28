@@ -50,6 +50,17 @@ function assertCliFails(args, expected) {
   );
 }
 
+async function captureAsync(fn) {
+  const lines = [];
+  const saved = [console.log, console.warn, console.error];
+  console.log = console.warn = console.error = (...args) => lines.push(args.join(" "));
+  try {
+    return { code: await fn(), output: lines.join("\n") };
+  } finally {
+    [console.log, console.warn, console.error] = saved;
+  }
+}
+
 async function withTmp(fn) {
   const dir = mkdtempSync(join(tmpdir(), "akt-test-"));
   try {
@@ -59,7 +70,7 @@ async function withTmp(fn) {
   }
 }
 
-test("scanCatalog finds flat capabilities and bundle items of every type", () => {
+test("scanCatalog finds pool capabilities and bundle items of every type", () => {
   const caps = scanCatalog();
   const types = new Set(caps.map((c) => c.type));
   assert.ok(types.has("skill"));
@@ -69,9 +80,10 @@ test("scanCatalog finds flat capabilities and bundle items of every type", () =>
   assert.ok(caps.some((c) => c.type === "skill" && c.name === "brainstorm" && !c.bundle));
 });
 
-test("bundle items carry their bundle name; flat items do not", () => {
-  const docAuthor = scanCatalog().find((c) => c.name === "sdd-doc-author");
-  assert.equal(docAuthor?.bundle, "sdd");
+test("only what lives in a bundle's folder carries its name; pool items do not", () => {
+  const find = (name) => scanCatalog().find((c) => c.name === name);
+  assert.equal(find("sdd-doc-set")?.bundle, "sdd");
+  assert.equal(find("sdd-doc-author")?.bundle, undefined);
   const brainstorm = findCapability("brainstorm").match;
   assert.equal(brainstorm.bundle, undefined);
 });
@@ -108,14 +120,17 @@ test("a bundle include that is unknown, repeated or malformed is an error", asyn
     const bundle = join(dir, "collection/bundles/demo");
     mkdirSync(join(dir, "collection/skills/one"), { recursive: true });
     writeFileSync(join(dir, "collection/skills/one/SKILL.md"), "---\nname: one\ndescription: One.\n---\n");
-    mkdirSync(join(bundle, "skills/own"), { recursive: true });
-    writeFileSync(join(bundle, "skills/own/SKILL.md"), "---\nname: own\ndescription: Own.\n---\n");
+    mkdirSync(join(bundle, "pipelines"), { recursive: true });
+    writeFileSync(join(bundle, "pipelines/own.md"), "# Own\n\n## Purpose\n\nOwn.\n");
+    mkdirSync(join(bundle, "conventions"));
+    writeFileSync(join(bundle, "conventions/rules.md"), "# Rules\n");
     const includes = (value) => writeFileSync(join(bundle, "bundle.json"), typeof value === "string" ? value : JSON.stringify(value));
     includes({ includes: ["one"] });
-    assert.deepEqual(findBundle("demo", dir).items.map((i) => i.name), ["own", "one"]);
+    assert.deepEqual(findBundle("demo", dir).items.map((i) => i.name), ["own", "rules", "one"]);
     for (const [value, message] of [
       [{ includes: ["missing"] }, /demo.*"missing"/],
       [{ includes: ["own"] }, /demo.*"own"/],
+      [{ includes: ["rules"] }, /demo.*"rules"/],
       [{ includes: ["one", "one"] }, /demo.*twice/],
       [{ includes: "one" }, /demo.*list of names/],
       [{ includes: [{ name: "one" }] }, /demo.*list of names/],
@@ -209,10 +224,12 @@ test("adopt explodes bundle items into type-specific directories", async () => {
   });
 });
 
-test("adopt refuses an item that belongs to a bundle and points at the bundle", async () => {
+test("adopt installs one skill of a bundle and says what only the whole bundle brings", async () => {
   await withTmp(async (dir) => {
-    assert.equal(await adopt({ name: "sdd-doc-author", provider: "claude", projectRoot: dir }), 1);
-    assert.ok(!existsSync(join(dir, ".claude")));
+    const { code, output } = await captureAsync(() => adopt({ name: "sdd-doc-author", provider: "claude", projectRoot: dir }));
+    assert.equal(code, 0);
+    assert.ok(existsSync(join(dir, ".claude/skills/sdd-doc-author/SKILL.md")));
+    assert.match(output, /convention sdd-doc-set.*agentkit adopt sdd/);
   });
 });
 

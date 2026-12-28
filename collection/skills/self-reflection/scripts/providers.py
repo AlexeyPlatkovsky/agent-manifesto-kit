@@ -4,14 +4,18 @@
 Each adapter finds a provider's session files for a project, validates their JSONL records and turns them
 into one evidence/metrics model. All three providers append records, so reviewed positions stay byte
 offsets in the source file."""
+import atexit
 from collections import deque
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
+import subprocess
+import tempfile
 from urllib.parse import unquote, urlparse
 
 NAMES = ('codex', 'claude', 'agy')
@@ -21,9 +25,100 @@ TOKEN_KEYS = ('input_tokens', 'cache_read_input_tokens', 'cache_write_input_toke
 INVALID = object()  # a usage record that exists but cannot be counted
 
 
+# Codex replaces a log that nobody wrote to for 7 days with `<name>.jsonl.zst` and turns it back into `.jsonl` when the
+# session is resumed. Offsets and hashes always refer to the uncompressed bytes, so checkpoints survive both changes.
+ZST = '.zst'
+_unpacked = {'source': None, 'file': None}
+
+
+def zstd_reader():
+    """A context manager that opens a .zst file as a byte stream, or None without Python 3.14+ and the zstd command."""
+    try:
+        from compression import zstd
+    except ImportError:
+        zstd, command = None, shutil.which('zstd')
+        if command is None:
+            return None
+
+    @contextmanager
+    def stream(path):
+        damaged = ValueError('Damaged compressed log: ' + str(path))
+        if zstd:
+            try:
+                with zstd.open(path, 'rb') as data:
+                    yield data
+            except (EOFError, zstd.ZstdError) as error:
+                raise damaged from error
+            return
+        process = subprocess.Popen([command, '-dcq', '--', str(path)], stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        try:
+            yield process.stdout
+            # The exit code counts only when the caller read to the end.
+            if not process.stdout.read(1) and process.wait():
+                raise damaged
+        finally:
+            process.stdout.close()
+            process.kill()
+            process.wait()
+    return stream
+
+
+def current(path):
+    """The log itself, or the form Codex has turned it into since its path was recorded."""
+    path = Path(path)
+    other = path.with_name(path.name[:-len(ZST)] if path.name.endswith(ZST) else path.name + ZST)
+    return other if not path.exists() and other.exists() else path
+
+
+def open_log(path):
+    """Open a log for reading bytes. A compressed one is unpacked to a private temporary file; only the last is kept."""
+    path = current(path)
+    if path.suffix != ZST:
+        return path.open('rb')
+    stat = path.stat()
+    source = (str(path), stat.st_size, stat.st_mtime_ns)
+    if _unpacked['source'] != source:
+        stream = zstd_reader()
+        if stream is None:
+            raise ValueError('Compressed log needs Python 3.14+ or the zstd command: ' + str(path))
+        discard()
+        fd, name = tempfile.mkstemp(prefix='self-reflection-', suffix='.jsonl')
+        _unpacked['file'] = name
+        with os.fdopen(fd, 'wb') as out, stream(path) as data:
+            shutil.copyfileobj(data, out, 1 << 20)
+        _unpacked['source'] = source
+    return open(_unpacked['file'], 'rb')
+
+
+@atexit.register
+def discard():
+    if _unpacked['file'] and os.path.exists(_unpacked['file']):
+        os.unlink(_unpacked['file'])
+    _unpacked.update(source=None, file=None)
+
+
+def log_size(path):
+    with open_log(path) as f:
+        return f.seek(0, os.SEEK_END)
+
+
+def first_line(path):
+    """The first line without unpacking the rest."""
+    path = current(path)
+    if path.suffix != ZST:
+        with path.open('rb') as f:
+            return f.readline()
+    stream = zstd_reader()
+    if stream is None:
+        return b''
+    with stream(path) as data:
+        return data.readline()
+
+
 def read(path, start=0, end=None, check=None):
     """Yield (offset, end, record) for complete lines; an unfinished last line is left for the next run."""
-    with Path(path).open('rb') as f:
+    with open_log(path) as f:
         f.seek(start)
         while end is None or f.tell() < end:
             offset = f.tell()
@@ -43,7 +138,7 @@ def read(path, start=0, end=None, check=None):
 
 def lines_before(path, end, chunk=1 << 16):
     """Yield (offset, line) for the complete lines that end at or before `end`, last line first."""
-    with Path(path).open('rb') as f:
+    with open_log(path) as f:
         pos, rest = end, b''
         while pos > 0:
             size = min(chunk, pos)
@@ -111,19 +206,28 @@ class Codex:
             raise ValueError('Expected an event object with payload')
 
     def candidates(self, root, project):
-        return sorted(root.rglob('*.jsonl')), []
+        plain = sorted(root.rglob('*.jsonl'))
+        known = {str(p) for p in plain}
+        packed = [p for p in sorted(root.rglob('*.jsonl' + ZST)) if str(p)[:-len(ZST)] not in known]
+        if packed and zstd_reader() is None:
+            return plain, [f'{len(packed)} compressed Codex logs under {root} were not read; they need Python 3.14+ or the zstd command']
+        return plain + packed, []
 
     def metadata(self, path):
-        first = next(read(path, check=self.check), None)
-        if not first or first[2].get('type') != 'session_meta':
+        line = first_line(path)
+        try:
+            first = json.loads(line) if line.endswith(b'\n') else None
+        except (ValueError, UnicodeError) as error:
+            raise ValueError(f'Invalid record at {path}:0: {error}') from error
+        if not isinstance(first, dict) or first.get('type') != 'session_meta' or not isinstance(first.get('payload'), dict):
             raise ValueError('Missing complete Codex session_meta: ' + str(path))
-        meta = first[2]['payload']
+        meta = first['payload']
         if not meta.get('id') or not meta.get('cwd'):
             raise ValueError('Session metadata needs id and cwd: ' + str(path))
         source = meta.get('source')
         return {'id': meta['id'], 'cwd': [meta['cwd']], 'parent': codex_parent(meta), 'agent': None,
                 'subagent': bool(meta.get('parent_thread_id') or isinstance(source, dict) and source.get('subagent')),
-                'created': meta.get('timestamp')}
+                'created': meta.get('timestamp'), 'history_start': meta.get('subagent_history_start_ordinal')}
 
     @staticmethod
     def timestamp(event):
@@ -137,6 +241,8 @@ class Codex:
         # Copied pre-spawn history is context, not additional child work.
         if not (row.get('parent') or row.get('subagent')):
             return False
+        if type(row.get('history_start')) is int and type(event.get('ordinal')) is int:
+            return event['ordinal'] < row['history_start']  # the copies carry the child's start time
         stamp, created = event.get('timestamp'), row.get('created')
         return not stamp or not created or earlier(stamp, created)
 
@@ -154,8 +260,8 @@ class Codex:
             item.update(event='tool_output', call_id=payload.get('call_id'), text=text_of(payload.get('output', '')))
         elif kind == 'turn_context':
             item.update(event='turn', model=payload.get('model'), effort=payload.get('effort'))
-        elif kind == 'event_msg' and subtype in ('task_started', 'task_complete'):
-            item.update(event='turn', duration_ms=payload.get('duration_ms'))
+        elif kind == 'event_msg' and subtype in ('task_started', 'task_complete', 'turn_aborted'):
+            item.update(event='turn', duration_ms=payload.get('duration_ms'), text=payload.get('reason'))
         else:
             # Do not emit instruction blobs, duplicate item_completed, reasoning or credentials.
             return []

@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Writes automated tests from a requirement, acceptance criterion, bug reproduction or exploration notes without changing product code - either failing first (TDD red phase) or as coverage for existing behavior. Use when tests are the deliverable.
+description: Writes automated tests from a requirement, acceptance criterion, bug reproduction or exploration notes without changing product code - either failing first (TDD red phase) or as coverage for existing behavior. Use when tests are the deliverable. To repair a failing or flaky test use qa-test-debugger, to judge existing tests test-review.
 ---
 
 # Test Writer

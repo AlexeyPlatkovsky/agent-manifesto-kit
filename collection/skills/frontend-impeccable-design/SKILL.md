@@ -1,6 +1,6 @@
 ---
 name: frontend-impeccable-design
-description: Designs a new UI surface in real code, or polishes a built one, with one deliberate visual direction instead of the model's default look. Use for pages, components, dashboards, landing pages, game menus and HUDs, and to refine or clean up an interface; not for audits or .pen files.
+description: Designs a new UI surface in real code, or polishes a built one, with one deliberate visual direction instead of the model's default look. Use for pages, components, dashboards, landing pages, game menus and HUDs, and to refine or clean up an interface. For an accessibility or quality report use frontend-audit, for .pen files pencil-design.
 ---
 
 # Frontend Design
@@ -32,8 +32,11 @@ direction calls for it and you can say why:
 
 - cream or off-white page with a serif display face and a terracotta accent; purple gradient on white; near-black page
   with one neon accent;
+- newspaper columns with hairline rules and square corners on any subject;
 - pill-shaped buttons and badges everywhere; a small uppercase label above every heading; `01 / 02 / 03` section numbers;
-- gradient text, decorative glass, glows, a colored stripe on one side of cards;
+- one word of the headline in italics or in the accent color; details joined with middle dots; an arrow after every link;
+  monospace for ordinary labels to look technical; emoji or Unicode signs instead of icons;
+- gradient text, decorative glass, glows, hard offset shadows, a colored stripe on one side of cards;
 - rows of identical icon, heading and text cards; a hero with a big number and small stats; cards inside cards;
 - Inter, Roboto or a system stack as the only typographic idea;
 - a fade-up on every section; a modal for a step that fits in place;

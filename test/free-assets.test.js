@@ -58,7 +58,7 @@ test("unknown licences, plain http and odd names are refused", () => {
       [ASSETS, "add", file, "--page", "https://e.org", "--author", "a", "--licence", "CC-BY-NC-4.0", "--out", out],
       [ASSETS, "add", "http://e.org/a.png", "--page", "https://e.org", "--author", "a", "--licence", "MIT", "--out", out],
       [SOUNDS, "pixabay", file, "--out", out],
-      [SOUNDS, "get", "opengameart", "../x", "--out", out],
+      [SOUNDS, "get", "freesound", "../x", "--out", out],
       [ASSETS, "get", "polyhaven", "../x", "--out", out],
     ]) assert.notEqual(run(...args).status, 0, args.join(" "));
     assert.ok(!existsSync(out));
@@ -156,12 +156,35 @@ test("clips refuses FBX with a plain message", () => {
   });
 });
 
-test("both OpenGameArt labels for a credit line are read", () => {
-  const code = `import sys; sys.path.insert(0, sys.argv[1]); import sounds
-box = lambda label, text: f'<div class="field-label">{label}:</div><div class="field-items"><div class="field-item even"><p>{text}</p></div></div></div>'
-print(sounds.credit_line(box("Copyright/Attribution Notice", "Credit Ann") + box("Attribution Instructions", "Link Bob &amp; Co")))`;
-  const shown = run("-c", code, join(SKILLS, "free-sounds/scripts"));
-  assert.equal(shown.stdout.trim(), "Credit Ann Link Bob & Co", shown.stderr);
+test("no script searches Freesound or opens OpenGameArt, and requests carry a name of our own", () => {
+  inFolder((dir) => {
+    const out = join(dir, "out");
+    for (const args of [["search", "freesound", "door"], ["get", "opengameart", "some-pack", "--out", out]]) {
+      const refused = run(SOUNDS, ...args);
+      assert.equal(refused.status, 2, args.join(" "));
+      assert.match(refused.stderr, /invalid choice/);
+    }
+    // urlopen is replaced: an address that is let through is recorded, nothing leaves the computer.
+    const code = `import json, sys; sys.path.insert(0, sys.argv[1]); import ledger
+sent = []
+class Reply:
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def read(self, n): return b"x"
+ledger.urllib.request.urlopen = lambda request, timeout: sent.append(request.get_header("User-agent")) or Reply()
+refused = []
+for url in ("https://opengameart.org/a.zip", "https://www.OpenGameArt.org./a.zip", "https://notopengameart.org/a.wav", "https://freesound.org/s/1/"):
+    try: ledger.fetch(url)
+    except SystemExit as error: refused.append(str(error))
+print(json.dumps([len(refused), "browser" in refused[0], sent]))`;
+    const shown = run("-c", code, join(SKILLS, "free-sounds/scripts"));
+    assert.equal(shown.status, 0, shown.stderr);
+    const [refused, says, sent] = JSON.parse(shown.stdout);
+    assert.equal(refused, 2);
+    assert.ok(says);
+    assert.equal(sent.length, 2);
+    for (const name of sent) assert.match(name, /^agentkit-assets\/\d+\.\d+\.\d+$/);
+  });
 });
 
 test("an empty author, page or archive writes nothing and gives a plain message", () => {

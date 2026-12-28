@@ -1,0 +1,12 @@
+blender-film-director
+
+Based on the idea and the working method of film-director
+Copyright 2026 NoCodeHack (https://github.com/nocodehack), Apache License 2.0
+https://github.com/nocodehack/film-director
+
+Changed: the renderer (Blender instead of a shader in the browser), the steps (look, animatic and contact added, camera before movement), all checks,
+the film kit and the starter film are new. Adapted from the original: the time tools ease, mix, late, swing, path and the locked-foot walk in
+scripts/blender/filmkit/timing.py and rig.py, the idea of kinds and limits for the camera in scripts/checks.py. Some advice in SKILL.md and references/story.md follows the original.
+
+Changed again for Agent Manifesto Kit (2026): scripts/openverse.py is left out, SKILL.md and the references are shortened to filming and hand models,
+motion, sound and music over to other skills, scripts/director.py, scripts/blender/run.py and scripts/blender/filmkit/ have small fixes.

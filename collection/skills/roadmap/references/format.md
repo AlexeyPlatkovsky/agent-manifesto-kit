@@ -5,12 +5,13 @@
 | File | Role |
 | --- | --- |
 | `.taskpilot/items/*.yaml` | Source: items (`id` like `AV-12`, `type`, `status`, `parent_id`, `links.blocks`, `links.relates_to`, `created_at`, `updated_at`; shown in the task card: `description`, `dor`, `dod`, `tags`, `priority`, `created_by`). Key `items_dir` in the plan overrides the folder. |
+| `.taskpilot/archived/YYYY-MM/*.yaml` | Source: closed items that TaskPilot moved out of `items/` (its server does so 14 days after the last update by default). They stay on the roadmap; the folder `archived` beside `items_dir` is read. A file in `items/` wins over an archived one. |
 | `docs/roadmap_plan.json` | Hand-edited plan (below). `--plan PATH` overrides the location. |
 | `docs/roadmap.html` | Generated page, tracked in git, deterministic. Key `output` or `--out` overrides the path. |
 | `.claude/skills/roadmap/` | The copied skill: `scripts/roadmap.py`, `assets/template.html`, `assets/post-commit.sh`. |
 
-Statuses: `backlog`, `ready`, `in_progress`, `done`, `cancelled`. Cancelled items are off the roadmap (their other
-children move up to the nearest shown ancestor). Item ids sort by their number (`AV-9` before `AV-20`), and any prefixes
+Statuses: `backlog`, `ready`, `in_progress`, `done`, `cancelled`, `deleted` (TaskPilot's soft delete). Cancelled and deleted
+items are off the roadmap (their other children move up to the nearest shown ancestor). Item ids sort by their number (`AV-9` before `AV-20`), and any prefixes
 are fine (they are read from the item ids).
 
 ## Plan file keys (all optional except that the file exists)

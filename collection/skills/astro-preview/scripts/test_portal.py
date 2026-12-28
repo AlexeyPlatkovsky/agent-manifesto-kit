@@ -40,6 +40,12 @@ FAKE_CLAUDE = textwrap.dedent(
         os.symlink(os.environ["FAKE_SYMLINK"], wiki / "11-link.md")
     if os.environ.get("FAKE_DELETE"):
         (wiki / os.environ["FAKE_DELETE"]).unlink()
+    if os.environ.get("FAKE_MOVE"):
+        (wiki / "05-entities" / "units").mkdir(parents=True)
+        (wiki / "05-entities" / "units" / "scout.md").write_text("# Scout\\n")
+        (wiki / os.environ["FAKE_MOVE"]).write_text("\\n")
+    for name in filter(None, os.environ.get("FAKE_BLANK", "").split(",")):
+        (wiki / name).write_text("")
     if os.environ.get("FAKE_STATE"):
         (wiki / ".state.json").write_text('{"commit": "0000000"}')
     root = os.environ.get("FAKE_ROOT")
@@ -106,7 +112,7 @@ class Init(Project):
         self.run_portal("init", "--type", "game", "--sounds", "assets/audio,sfx", "--run", "npm run play")
         self.assertEqual(self.manifest(), {
             "version": 1, "type": "game", "wiki": "docs/wiki", "sounds": ["assets/audio", "sfx"],
-            "run": "npm run play", "autoUpdate": True, "model": "claude-sonnet-5-5", "effort": "medium"})
+            "run": "npm run play", "autoUpdate": True, "model": "claude-sonnet-5-6", "effort": "medium"})
         pages = sorted(p.name for p in (self.root / "docs" / "wiki").glob("*.md"))
         self.assertEqual(pages[:3], ["01-idea.md", "02-concepts.md", "03-mechanics.md"])
         self.assertIn("04-game-loop.md", pages)
@@ -158,7 +164,7 @@ class ManifestParity(unittest.TestCase):
     def test_defaults(self):
         self.assertEqual(self.check({"type": "game"}), {
             "version": 1, "type": "game", "wiki": "docs/wiki", "sounds": [], "autoUpdate": True,
-            "model": "claude-sonnet-5-5", "effort": "medium"})
+            "model": "claude-sonnet-5-6", "effort": "medium"})
 
 
 class Toggle(Project):
@@ -285,7 +291,7 @@ class Update(Project):
         self.assertNotEqual(Path(call["cwd"]).resolve(), self.root.resolve())
         argv = call["argv"]
         self.assertEqual(argv[0], "-p")
-        self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-5")
+        self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-6")
         self.assertEqual(argv[argv.index("--effort") + 1], "medium")
         allowed = argv[argv.index("--allowedTools") + 1:]
         self.assertIn("Edit(docs/wiki/**)", allowed)
@@ -451,6 +457,58 @@ class Update(Project):
         self.git("commit", "-qam", "code")
         self.run_portal("update")
         self.assertTrue(self.log.exists())
+
+    def test_a_page_moves_into_its_section_by_leaving_the_old_file_empty(self):
+        (self.root / "docs/wiki/12-scout.md").write_text("# Scout\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "flat page")
+        self.env["FAKE_MOVE"] = "12-scout.md"
+        self.run_portal("update")
+        self.assertFalse((self.root / "docs/wiki/12-scout.md").exists())
+        self.assertTrue((self.root / "docs/wiki/05-entities/units/scout.md").is_file())
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        status = json.loads(self.run_portal("status", "--json").stdout)
+        self.assertIn("05-entities/units/scout.md", status["pages"])
+        self.assertNotIn("12-scout.md", status["pages"])
+
+    def test_blanked_pages_without_new_ones_and_blanked_sections_are_kept(self):
+        wiki = self.root / "docs/wiki"
+        for name in ("12-scout.md", "13-archer.md"):
+            (wiki / name).write_text(f"# {name}\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "flat pages")
+        # The fake agent writes one new page (10-new.md), so two blank ones cannot both have moved.
+        self.run_portal("update", env={"FAKE_BLANK": "12-scout.md,13-archer.md"})
+        self.assertEqual((wiki / "12-scout.md").read_text(), "# 12-scout.md\n")
+        self.assertEqual((wiki / "13-archer.md").read_text(), "# 13-archer.md\n")
+        (self.root / "src.txt").write_text("v2\n")
+        self.git("commit", "-qam", "code")
+        self.run_portal("update", env={"FAKE_MOVE": "12-scout.md", "FAKE_BLANK": "05-entities.md"})
+        self.assertIn("# ", (wiki / "05-entities.md").read_text())
+
+    def test_a_page_moved_into_an_ignored_folder_is_still_committed(self):
+        (self.root / ".gitignore").write_text("units/\n")
+        (self.root / "docs/wiki/12-scout.md").write_text("# Scout\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "ignore")
+        self.run_portal("update", env={"FAKE_MOVE": "12-scout.md"})
+        self.assertIn("docs/wiki/05-entities/units/scout.md", self.git("ls-files"))
+
+    def test_page_names_outside_ascii_do_not_break_updates(self):
+        (self.root / "docs/wiki/café.md").write_text("# Café\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "page")
+        self.run_portal("update")
+        self.assertTrue((self.root / "docs/wiki/café.md").is_file())
+
+    def test_prompt_keeps_single_things_out_of_the_top_level(self):
+        folder = self.root / "docs/wiki/05-entities/units"
+        folder.mkdir(parents=True)
+        (folder / "scout.md").write_text("# Scout\n")
+        prompt = portal.build_prompt(self.root, portal.load_manifest(self.root))
+        self.assertIn("docs/wiki/05-entities/units/scout.md", prompt)
+        self.assertIn("one page per unit", prompt)
+        self.assertIn("never at the top level", prompt)
 
     def test_prompt_lists_pages_sections_and_changes(self):
         self.run_portal("update")

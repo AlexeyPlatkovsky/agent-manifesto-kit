@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SKILL = fileURLToPath(new URL("../collection/bundles/elevenlabs-voiceover/skills/video-voiceover", import.meta.url));
+const SKILL = fileURLToPath(new URL("../collection/skills/video-voiceover", import.meta.url));
 const TAKES = join(SKILL, "scripts/takes.mjs");
 const MP3 = Buffer.from("ID3 fake audio one");
 const TEXT = "Hi you";

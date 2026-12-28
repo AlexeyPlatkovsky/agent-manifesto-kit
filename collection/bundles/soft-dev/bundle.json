@@ -1,3 +1,12 @@
 {
-  "includes": ["test-writer", "test-review", "review-code"]
+  "includes": [
+    "soft-delegation",
+    "soft-dev-setup",
+    "soft-dev-executor",
+    "soft-dev-reviewer",
+    "soft-dev-worker",
+    "test-writer",
+    "test-review",
+    "review-code"
+  ]
 }

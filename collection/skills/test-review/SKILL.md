@@ -1,6 +1,6 @@
 ---
 name: test-review
-description: Read-only review of tests - do they protect the behavior they claim, what is missing, what will be flaky. Use after the first tests pass and before handoff, or when a suite is distrusted.
+description: Read-only review of tests - do they protect the behavior they claim, what is missing, what will be flaky. Use after the first tests pass and before handoff, or when a suite is distrusted. For a red or flaky test use qa-test-debugger, for writing the missing tests test-writer.
 ---
 
 # Test Review

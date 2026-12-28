@@ -13,7 +13,8 @@ The project's instructions on branches, commits and pushes win over this skill.
 - A push to the default branch.
 - Anything that can lose work or rewrite history: reset, clean, stash, restore, rebase, amend of a pushed commit, force
   push (then `--force-with-lease`, naming the remote and branch).
-- Switching, merging or pulling over uncommitted changes.
+- Switching, merging or pulling over uncommitted changes. All worktrees of a repository share one stash list: restore a
+  stash by its hash, not with a bare `git stash pop`.
 
 ## Branches
 
@@ -25,8 +26,8 @@ The project's instructions on branches, commits and pushes win over this skill.
 | work branch | unrelated, non-trivial | ask |
 
 - Start from the remote default branch after `git fetch origin`
-  (`git symbolic-ref --short refs/remotes/origin/HEAD`), unless the user names another base. Without a remote, use the
-  local default branch.
+  (`git symbolic-ref --short refs/remotes/origin/HEAD`; if it is not set, `git remote set-head origin --auto`), unless the
+  user names another base. Without a remote, use the local default branch.
 - Names, when the project has no scheme: `feature/`, `fix/`, `refactor/`, `chore/` or `docs/` plus a short lowercase slug.
 
 ## Commits

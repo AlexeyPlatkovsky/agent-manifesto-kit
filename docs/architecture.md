@@ -12,7 +12,9 @@ copied files using the consumer project's local instructions and documentation.
 | Component | Responsibility | Notes |
 | --- | --- | --- |
 | CLI entrypoint | Parse commands and options, dispatch operations | `src/cli.ts` |
-| Catalog scanner | Discover flat capabilities and bundle items | `src/catalog.ts`, `collection/` |
+| Catalog scanner | Discover the shared pool, and the bundles that list its items | `src/catalog.ts`, `collection/` |
+| Rename map | Lead former names to current ones, or say that a capability left the kit | `src/renames.ts`, `collection/renames.json` |
+| Rendering | Files a capability installs for a provider, shared by sync and adopt | `src/render.ts` |
 | Adoption command | Copy capabilities, bundles, and bundle extras; handle conflicts | `src/commands/adopt.ts` |
 | Ingest command | Import Claude or Codex skills and agents into `collection/` in canonical form | `src/commands/ingest.ts` |
 | Update command | Install the latest CLI/catalog through the active global npm prefix; propagate process failures | `src/commands/update.ts` |
@@ -21,7 +23,8 @@ copied files using the consumer project's local instructions and documentation.
 | Agent format | Convert between canonical Markdown agents and Codex TOML agents | `src/agent-format.ts` |
 | Portability checks | Detect provider-specific wording or tokens | `src/portability.ts`, `src/commands/lint.ts` |
 | Product collection | Claude-native source assets shipped to consumers | `collection/` |
-| Blender bundle | Profile-based asset workflow, evidence/usage helpers, reference and retarget capabilities, conditional independent review | `collection/bundles/blender-3d/`; workflow nested inside `blender-asset` for sync portability |
+| Blender lists | Models, motion and scenes (`blender-3d`), filming (`blender-film`); profile-based asset workflow, evidence and usage helpers, conditional independent review | `collection/bundles/blender-3d/`, `collection/bundles/blender-film/`; workflow nested inside `blender-asset` for sync portability |
+| Assets list | Sources and local generators of sounds, music, models, textures and clips | `collection/bundles/assets/` |
 | Game dev bundle | Project audit and approved setup, per-role delegation, balance/pyramid/size checks copied into the consumer's `tools/game-dev/`, task skills with engine profiles | `collection/bundles/game-dev/`; runtime nested inside `game-dev-setup` for sync portability; Python standard library (`openpyxl` for XLSX) |
 | Self-reflection skill | Checkpointed review of AI session history, single-session digest, optional deterministic Stop-hook nudge | `collection/skills/self-reflection/`; Python standard library |
 | Workshop layer | Repository-local skills, agents, pipelines, conventions, and docs | `.claude/` |
@@ -31,17 +34,22 @@ copied files using the consumer project's local instructions and documentation.
 The catalog exposes two addressable concepts:
 
 - A **capability** is a skill, agent, pipeline, or convention with a name and source path.
-- A **bundle** is a named directory containing related capabilities and optional extras such
-  as templates or recommendation manifests.
+- A **bundle** is a named list for one kind of work: a folder with `README.md`, `bundle.json` and optionally
+  `RECOMMENDS.md`.
 
-Bundle items retain their bundle name so individual adoption can explain that the complete
-bundle is the supported unit. Provider selection determines the destination root and any
-mechanical path/frontmatter transforms.
+All skills and agents live once in the shared pool, `collection/skills/` and `collection/agents/`. A bundle names the ones
+it installs in `includes` of its `bundle.json`, so a capability can be in several bundles, installs alone and has one
+source. A name that is unknown or repeated is an error. Installing two bundles writes a shared skill once, and removing
+one keeps what the other still lists.
 
-A bundle can also install flat capabilities. Its optional `bundle.json` names them in `includes`, and the
-catalog scanner adds them to the bundle's items. They are not copied into the bundle folder, so each keeps one
-source, no bundle name, and individual adoption. A name that is unknown, repeated or already in the bundle is an
-error. `soft-dev` includes `test-writer`, `test-review` and `review-code`.
+Pipelines, conventions and templates of `sdd`, `qa-automation` and `kit-adopt` stay in the bundle folder. Each sequences
+or serves exactly the items of its bundle, `kit-adopt` names both a skill and a pipeline, and sync does not install these
+types, so in the pool they would only be found without the parts they need. `adopt` and `sync` of a single skill say which
+of these files its bundle also has.
+
+`collection/renames.json` maps a former name to the current one, or to null when the capability left the kit. `sync` moves
+lock files along, `adopt` and `list` answer to former names. Tests keep every target valid and check that a bundle has, or
+recommends as optional, each skill that its skills name.
 
 ### Project tools supplied by bundles
 
@@ -52,7 +60,7 @@ the Codex file. Work goes to helpers by two routes. The native subagents `soft-d
 launcher runs read-only Claude processes under restricted mode, mainly for reviews. Its results are proposals
 for the lead, and it does not apply patches. Its model and effort defaults reside in the script.
 
-The ElevenLabs collection comprises a core group and four optional task groups. The workshop refresh
+The ElevenLabs collection comprises a core list and four optional task lists. The workshop refresh
 tool extracts only reviewed operation names from temporary CLI output. The shipped `video-voiceover`
 helper is independent of the generator and reads and writes local files. Its input hash represents
 requested audio settings and text. It cannot attest which parameters an external client actually sent.
@@ -90,6 +98,8 @@ requested audio settings and text. It cannot attest which parameters an external
 - Adoption must preserve type-specific provider directories and bundle extras.
 - Sync owns only the files recorded in the project's `.agentkit-lock.json`; it keeps locally
   edited or unowned files unless `--force` is given, and never writes symlinks.
+- A sync run touches only the providers it is run for. The lock file's `itemProviders` records items that are synced to
+  fewer providers than the project uses. A provider's files go only with `--drop-provider`.
 - Ingest writes canonical content only: `.claude/` path tokens, Markdown agents, and a `codex:`
   frontmatter block for Codex-only agent settings.
 - Existing target files require explicit conflict handling unless `--force` is supplied.

@@ -36,10 +36,10 @@ def search_polyhaven(kind, words):
 
 
 def search_ambientcg(words):
-    query = urllib.parse.urlencode({"q": words, "limit": 25, "sort": "popular"})
-    for a in data(f"https://ambientcg.com/api/v2/full_json?{query}")["foundAssets"]:
-        size = a.get("dimensionX")
-        yield f"{a['assetId']}  {a['dataType']}, {a['creationMethod']}{f', {size / 100:g} m wide' if size else ''}"
+    query = urllib.parse.urlencode({"q": words, "limit": 25, "sort": "popular", "include": "type,technique,dimensions"})
+    for a in data(f"https://ambientcg.com/api/v3/assets?{query}")["assets"]:
+        size = (a.get("dimensions") or {}).get("width")     # centimetres, 0 when unknown
+        yield f"{a['id']}  {a['type']}, {a['technique']}{f', {size / 100:g} m wide' if size else ''}"
 
 
 def get_polyhaven(name, res, maps, out):

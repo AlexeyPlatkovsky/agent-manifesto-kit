@@ -1,0 +1,7 @@
+{
+  "includes": [
+    "elevenlabs-shared",
+    "elevenlabs-dubbing",
+    "elevenlabs-speech-to-speech"
+  ]
+}

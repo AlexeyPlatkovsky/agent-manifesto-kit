@@ -4,20 +4,22 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SKILL = "collection/skills/astro-preview";
 const resources = ["scripts/portal.py", "scripts/test_portal.py", "references/manifest.md", "references/update.md",
-  "references/previewing.md"];
+  "references/previewing.md", "references/reviews.md"];
 const run = (args) => execFileSync(process.execPath, [join(ROOT, "dist/cli.js"), ...args], { encoding: "utf8" });
 
-test("Astro Preview installs complete copies for both providers and passes lint", () => {
+test("Astro Preview installs complete copies for both providers and passes lint", async () => {
   const dir = mkdtempSync(join(tmpdir(), "akt-astro-preview-"));
   try {
     assert.match(run(["list"]), /astro-preview/);
     assert.match(run(["lint", "astro-preview"]), /No breaking provider-specific tokens found/);
     run(["sync", "astro-preview", "--provider", "claude,codex", "--dest", dir]);
+    const suites = [];
     for (const base of [".claude/skills", ".agents/skills"]) {
       const installed = join(dir, base, "astro-preview");
       for (const resource of ["SKILL.md", ...resources]) {
@@ -28,10 +30,16 @@ test("Astro Preview installs complete copies for both providers and passes lint"
         assert.equal(readFileSync(join(installed, resource), "utf8"), expected, resource);
       }
       // the portal tool's own tests (git repositories in temp folders, a fake claude CLI), from the installed copy
-      execFileSync("python3", ["-B", "-m", "unittest", "discover", "-s", join(installed, "scripts")], {
-        encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" }, stdio: "pipe",
-      });
+      // in two shares, because the update tests take as long as all the others together
+      const names = [...readFileSync(join(installed, "scripts/test_portal.py"), "utf8").matchAll(/^class (\w+)\(/gm)].map(([, n]) => `test_portal.${n}`);
+      assert.ok(names.includes("test_portal.Update"));
+      for (const share of [names.filter((n) => n === "test_portal.Update"), names.filter((n) => n !== "test_portal.Update")]) {
+        suites.push(promisify(execFile)("python3", ["-B", "-m", "unittest", ...share], {
+          cwd: join(installed, "scripts"), encoding: "utf8", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+        }));
+      }
     }
+    await Promise.all(suites); // both copies at the same time
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

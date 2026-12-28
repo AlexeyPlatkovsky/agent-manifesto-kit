@@ -26,7 +26,7 @@ interface Parsed {
 
 /** Flags that never take a value, so a following positional is not swallowed. */
 const BOOLEAN_FLAGS = new Set(["force", "replace", "dry-run", "help", "version"]);
-const VALUE_FLAGS = new Set(["provider", "dest", "cli", "bundle", "kit", "remove"]);
+const VALUE_FLAGS = new Set(["provider", "dest", "cli", "bundle", "kit", "remove", "drop-provider"]);
 
 function parseArgs(args: string[]): Parsed {
   const positionals: string[] = [];
@@ -71,12 +71,14 @@ Usage:
   agentkit lint [name]
   agentkit adopt <name> [--provider claude|codex|agnostic] [--dest <dir>] [--force] [--cli <cli>]
   agentkit ingest <path> [--bundle <name>] [--replace] [--kit <dir>]
-  agentkit sync [<name>...] [--provider claude,codex] [--remove <name,...>] [--dest <dir>] [--force] [--dry-run]
+  agentkit sync [<name>...] [--provider claude,codex] [--remove <name,...>] [--drop-provider <claude|codex>]
+                [--dest <dir>] [--force] [--dry-run]
 
   <name> is a capability (skill/agent/pipeline/convention) or a bundle.
   Adopting a bundle explodes it into type-specific directories.
 
-  list accepts one exact lowercase selector. Without a selector it shows the full catalog.
+  list accepts one exact lowercase selector. Without a selector it shows the full catalog. Each skill
+  shows the bundles that install it. A former name shows what it is called now.
 
   update installs agent-manifesto-kit@latest globally using npm. Run sync separately
   in each project to refresh installed skills and agents.
@@ -87,6 +89,8 @@ Usage:
   sync keeps hard copies of skills and agents in the project's native Claude and Codex
   locations. Names add to the sync set recorded in .agentkit-lock.json; without names it
   refreshes that set. Locally edited files are kept and reported unless --force is given.
+  --provider limits a run to one provider; the other provider's files stay. Former names in the
+  lock file are replaced by the current ones.
 
   Pass --cli to run an AI assistant after adoption to adapt the files to your project.
   Pass --force to overwrite existing targets without prompting.
@@ -96,10 +100,11 @@ Options:
   --cli        AI CLI to run after adoption for project-specific adaptation
                supported: ${SUPPORTED_CLIS.join("|")}
   --force      overwrite existing targets without prompting
-  --bundle     ingest into collection/bundles/<name>/ instead of the flat collection
+  --bundle     also add the ingested item to the list of collection/bundles/<name>/bundle.json
   --replace    let ingest overwrite an existing item at the same location
   --kit        kit checkout whose collection/ ingest writes to (default: this package)
   --remove     comma-separated names to drop from the sync set
+  --drop-provider  remove this provider's synced files and stop syncing to it
   --dry-run    show what sync would change without writing
   --dest       target project root (default: current directory)
   --version,-v print the installed version
@@ -180,15 +185,16 @@ async function main(): Promise<number> {
       });
     }
     case "sync": {
-      let providers: SyncProvider[] | undefined;
-      if (flags.provider !== undefined) {
-        const list = typeof flags.provider === "string" ? flags.provider.split(",").map((p) => p.trim()) : [];
-        const bad = list.filter((p) => !SYNC_PROVIDERS.includes(p as SyncProvider));
-        if (list.length === 0 || bad.length > 0) {
-          console.error(`Invalid --provider "${String(flags.provider)}". sync supports: ${SYNC_PROVIDERS.join(",")}.`);
+      const selected: Partial<Record<"provider" | "drop-provider", SyncProvider[]>> = {};
+      for (const flag of ["provider", "drop-provider"] as const) {
+        const value = flags[flag];
+        if (value === undefined) continue;
+        const list = typeof value === "string" ? value.split(",").map((p) => p.trim()) : [];
+        if (list.length === 0 || list.some((p) => !SYNC_PROVIDERS.includes(p as SyncProvider))) {
+          console.error(`Invalid --${flag} "${String(value)}". sync supports: ${SYNC_PROVIDERS.join(",")}.`);
           return 1;
         }
-        providers = [...new Set(list)] as SyncProvider[];
+        selected[flag] = [...new Set(list)] as SyncProvider[];
       }
       if (flags.remove === true) {
         console.error("--remove needs a comma-separated list of names.");
@@ -197,7 +203,8 @@ async function main(): Promise<number> {
       return sync({
         names: positionals.slice(1),
         remove: typeof flags.remove === "string" ? flags.remove.split(",").map((n) => n.trim()).filter(Boolean) : [],
-        providers,
+        providers: selected.provider,
+        dropProviders: selected["drop-provider"],
         projectRoot: typeof flags.dest === "string" ? flags.dest : process.cwd(),
         force: flags.force === true,
         dryRun: flags["dry-run"] === true,

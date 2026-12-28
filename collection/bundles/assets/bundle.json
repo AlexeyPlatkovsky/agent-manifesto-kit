@@ -1,0 +1,12 @@
+{
+  "includes": [
+    "free-sounds",
+    "free-3d-assets",
+    "free-animations",
+    "mixamo",
+    "kimodo-motion",
+    "sfx-creator",
+    "local-music-gen",
+    "local-audio-review"
+  ]
+}

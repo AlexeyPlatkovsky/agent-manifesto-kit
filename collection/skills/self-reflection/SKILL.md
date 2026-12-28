@@ -18,7 +18,8 @@ Both propose. Changing instructions or skills needs the user's approval.
 ## Prerequisites
 
 [Python 3.10+](https://www.python.org/downloads/) on macOS or Linux, standard library only; verify with
-`python3 <skill>/scripts/reflect.py --help`. Readable logs of at least one provider; the CLIs themselves are not needed.
+`python3 <skill>/scripts/reflect.py --help`. Codex compresses logs after 7 days: reading those needs Python 3.14+ or the
+`zstd` command (`zstd --version`, `brew install zstd`). Readable logs of at least one provider; the CLIs themselves are not needed.
 Layouts, checked versions and known gaps: [providers.md](references/providers.md).
 
 ## Full Review

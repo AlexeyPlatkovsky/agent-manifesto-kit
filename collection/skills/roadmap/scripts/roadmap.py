@@ -14,7 +14,8 @@ Format, plan keys and the output contract: references/format.md.
 
 Sources, all read-only:
 - <items_dir>/*.yaml (default .taskpilot/items, working tree): type, parent_id, status, links (blocks, relates_to),
-  created_at, updated_at. Id prefixes (AV-12, LM-7, ...) come from the item ids.
+  created_at, updated_at. Id prefixes (AV-12, LM-7, ...) come from the item ids. TaskPilot moves closed items to the
+  folder `archived` beside it (YYYY-MM/<id>.yaml) after some days; they are read too, so finished work stays.
 - The git history of those files: every committed status with that version's updated_at. A segment opens on
   in_progress (or at the last earlier sighting when an item jumps straight to done) and closes on done/cancelled;
   a done item set back to work opens a rework bar in the same row.
@@ -28,7 +29,7 @@ Sources, all read-only:
   "milestones" [{date, label, since?}] (since: true adds a "only since this milestone" filter), "default_estimate_days".
   TaskPilot has no date fields.
 
-Cancelled items are left out (their other children move up to the nearest shown ancestor).
+Cancelled and deleted items are left out (their other children move up to the nearest shown ancestor).
 Unfinished leaves without a plan get an estimate bar: from now (or after their blockers' ends) for
 default_estimate_days; in_progress ones get a 0.5-day remainder. Epics and features show a summary bracket.
 """
@@ -57,6 +58,7 @@ STRINGS = {
     "ru": {"loose": "Без эпика: отдельные задачи", "page": "{title}: роадмап"},
 }
 OPEN, CLOSED = {"in_progress"}, {"done", "cancelled"}
+HIDDEN = {"cancelled", "deleted"}  # off the roadmap; "deleted" is TaskPilot's soft delete
 REWORK_GAP_H = 3  # commits this long after an item closed count as rework
 CLUSTER_GAP_H = 6  # commits further apart than this start a new rework bar
 STALE_DAYS = 3  # in_progress with no activity for this long is drawn as stalled
@@ -443,9 +445,17 @@ def text_list(v):
     return [str(x) for x in (v if isinstance(v, list) else [v]) if x is not None and str(x).strip()]
 
 
+def item_files(root, plan):
+    """The item files, archived ones first, so that a file in the items folder wins over an archived copy."""
+    folder = items_dir(root, plan)
+    archive = folder.parent / "archived"
+    return [*sorted(archive.glob("*.yaml")), *sorted(archive.glob("[0-9]*-[0-9]*/*.yaml")),
+            *sorted(folder.glob("*.yaml"))]
+
+
 def load_items(root, plan):
     items = {}
-    for f in sorted(items_dir(root, plan).glob("*.yaml")):
+    for f in item_files(root, plan):
         d = load_yaml(f.read_text(encoding="utf-8"))
         if d and d.get("id") and not d.get("deleted_at"):
             items[d["id"]] = d
@@ -464,8 +474,8 @@ def build(root, plan, now=None, items=None, out_path=None):
         now = max([parse_time(d["updated_at"]) for d in items.values()]
                   + [t for v in hist.values() for t, _ in v] + [c[0] for v in mentions.values() for c in v]
                   or [dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)])
-    # Cancelled items are off the roadmap; their open or done children move up to the nearest shown ancestor.
-    shown = {i: dict(d) for i, d in items.items() if d["status"] != "cancelled"}
+    # Cancelled and deleted items are off the roadmap; their other children move up to the nearest shown ancestor.
+    shown = {i: dict(d) for i, d in items.items() if d["status"] not in HIDDEN}
 
     def shown_parent(d):
         p = d.get("parent_id")
@@ -785,7 +795,7 @@ def check(root, plan_arg=None, out_arg=None, template_from=None):
         except Exception as e:  # unreadable item files
             problems.append(("plan-schema", f"cannot read the items: {e}"))
             plan_ok = False
-    schema_problems = validate_plan(plan, {i for i, d in items.items() if d.get("status") != "cancelled"}) if plan_ok else []
+    schema_problems = validate_plan(plan, {i for i, d in items.items() if d.get("status") not in HIDDEN}) if plan_ok else []
     problems += schema_problems
     here = template_id()
     if template_from is not None:

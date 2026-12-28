@@ -26,7 +26,7 @@ function fixture(t) {
 }
 test("refresh reviews an allowlist, pins both sides, never overwrites the editorial workflow", t => {
   const { root, build } = fixture(t);
-  const bundle = join(root, "collection/bundles/elevenlabs-voiceover/skills");
+  const bundle = join(root, "collection/skills");
   const custom = join(bundle, "video-voiceover/SKILL.md");
   mkdirSync(join(bundle, "video-voiceover"), { recursive: true });
   writeFileSync(custom, "manual");

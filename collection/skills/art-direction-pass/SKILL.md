@@ -1,6 +1,6 @@
 ---
 name: art-direction-pass
-description: Iteratively bring an existing game's visuals closer to its concept art and codify the result as per-category art guidelines, presets and capture/compare scripts. Use for "match the concept", "improve the look/vibe" and art direction passes on a playable game; not for building a scene or an object from a concept.
+description: Iteratively bring an existing game's visuals closer to its concept art and codify the result as per-category art guidelines, presets and capture/compare scripts. Use for "match the concept", "improve the look/vibe" and art direction passes on a playable game. Not for building an environment (concept-scene-builder) or an object (blender-hero-prop) from a concept, nor for a page that only compares variants (compare-page).
 ---
 
 # Art Direction Pass

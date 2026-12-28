@@ -1,13 +1,14 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { findCapability, packageRoot } from "../catalog.js";
 import { codexTomlAgentToMarkdown, parseMarkdown } from "../agent-format.js";
 import { lint } from "../portability.js";
+import { walkFiles } from "../render.js";
 
 export interface IngestOptions {
   /** Skill folder (containing SKILL.md), Claude agent `.md`, or Codex agent `.toml`. */
   source: string;
-  /** Target bundle under collection/bundles/; flat collection when omitted. */
+  /** Bundle whose bundle.json list also gets the item. The item itself always goes to the shared pool. */
   bundle?: string;
   /** Kit checkout whose collection/ receives the item (default: this package). */
   kitRoot?: string;
@@ -26,15 +27,15 @@ export function toCanonicalPaths(content: string): string {
     .join(".claude/skills/");
 }
 
-function walkFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") || entry.name === "__pycache__") continue;
-    const p = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walkFiles(p));
-    else out.push(p);
-  }
-  return out;
+/** Add a name to a bundle's list, creating the list for a new bundle. */
+function addToBundle(dir: string, name: string): void {
+  const file = join(dir, "bundle.json");
+  const bundle = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { includes: [] };
+  if (!Array.isArray(bundle.includes)) throw new Error(`${file} needs an "includes" list`);
+  if (bundle.includes.includes(name)) return;
+  bundle.includes.push(name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, JSON.stringify(bundle, null, 2) + "\n");
 }
 
 function fail(message: string): number {
@@ -84,8 +85,15 @@ export function ingest(opts: IngestOptions): number {
     return fail(`${name} has no frontmatter description; add one before ingesting`);
   }
 
-  const base = opts.bundle ? join(collection, "bundles", opts.bundle) : collection;
-  const target = kind === "skill" ? join(base, "skills", name) : join(base, "agents", `${name}.md`);
+  const target = kind === "skill" ? join(collection, "skills", name) : join(collection, "agents", `${name}.md`);
+
+  // An item that is in the pool already only joins the bundle's list; copying it onto itself would delete it.
+  if (existsSync(target) && realpathSync(source) === realpathSync(target)) {
+    if (!opts.bundle) return fail(`${relative(kitRoot, target)} is the pool's own copy; nothing to ingest`);
+    addToBundle(join(collection, "bundles", opts.bundle), name);
+    console.log(`"${name}" is in the pool already; added to the list of bundle "${opts.bundle}"`);
+    return 0;
+  }
 
   const existing = findCapability(name, kitRoot);
   const clash = [...(existing.match ? [existing.match] : []), ...existing.ambiguous];
@@ -119,7 +127,11 @@ export function ingest(opts: IngestOptions): number {
     }
   }
   console.log(`Ingested ${kind} "${name}" -> ${relative(kitRoot, target)} (${written.length} file(s))`);
-  if (opts.bundle && !existsSync(join(base, "README.md"))) {
+  if (!opts.bundle) return 0;
+  const bundleDir = join(collection, "bundles", opts.bundle);
+  addToBundle(bundleDir, name);
+  console.log(`Added to the list of bundle "${opts.bundle}"`);
+  if (!existsSync(join(bundleDir, "README.md"))) {
     console.log(`Note: bundle "${opts.bundle}" has no README.md yet; its first paragraph becomes the bundle description.`);
   }
   return 0;

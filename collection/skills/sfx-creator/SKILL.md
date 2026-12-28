@@ -1,6 +1,6 @@
 ---
 name: sfx-creator
-description: Create game sound effects with the local sfx-factory - search its licensed library, generate candidates with Stable Audio 3, clean, loop and layer them, put them on a listening board for the user's ratings, iterate, and export approved WAVs with attribution into the game. Use whenever a game needs new or better sounds (footsteps, weapons, impacts, engines, ambience, UI) or the user pastes ratings copied from an sfx board.
+description: "Create game sound effects with the sfx-factory, a private tool of the kit's author: generate, clean, loop and layer, collect the user's ratings on a listening board, export approved WAVs with attribution. Without it: Stable Audio 3 only. Use when no free recording fits (try free-sounds first), when effects must be generated, layered or looped, or when the user pastes ratings from an sfx board. Not for music (local-music-gen), speech (video-voiceover) or checks alone (local-audio-review)."
 ---
 
 # SFX creator
@@ -10,13 +10,14 @@ Never claim a sound is good. Spectrograms and metrics only show that it is *not 
 
 ## Prerequisites
 
-- A local checkout of **sfx-factory** (FACTORY below). It is not shipped with this skill; the user supplies it.
-  Resolve its location in this order and use the first that is set:
+- **sfx-factory** (FACTORY below) is a private tool of the kit's author, and nobody else can get it. A user who has none generates
+  with Stability's own program and searches with `free-sounds`: read [references/stable-audio.md](references/stable-audio.md) and
+  skip the rest of this file. Find a local checkout in this order, the first that is set:
   1. the `SFX_FACTORY` environment variable;
   2. `paths.sfx_factory` in the project's `game-dev.json` (optional file; `~` expands, a relative path is relative
      to the project root).
 
-  If neither is set, stop and ask the user where the factory lives. Never search the disk for it or guess a path.
+  If neither is set, stop and ask the user whether they have the factory and where. Never search the disk for it or guess a path.
 - The factory's own runtime in `FACTORY/.venv`. If it is missing: `cd FACTORY && UV_CACHE_DIR=$PWD/.cache/uv uv sync --extra mlx`
   (needs [uv](https://docs.astral.sh/uv/); the MLX generator needs Apple Silicon).
 - Verify with `FACTORY/.venv/bin/sfx --home FACTORY --help`: it prints one JSON object with `"ok": true`.
@@ -33,7 +34,9 @@ SFX="FACTORY/.venv/bin/sfx --home FACTORY"      # every reply is one JSON object
 
 - All writes stay inside FACTORY (`runs/`, `exports/`, `library/`). Destinations for `board`/`export` must be new directories.
 - Weights are local and pinned (`docs/data/model_files.json`); there are no implicit downloads.
-- Never edit `stability_licence` in `FACTORY/config.toml`. Check its value there; only the user changes it.
+- Stable Audio 3 is under the Stability AI Community License: free below US$1M of yearly revenue, and commercial use
+  needs a registration by the user at <https://stability.ai/community-license>. The outputs belong to the user.
+- Never edit `stability_licence` in `FACTORY/config.toml`, the record of that registration. Only the user changes it.
 - Generation needs `--allow-generator`, and it holds the machine-wide `~/.cache/local-3d/generate.lock`.
 - If you change factory code, run `FACTORY/.venv/bin/python -m pytest --basetemp .cache/pytest -q` there.
 
@@ -57,8 +60,9 @@ positional or not.
 ### 2. Library first
 
 Run `$SFX find "words" --limit 10`. You can add `--type library`, `--license-status verified` and duration filters.
-Licensed CC0 packs (impact, UI, interface) often cover UI and simple foley; generated UI clicks tend to come out
-harsh, so prefer the packs for UI. Put matching library sounds on the same board as the generated ones.
+Licensed CC0 packs (Kenney's impact, UI and interface sounds) often cover UI and simple foley; generated UI clicks tend to come out
+harsh, so prefer the packs for UI. Nothing suitable in the library: `free-sounds` finds recordings, and
+`$SFX index PATH --source SOURCE.json` imports them with their licence evidence. Put matching library sounds on the same board as the generated ones.
 
 ### 3. Generate and process
 
@@ -98,6 +102,7 @@ copies `{schema_version, ratings, comments, labels}`, and the user pastes it int
    approved or rejected status plus comments; a comment without a thumb keeps the status.
 2. Read the comments together with `labels`; change prompts, layers, gains or rates for the next round.
 3. Record what worked in `docs/prompting.md`. Never re-rate a sound yourself.
+4. `$SFX delete ID... --reason TEXT` removes sounds for good. Use it only for sounds the user told you to discard.
 
 ### 7. Deliver to the game
 

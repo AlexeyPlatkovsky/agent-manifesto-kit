@@ -1,0 +1,4 @@
+interface:
+  display_name: "Local Audio Review"
+  short_description: "Measure and score music, effects and speech on this computer before anyone listens"
+  default_prompt: "Use $local-audio-review to check these audio files, drop the broken ones and rank the rest for me to listen to."

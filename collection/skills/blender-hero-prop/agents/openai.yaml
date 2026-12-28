@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blender Hero Prop"
+  short_description: "Build one prop to concept fidelity in Blender or Three.js: measured spec, wear description, independent review"
+  default_prompt: "Use $blender-hero-prop to build this prop from its concept sheet in Blender and/or Three.js, as close to the concept as possible and in the scene's style."

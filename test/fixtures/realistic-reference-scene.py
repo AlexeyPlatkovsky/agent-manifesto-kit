@@ -1,4 +1,4 @@
-"""Scene for the realistic-reference-blender audit and landmark tests: a camera, markers and a walking rig."""
+"""Scene for the blender-realistic-model audit and landmark tests: a camera, markers and a walking rig."""
 import sys
 from pathlib import Path
 

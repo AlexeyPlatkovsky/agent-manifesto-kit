@@ -38,9 +38,11 @@ progress are canonical in Taskpilot project `amk`.
 | `amk-66` | Blender instruction refinements for the pending 1.6.0 release (F009 continuation) |
 | `amk-69` | Reproducible organic-mesh and surface-overlap validation |
 | `amk-104` | Revision of all kit skills for current models, 2.0.0 |
+| `amk-121` | One shared pool with list-only bundles, blender- names, three portable bundles, 3.0.0 |
 
 ## Decision Log
 
 | ADR | Title | Status |
 | --- | --- | --- |
 | ADR-001 | Keep workshop capabilities under `.claude/` | accepted |
+| ADR-002 | One shared skill pool, bundles are lists | accepted |

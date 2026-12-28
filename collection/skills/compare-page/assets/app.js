@@ -50,12 +50,14 @@ function makeSlider(group, t, box, onChange) {
 async function mediaElement(group, item, cache) {
   if (group.type === "image") {
     const image = el("img", { src: item.file, alt: title(item) });
-    await image.decode();
+    // decode() can wait forever while the page is hidden; "load" fires either way.
+    if (!image.complete) await new Promise((ok, bad) => { image.onload = ok; image.onerror = () => bad(new Error(`cannot load ${item.file}`)); });
+    if (!image.naturalWidth) throw new Error(`cannot load ${item.file}`);
     return image;
   }
   // Python's http.server has no range requests, so a video can seek only from memory.
   if (!cache.has(item)) cache.set(item, fetch(item.file).then((r) => { if (!r.ok) throw new Error(`${item.file}: ${r.status}`); return r.blob(); }).then(URL.createObjectURL));
-  const video = el("video", { src: await cache.get(item), muted: true, playsInline: true, preload: "auto" });
+  const video = el("video", { src: await cache.get(item), muted: !group.sound, controls: !!group.sound, playsInline: true, preload: "auto" });
   await new Promise((ok, bad) => { video.onloadeddata = ok; video.onerror = () => bad(new Error(`cannot play ${item.file}`)); });
   if (!Number.isFinite(video.duration)) { // a recorded stream learns its length only at the end
     await new Promise((ok) => { video.ondurationchange = () => { if (Number.isFinite(video.duration)) ok(); }; video.currentTime = 1e9; setTimeout(ok, 5000); });
@@ -114,7 +116,7 @@ async function mediaGroup(group, t, section) {
     section.append(slider.bar, box);
     slider.update();
   }
-  if (videos.length) place.append(playerBar(videos, t));
+  if (videos.length && !group.sound) place.append(playerBar(videos, t)); // clips with sound have their own controls
 }
 
 function cardGrid(group, contents, width) {

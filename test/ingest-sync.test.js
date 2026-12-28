@@ -92,14 +92,18 @@ test("ingest copies a skill folder, skips housekeeping files and canonicalizes C
   });
 });
 
-test("ingest converts a Codex TOML agent into a canonical Markdown agent in a bundle", async () => {
+test("ingest converts a Codex TOML agent into the pool and adds it to a bundle's list", async () => {
   await withTmp(async (dir) => {
     const kit = makeKit(dir);
     const src = join(dir, "reviewer.toml");
     writeFileSync(src, CODEX_TOML);
     const { code } = quiet(() => ingest({ source: src, kitRoot: kit, bundle: "review-kit" }));
     assert.equal(code, 0);
-    const md = readFileSync(join(kit, "collection", "bundles", "review-kit", "agents", "reviewer.md"), "utf8");
+    const md = readFileSync(join(kit, "collection", "agents", "reviewer.md"), "utf8");
+    const list = join(kit, "collection", "bundles", "review-kit", "bundle.json");
+    assert.deepEqual(JSON.parse(readFileSync(list, "utf8")), { includes: ["reviewer"] });
+    assert.equal(quiet(() => ingest({ source: src, kitRoot: kit, bundle: "review-kit", replace: true })).code, 0);
+    assert.deepEqual(JSON.parse(readFileSync(list, "utf8")).includes, ["reviewer"], "a second ingest does not list it twice");
     assert.match(md, /^name: reviewer$/m);
     assert.ok(md.includes(".claude/skills/x/SKILL.md") && md.includes(".claude/agents/helper.md"));
   });
@@ -115,9 +119,25 @@ test("ingest refuses duplicates unless --replace, and refuses a name used elsewh
     writeFileSync(src, "---\nname: a\ndescription: Agent a.\n---\n\nv2\n");
     assert.equal(quiet(() => ingest({ source: src, kitRoot: kit, replace: true })).code, 0);
     assert.match(readFileSync(join(kit, "collection", "agents", "a.md"), "utf8"), /v2/);
-    const clash = quiet(() => ingest({ source: src, kitRoot: kit, bundle: "other", replace: true }));
+    // The same name as a skill would make `agentkit sync a` ambiguous.
+    mkdirSync(join(dir, "a"));
+    writeFileSync(join(dir, "a", "SKILL.md"), "---\nname: a\ndescription: Skill a.\n---\n");
+    const clash = quiet(() => ingest({ source: join(dir, "a"), kitRoot: kit, replace: true }));
     assert.equal(clash.code, 1);
     assert.match(clash.out, /must be unique/);
+  });
+});
+
+test("ingesting a pool item onto itself only adds it to the bundle's list", async () => {
+  await withTmp(async (dir) => {
+    const kit = makeKit(dir);
+    const own = join(kit, "collection", "skills", "own");
+    mkdirSync(own);
+    writeFileSync(join(own, "SKILL.md"), "---\nname: own\ndescription: Own.\n---\n");
+    assert.equal(quiet(() => ingest({ source: own, kitRoot: kit, replace: true })).code, 1);
+    assert.equal(quiet(() => ingest({ source: own, kitRoot: kit, bundle: "set", replace: true })).code, 0);
+    assert.ok(existsSync(join(own, "SKILL.md")), "the source survives");
+    assert.deepEqual(JSON.parse(readFileSync(join(kit, "collection/bundles/set/bundle.json"), "utf8")).includes, ["own"]);
   });
 });
 
@@ -203,18 +223,40 @@ test("sync never overwrites files it did not create, but adopts identical ones",
   });
 });
 
-test("narrowing providers removes the dropped provider's files", async () => {
+test("a run for one provider leaves the other one alone; only dropProviders removes it", async () => {
   await withTmp(async (dir) => {
-    quiet(() => sync({ names: ["brainstorm"], projectRoot: dir }));
+    const readLock = () => JSON.parse(readFileSync(join(dir, LOCK_FILE), "utf8"));
+    quiet(() => sync({ names: ["brainstorm"], providers: ["codex"], projectRoot: dir }));
+    const added = quiet(() => sync({ names: ["code-reviewer"], providers: ["claude"], projectRoot: dir }));
+    assert.equal(added.code, 0);
+    assert.match(added.out, /Files for codex were left as they are/);
+    assert.ok(existsSync(join(dir, ".agents/skills/brainstorm/SKILL.md")), "the Codex skill survives a Claude run");
+    assert.ok(existsSync(join(dir, ".claude/agents/code-reviewer.md")));
+    assert.ok(!existsSync(join(dir, ".claude/skills/brainstorm")), "a name goes only to the provider it was asked for");
+    assert.deepEqual(readLock().itemProviders, { brainstorm: ["codex"], "code-reviewer": ["claude"] });
+
+    // A plain refresh keeps that split; naming a provider without names brings the whole set to it.
+    assert.equal(quiet(() => sync({ names: [], projectRoot: dir })).code, 0);
+    assert.ok(!existsSync(join(dir, ".claude/skills/brainstorm")) && !existsSync(join(dir, ".codex/agents")));
     assert.equal(quiet(() => sync({ names: [], providers: ["claude"], projectRoot: dir })).code, 0);
     assert.ok(existsSync(join(dir, ".claude/skills/brainstorm/SKILL.md")));
-    assert.ok(!existsSync(join(dir, ".agents/skills/brainstorm")));
+
+    // Removing a name for one provider keeps it for the other.
+    quiet(() => sync({ names: [], remove: ["brainstorm"], providers: ["claude"], projectRoot: dir }));
+    assert.ok(!existsSync(join(dir, ".claude/skills/brainstorm")));
+    assert.ok(existsSync(join(dir, ".agents/skills/brainstorm/SKILL.md")));
+
+    assert.equal(quiet(() => sync({ names: [], providers: ["codex"], dropProviders: ["codex"], projectRoot: dir })).code, 1);
+    assert.equal(quiet(() => sync({ names: [], dropProviders: ["codex"], projectRoot: dir })).code, 0);
+    assert.ok(!existsSync(join(dir, ".agents")));
+    assert.deepEqual(readLock().providers, ["claude"]);
+    assert.deepEqual(readLock().items, ["code-reviewer"]);
   });
 });
 
-test("sync rejects bundle members and non-skill/agent items, and --dry-run writes nothing", async () => {
+test("sync rejects unknown and non-skill/agent names, and --dry-run writes nothing", async () => {
   await withTmp(async (dir) => {
-    assert.equal(quiet(() => sync({ names: ["sdd-doc-author"], projectRoot: dir })).code, 1);
+    assert.equal(quiet(() => sync({ names: ["sdd-doc-set"], projectRoot: dir })).code, 1);
     assert.equal(quiet(() => sync({ names: ["nope"], projectRoot: dir })).code, 1);
     const dry = quiet(() => sync({ names: ["brainstorm"], projectRoot: dir, dryRun: true }));
     assert.equal(dry.code, 0);
@@ -239,7 +281,7 @@ test("the blender-3d bundle syncs skills with their scripts and a read-only Code
   await withTmp(async (dir) => {
     assert.equal(quiet(() => sync({ names: ["blender-3d"], projectRoot: dir })).code, 0);
     for (const root of [".claude/skills", ".agents/skills"]) {
-      assert.ok(existsSync(join(dir, root, "blender-reference-model/scripts/render_views.py")));
+      assert.ok(existsSync(join(dir, root, "blender-model-from-sheet/scripts/render_views.py")));
       assert.ok(existsSync(join(dir, root, "blender-mocap-retarget/scripts/export_gltf_clip.py")));
     }
     assert.match(readFileSync(join(dir, ".codex/agents/visual-reviewer.toml"), "utf8"), /^sandbox_mode = "read-only"$/m);

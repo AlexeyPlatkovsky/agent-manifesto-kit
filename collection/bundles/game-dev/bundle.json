@@ -1,0 +1,14 @@
+{
+  "includes": [
+    "game-code",
+    "game-delegation",
+    "game-dev-setup",
+    "game-performance",
+    "game-planning",
+    "game-playtest",
+    "game-testing",
+    "game-code-reviewer",
+    "game-image-generator",
+    "game-visual-reviewer"
+  ]
+}

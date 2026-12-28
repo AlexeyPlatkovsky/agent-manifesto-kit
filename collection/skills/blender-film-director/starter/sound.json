@@ -1,0 +1,10 @@
+{
+  "loudness": -16,
+  "beds": [{"synth": "wind", "gain": -26}],
+  "cues": [
+    {"beat": "step1", "synth": "thud", "low": 38, "gain": -9}, {"beat": "step2", "synth": "thud", "low": 36, "gain": -6}, {"beat": "step2", "synth": "rubble", "len": 1.0, "gain": -24},
+    {"beat": "step3", "synth": "thud", "low": 38, "gain": -9}, {"beat": "step4", "synth": "thud", "low": 40, "gain": -11},
+    {"beat": "hit", "synth": "whoosh", "offset": -0.55, "gain": -13}, {"beat": "hit", "synth": "boom", "low": 44, "gain": -4}, {"beat": "hit", "synth": "bell", "low": 62, "len": 4.2, "gain": -5, "wide": 0.004},
+    {"beat": "hit", "synth": "rubble", "len": 2.2, "offset": 0.45, "gain": -20}
+  ]
+}

@@ -3,7 +3,9 @@
 `update` creates a detached git worktree of HEAD in a temporary folder and runs `claude -p` there with the manifest's
 `model` and `effort` (configuration defaults in [references/manifest.md](manifest.md)), tools limited to
 reading and to editing `docs/wiki/**`. Only the wiki folder is copied back; anything else the agent changed is
-discarded with the snapshot. Then `.state.json` is written and `git commit -- docs/wiki` commits the wiki alone, so
+discarded with the snapshot. The prompt carries the page structure, so a flat wiki is sorted into sections on its next
+update: the model writes the new page and leaves the old one empty, and the updater deletes the empty one. Main sections, and
+pages emptied without as many new ones, are kept. Then `.state.json` is written and `git commit -- docs/wiki` commits the wiki alone, so
 the user's staged or unstaged work stays as it was. It refuses while `docs/wiki` has uncommitted edits and is a no-op
 when no commit outside the wiki followed the processed one. A project can be a subfolder of its repository: commands
 use `--project` (as registered in Astro) or the nearest folder holding a manifest. The snapshot skips LFS downloads

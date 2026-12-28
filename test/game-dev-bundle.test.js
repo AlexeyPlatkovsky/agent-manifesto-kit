@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const BUNDLE = "collection/bundles/game-dev";
+const SETUP = "collection/skills/game-dev-setup";
 const SKILLS = ["game-dev-setup", "game-planning", "game-code", "game-testing", "game-delegation", "game-performance",
   "game-playtest"];
 const AGENTS = ["game-code-reviewer", "game-visual-reviewer", "game-image-generator"];
@@ -42,7 +43,7 @@ test("game-dev sync installs complete copies for both providers and the runtime 
       const setup = join(dir, base, "game-dev-setup");
       for (const resource of SETUP_RESOURCES) {
         assert.equal(readFileSync(join(setup, resource), "utf8"),
-          readFileSync(join(ROOT, BUNDLE, "skills/game-dev-setup", resource), "utf8"), resource);
+          readFileSync(join(ROOT, SETUP, resource), "utf8"), resource);
       }
       py(["-m", "unittest", "discover", "-s", join(setup, "scripts")]);
     }
@@ -61,7 +62,7 @@ test("game-dev sync installs complete copies for both providers and the runtime 
 
 test("game-dev setup installs a lean, idempotent configuration into a Godot project", () => {
   const project = mkdtempSync(join(tmpdir(), "akt-game-dev-project-"));
-  const scripts = join(ROOT, BUNDLE, "skills/game-dev-setup/scripts");
+  const scripts = join(ROOT, SETUP, "scripts");
   try {
     writeFileSync(join(project, "project.godot"), "");
     writeFileSync(join(project, "AGENTS.md"), "# Game\n\nProject rule.\n");
@@ -88,7 +89,7 @@ test("game-dev setup installs a lean, idempotent configuration into a Godot proj
 });
 
 test("game-dev and its always-offered companions stay within the bundle's own instruction limits", () => {
-  const skills = [...SKILLS.map((n) => join(ROOT, BUNDLE, "skills", n, "SKILL.md")),
+  const skills = [...SKILLS.map((n) => join(ROOT, "collection/skills", n, "SKILL.md")),
     ...["roadmap", "astro-preview", "self-reflection"].map((n) => join(ROOT, "collection/skills", n, "SKILL.md"))];
   for (const file of skills) {
     const text = readFileSync(file, "utf8");
@@ -99,7 +100,9 @@ test("game-dev and its always-offered companions stay within the bundle's own in
 });
 
 test("game-dev text carries no machine paths and the runtime hard-codes no model", () => {
-  for (const file of walk(join(ROOT, BUNDLE))) {
+  const files = [walk(join(ROOT, BUNDLE)), ...SKILLS.map((n) => walk(join(ROOT, "collection/skills", n))),
+    AGENTS.map((n) => join(ROOT, "collection/agents", `${n}.md`))].flat();
+  for (const file of files) {
     const text = readFileSync(file, "utf8");
     assert.ok(!/\/Users\/|~\/Documents/.test(text), `machine path in ${file}`);
     if (file.endsWith(".py") && !file.endsWith("gamedev_config.py") && !file.endsWith("test_game_dev.py")) {
@@ -114,16 +117,16 @@ test("game-dev npm payload includes the runtime and prompts, not bytecode", () =
     const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
     delete manifest.scripts;
     writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
-    mkdirSync(join(dir, "collection/bundles"), { recursive: true });
+    mkdirSync(join(dir, "collection/skills"), { recursive: true });
     cpSync(join(ROOT, "collection/.npmignore"), join(dir, "collection/.npmignore"));
-    cpSync(join(ROOT, BUNDLE), join(dir, BUNDLE), { recursive: true });
-    mkdirSync(join(dir, BUNDLE, "skills/game-dev-setup/scripts/__pycache__"), { recursive: true });
-    writeFileSync(join(dir, BUNDLE, "skills/game-dev-setup/scripts/__pycache__/audit.pyc"), "fixture");
+    cpSync(join(ROOT, SETUP), join(dir, SETUP), { recursive: true });
+    mkdirSync(join(dir, SETUP, "scripts/__pycache__"), { recursive: true });
+    writeFileSync(join(dir, SETUP, "scripts/__pycache__/audit.pyc"), "fixture");
     const [pack] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"],
       { cwd: dir, encoding: "utf8" }));
     const paths = pack.files.map(({ path }) => path);
     for (const resource of SETUP_RESOURCES) {
-      assert.ok(paths.includes(`${BUNDLE}/skills/game-dev-setup/${resource}`), `missing ${resource}`);
+      assert.ok(paths.includes(`${SETUP}/${resource}`), `missing ${resource}`);
     }
     assert.ok(!paths.some((p) => p.includes("__pycache__") || p.endsWith(".pyc")));
   } finally { rmSync(dir, { recursive: true, force: true }); }

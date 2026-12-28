@@ -14,7 +14,7 @@ export interface Capability {
   sourceCopyPath: string;
   /** Skills are directory-based; agents, pipelines, and conventions are single files. */
   isDir: boolean;
-  /** Set when this item lives inside a bundle's folder; such items are adopted as part of their bundle. */
+  /** Set when this item lives inside a bundle's folder instead of the shared pool; it is adopted with its bundle. */
   bundle?: string;
 }
 
@@ -25,8 +25,10 @@ export interface Bundle {
   dir: string;
   /** Absolute path to RECOMMENDS.md, if the bundle declares companions. */
   recommendsPath?: string;
-  /** The bundle's own items, then the flat ones named in its bundle.json `includes`. */
+  /** The bundle's own items (pipelines, conventions), then the pool items named in its bundle.json `includes`. */
   items: Capability[];
+  /** Folders such as `templates/` that only `adopt` installs. */
+  extras: string[];
 }
 
 /** Package root = the directory containing both `dist/` (or `src/`) and `collection/`. */
@@ -131,15 +133,19 @@ function scanTypeDir(base: string, type: CapType, bundle?: string): Capability[]
   return caps;
 }
 
+/** Folder names that hold capabilities; any other folder of a bundle is an extra. */
+const CAPABILITY_DIRS = new Set(["skills", "agents", "pipelines", "conventions"]);
 const ALL_TYPES: CapType[] = ["skill", "agent", "pipeline", "convention"];
+/** What stays in a bundle's folder. Skills and agents have one source, the shared pool. */
+const BUNDLE_TYPES: CapType[] = ["pipeline", "convention"];
 
 function scanFlat(kitRoot?: string): Capability[] {
   return ALL_TYPES.flatMap((t) => scanTypeDir(collectionDir(kitRoot), t));
 }
 
 /**
- * Flat capabilities a bundle installs along with its own. They are named in the optional
- * bundle.json (`{"includes": [...]}`) instead of copied, so each keeps one source and stays adoptable alone.
+ * The pool items a bundle installs. bundle.json (`{"includes": [...]}`) names them, so each has one source,
+ * can be in several bundles and stays installable alone.
  */
 function includedItems(dir: string, bundle: string, own: Capability[], flat: Capability[]): Capability[] {
   const file = join(dir, "bundle.json");
@@ -157,9 +163,11 @@ function includedItems(dir: string, bundle: string, own: Capability[], flat: Cap
   }
   return includes.map((name, index) => {
     if (includes.indexOf(name) !== index) throw fail(`includes "${name}" twice`);
-    if (own.some((c) => c.name === name)) throw fail(`includes "${name}", which it already contains`);
     const matches = flat.filter((c) => c.name === name);
-    if (matches.length !== 1) throw fail(`includes "${name}", which is not one flat capability`);
+    if (own.some((c) => c.name === name && (matches.length === 0 || c.type === matches[0].type))) {
+      throw fail(`includes "${name}", which it already contains`);
+    }
+    if (matches.length !== 1) throw fail(`includes "${name}", which is not one capability of the shared pool`);
     return matches[0];
   });
 }
@@ -173,7 +181,12 @@ export function scanBundles(kitRoot?: string): Bundle[] {
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const dir = join(root, entry.name);
-    const own = ALL_TYPES.flatMap((t) => scanTypeDir(dir, t, entry.name));
+    for (const folder of ["skills", "agents"]) {
+      if (existsSync(join(dir, folder))) {
+        throw new Error(`bundle "${entry.name}" has a folder ${folder}/; move it to collection/${folder}/ and name the items in bundle.json`);
+      }
+    }
+    const own = BUNDLE_TYPES.flatMap((t) => scanTypeDir(dir, t, entry.name));
     const recommends = join(dir, "RECOMMENDS.md");
     bundles.push({
       name: entry.name,
@@ -181,6 +194,9 @@ export function scanBundles(kitRoot?: string): Bundle[] {
       dir,
       recommendsPath: existsSync(recommends) ? recommends : undefined,
       items: [...own, ...includedItems(dir, entry.name, own, flat)],
+      extras: readdirSync(dir, { withFileTypes: true })
+        .filter((e) => e.isDirectory() && !CAPABILITY_DIRS.has(e.name))
+        .map((e) => e.name),
     });
   }
   return bundles;
@@ -200,4 +216,24 @@ export function findCapability(name: string, kitRoot?: string): { match?: Capabi
 
 export function findBundle(name: string, kitRoot?: string): Bundle | undefined {
   return scanBundles(kitRoot).find((b) => b.name === name);
+}
+
+/** The bundles that install this capability. */
+export function bundlesWith(cap: Capability, bundles: Bundle[]): Bundle[] {
+  return bundles.filter((b) => b.items.some((i) => i.type === cap.type && i.name === cap.name));
+}
+
+/**
+ * For a capability installed alone: the files it names that only its bundles ship, such as the convention and the
+ * templates that an sdd skill reads. Undefined when nothing is missing.
+ */
+export function missingAlone(cap: Capability, bundles: Bundle[]): string | undefined {
+  const text = readFileSync(cap.sourcePath, "utf8");
+  const parts = bundlesWith(cap, bundles).flatMap((b) => {
+    const own = b.items.filter((i) => i.bundle && i.name !== cap.name).map((i) => ({ name: i.name, label: `${i.type} ${i.name}` }));
+    const named = [...own, ...b.extras.map((name) => ({ name, label: name }))].filter(({ name }) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text));
+    if (named.length === 0) return [];
+    return `it also needs ${named.map((n) => n.label).join(", ")} of bundle "${b.name}"; "agentkit adopt ${b.name}" installs them`;
+  });
+  return parts.length > 0 ? `"${cap.name}" is installed alone: ${parts.join("; ")}.` : undefined;
 }

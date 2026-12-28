@@ -1,0 +1,8 @@
+{
+  "includes": [
+    "elevenlabs-shared",
+    "elevenlabs-text-to-sound-effects",
+    "elevenlabs-music",
+    "elevenlabs-audio-isolation"
+  ]
+}

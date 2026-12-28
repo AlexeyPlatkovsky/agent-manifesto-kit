@@ -1,0 +1,10 @@
+{
+  "includes": [
+    "elevenlabs-shared",
+    "video-voiceover",
+    "elevenlabs-text-to-speech",
+    "elevenlabs-text-to-dialogue",
+    "elevenlabs-forced-alignment",
+    "elevenlabs-pronunciation-dictionaries"
+  ]
+}

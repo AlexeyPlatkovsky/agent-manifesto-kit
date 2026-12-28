@@ -20,6 +20,7 @@ test("only the curated ElevenLabs commands and the project voiceover workflow sh
   for (const bundle of bundles) {
     const skills = groups[bundle.name.slice(11)].map(n => "elevenlabs-" + n);
     if (bundle.name === "elevenlabs-voiceover") skills.push("video-voiceover");
+    if (bundle.name !== "elevenlabs-core") skills.push("elevenlabs-shared");
     assert.deepEqual(bundle.items.map(s => s.name).sort(), skills.sort());
     assert.ok(bundle.description);
     for (const skill of bundle.items) {

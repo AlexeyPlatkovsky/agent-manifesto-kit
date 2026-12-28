@@ -3,9 +3,11 @@ import { createInterface } from "node:readline/promises";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { findBundle, findCapability, type Bundle, type Capability } from "../catalog.js";
+import { findBundle, findCapability, missingAlone, scanBundles, type Bundle, type Capability } from "../catalog.js";
 import { bundleExtrasDestination, destinationFor, wiringHint, type Provider } from "../providers.js";
-import { lint, renderAgent, transform } from "../portability.js";
+import { lint, transform } from "../portability.js";
+import { describeRename, readRenames } from "../renames.js";
+import { isInstalled, renderFile } from "../render.js";
 
 // ── Supported CLIs ──────────────────────────────────────────────────────────
 
@@ -150,11 +152,15 @@ type ConflictChoice = "replace" | "replace-all" | "skip" | "skip-all";
 
 async function promptConflict(target: string): Promise<ConflictChoice> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
+  // Without this, a closed stdin ends the process silently with exit code 0.
+  const closed = new Promise<never>((_, reject) => rl.once("close", () => reject(new Error(
+    `${target} exists and no answer was given; nothing was replaced. Use --force to replace existing targets.`))));
+  closed.catch(() => {});
   try {
     for (;;) {
-      const ans = (await rl.question(
+      const ans = (await Promise.race([closed, rl.question(
         `Target already exists: ${target}\n[r] replace  [s] skip  [A] replace all  [S] skip all: `,
-      )).trim();
+      )])).trim();
       if (ans === "r") return "replace";
       if (ans === "s") return "skip";
       if (ans === "A") return "replace-all";
@@ -201,30 +207,20 @@ function walkAll(dir: string): string[] {
 function surfaceCompanions(recommendsPath: string): void {
   const rows = readFileSync(recommendsPath, "utf8")
     .split("\n")
-    .map((l) => /^\|\s*`([^`]+)`\s*\|\s*([^|]+)\|/.exec(l))
+    .map((l) => /^\|\s*`([^`]+)`\s*\|\s*([^|]+)\|\s*([^|]*)\|/.exec(l))
     .filter((m): m is RegExpExecArray => m !== null)
-    .map((m) => `  - ${m[1]} (${m[2].trim()})`);
+    // A companion from elsewhere is named with its address; agentkit cannot install it.
+    .map((m) => `  - ${m[1]} (${m[2].trim()}${m[3].startsWith("https://") ? `, not from this kit: ${m[3].trim()}` : ""})`);
   if (rows.length === 0) return;
   console.log("\nRecommended companions (optional, not installed):");
   for (const r of rows) console.log(r);
   console.log("Adopt any you want with: agentkit adopt <name>");
 }
 
-/** Render a single-file capability in the provider's native format, reporting dropped metadata. */
-export function renderFile(cap: Capability, content: string, provider: Provider): string {
-  if (cap.type !== "agent") return transform(content, provider);
-  const { content: rendered, dropped } = renderAgent(content, provider, cap.name);
-  if (dropped.length > 0) {
-    console.warn(`warning: ${cap.name}: frontmatter ${dropped.join(", ")} has no ${provider} equivalent and was not carried over.`);
-  }
-  return rendered;
-}
-
-const CAPABILITY_DIRS = new Set(["skills", "agents", "pipelines", "conventions"]);
-
 async function adoptBundle(bundle: Bundle, opts: AdoptOptions, onFile?: (path: string) => void): Promise<number> {
   let bulkAction: "replace" | "skip" | null = null;
-  const toProcess: Array<{ item: (typeof bundle.items)[number]; target: string }> = [];
+  const toProcess: Array<{ item: Capability; target: string }> = [];
+  const current: Capability[] = [];
 
   for (const item of bundle.items) {
     const target = destinationFor(item, opts.provider, opts.projectRoot);
@@ -232,26 +228,20 @@ async function adoptBundle(bundle: Bundle, opts: AdoptOptions, onFile?: (path: s
       toProcess.push({ item, target });
       continue;
     }
-    if (opts.force) {
-      rmSync(target, { recursive: true, force: true });
-      toProcess.push({ item, target });
+    // Another bundle may have installed the same pool item already.
+    if (isInstalled(item, opts.provider, opts.projectRoot)) {
+      current.push(item);
       continue;
     }
-    const choice = bulkAction ?? await promptConflict(target);
-    if (choice === "replace-all") {
-      bulkAction = "replace";
-      rmSync(target, { recursive: true, force: true });
-      toProcess.push({ item, target });
-    } else if (choice === "replace") {
-      rmSync(target, { recursive: true, force: true });
-      toProcess.push({ item, target });
-    } else if (choice === "skip-all") {
-      bulkAction = "skip";
-    }
-    // "skip" — leave existing, do not push
+    const choice = opts.force ? "replace" : bulkAction ?? await promptConflict(target);
+    if (choice === "replace-all") bulkAction = "replace";
+    if (choice === "skip-all") bulkAction = "skip";
+    if (choice === "replace" || choice === "replace-all") toProcess.push({ item, target });
   }
 
+  // Nothing is deleted before every question has its answer.
   for (const { item, target } of toProcess) {
+    rmSync(target, { recursive: true, force: true });
     mkdirSync(dirname(target), { recursive: true });
     if (item.isDir) {
       cpSync(item.sourceCopyPath, target, { recursive: true });
@@ -274,10 +264,9 @@ async function adoptBundle(bundle: Bundle, opts: AdoptOptions, onFile?: (path: s
   }
 
   const extrasBase = bundleExtrasDestination(bundle.name, opts.provider, opts.projectRoot);
-  for (const entry of readdirSync(bundle.dir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || CAPABILITY_DIRS.has(entry.name)) continue;
-    const src = join(bundle.dir, entry.name);
-    const dest = join(extrasBase, entry.name);
+  for (const name of bundle.extras) {
+    const src = join(bundle.dir, name);
+    const dest = join(extrasBase, name);
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(src, dest, { recursive: true });
     for (const f of walkAll(dest)) onFile?.(f);
@@ -285,6 +274,7 @@ async function adoptBundle(bundle: Bundle, opts: AdoptOptions, onFile?: (path: s
 
   console.log(`Adopted bundle "${bundle.name}" (${opts.provider}) -> ${opts.projectRoot}`);
   for (const { item } of toProcess) console.log(`  + ${item.type} ${item.name}`);
+  for (const item of current) console.log(`  = ${item.type} ${item.name} (already installed)`);
   console.log(wiringHint(opts.provider));
   if (bundle.recommendsPath) surfaceCompanions(bundle.recommendsPath);
   return 0;
@@ -292,6 +282,11 @@ async function adoptBundle(bundle: Bundle, opts: AdoptOptions, onFile?: (path: s
 
 async function adoptSingle(match: Capability, opts: AdoptOptions, onFile?: (path: string) => void): Promise<number> {
   const target = destinationFor(match, opts.provider, opts.projectRoot);
+  if (!opts.force && existsSync(target) && isInstalled(match, opts.provider, opts.projectRoot)) {
+    console.log(`${match.type} "${match.name}" is already installed and current -> ${target}`);
+    onFile?.(match.isDir ? join(target, "SKILL.md") : target);
+    return 0;
+  }
   if (existsSync(target)) {
     if (opts.force) {
       rmSync(target, { recursive: true, force: true });
@@ -322,11 +317,25 @@ async function adoptSingle(match: Capability, opts: AdoptOptions, onFile?: (path
   }
 
   console.log(`Adopted ${match.type} "${match.name}" (${opts.provider}) -> ${target}`);
+  const missing = missingAlone(match, scanBundles());
+  if (missing) console.log(`Note: ${missing}`);
   console.log(wiringHint(opts.provider));
   return 0;
 }
 
-export async function adopt(opts: AdoptOptions, onFile?: (path: string) => void): Promise<number> {
+export async function adopt(options: AdoptOptions, onFile?: (path: string) => void): Promise<number> {
+  let opts = options;
+  const rename = readRenames().get(opts.name);
+  if (rename) {
+    if (!rename.to) {
+      console.error(`adopt: ${describeRename(rename)}.`);
+      return 1;
+    }
+    console.warn(`renamed: ${describeRename(rename)}`);
+    const former = destinationFor({ type: "skill", name: opts.name, isDir: true } as Capability, opts.provider, opts.projectRoot);
+    if (existsSync(former)) console.warn(`note: the former copy stays at ${former}; move your changes and delete it.`);
+    opts = { ...opts, name: rename.to };
+  }
   const files: string[] = [];
   const track = (p: string) => { files.push(p); onFile?.(p); };
 

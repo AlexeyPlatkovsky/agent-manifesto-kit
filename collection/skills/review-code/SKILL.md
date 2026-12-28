@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Read-only review of a diff, branch, patch or set of files for defects and risks, reported by severity with file and line. Use to evaluate changes without fixing them.
+description: Read-only review of a diff, branch, patch or set of files for defects and risks, reported by severity with file and line. Use to evaluate changes without fixing them. For a reviewer that has not seen the work so far use the code-reviewer agent; for whether tests protect their behavior use test-review.
 ---
 
 # Review Code

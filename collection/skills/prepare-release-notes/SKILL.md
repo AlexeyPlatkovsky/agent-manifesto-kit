@@ -17,12 +17,15 @@ description: Writes the changelog entry for a release from the commits and diffs
 
 ### Added
 ### Changed
+### Deprecated
+### Removed
 ### Fixed
+### Security
 ### Internal
 ```
 
-- Omit empty categories. `Internal` is for dependency, refactor or build changes that affect shipped behavior,
-  compatibility or security.
+- Omit empty categories. The first six are those of [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/);
+  `Internal` is for dependency, refactor or build changes that affect shipped behavior or compatibility.
 - Write for users: what they can do or must change now. Put breaking changes and migration steps first. No commit
   hashes, authors, credentials, private URLs or incident details.
 - Keep earlier entries as they are. Replacing an existing entry for the same version, or including uncommitted work,

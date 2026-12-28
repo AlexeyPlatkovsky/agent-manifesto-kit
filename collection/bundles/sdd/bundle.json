@@ -1,0 +1,9 @@
+{
+  "includes": [
+    "sdd-doc-author",
+    "sdd-feature-author",
+    "sdd-index-sync",
+    "sdd-gap-analyzer",
+    "sdd-spec-reviewer"
+  ]
+}
