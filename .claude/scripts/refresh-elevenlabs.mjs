@@ -127,9 +127,9 @@ function render(name, spec, raw, version, skipped) {
 export function planRefresh({ root, raw, version }) {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("Expected a released CLI version");
   const changes = [], skipped = [];
-  for (const [bundle, entries] of Object.entries(groups)) {
+  for (const entries of Object.values(groups)) {
     for (const [name, spec] of Object.entries(entries)) {
-      const file = "collection/bundles/elevenlabs-" + bundle + "/skills/elevenlabs-" + name + "/SKILL.md";
+      const file = "collection/skills/elevenlabs-" + name + "/SKILL.md";
       const after = render(name, spec, raw, version, skipped);
       const before = read(root, file);
       const prior = /(?:Commands|Command names) checked against (\d+\.\d+\.\d+)/.exec(before)?.[1];
@@ -174,7 +174,7 @@ function main(args) {
     const plan = planRefresh({ root, raw, version });
     console.log("Checked command names against installed CLI " + version + ". Schemas and the latest release are not compared.");
     console.log("Excluded top-level operations: " + (plan.skipped.join(", ") || "none"));
-    const custom = read(root, "collection/bundles/elevenlabs-voiceover/skills/video-voiceover/SKILL.md");
+    const custom = read(root, "collection/skills/video-voiceover/SKILL.md");
     if (!custom?.includes("checked with v" + version + ".")) console.warn("Check video-voiceover examples against this CLI separately.");
     if (args.length) {
       applyRefresh(plan, args[1]);

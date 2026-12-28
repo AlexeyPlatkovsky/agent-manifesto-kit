@@ -1,0 +1,6 @@
+{
+  "includes": [
+    "elevenlabs-shared",
+    "elevenlabs-speech-to-text"
+  ]
+}

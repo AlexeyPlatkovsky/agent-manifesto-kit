@@ -136,6 +136,8 @@ function scanTypeDir(base: string, type: CapType, bundle?: string): Capability[]
 /** Folder names that hold capabilities; any other folder of a bundle is an extra. */
 const CAPABILITY_DIRS = new Set(["skills", "agents", "pipelines", "conventions"]);
 const ALL_TYPES: CapType[] = ["skill", "agent", "pipeline", "convention"];
+/** What stays in a bundle's folder. Skills and agents have one source, the shared pool. */
+const BUNDLE_TYPES: CapType[] = ["pipeline", "convention"];
 
 function scanFlat(kitRoot?: string): Capability[] {
   return ALL_TYPES.flatMap((t) => scanTypeDir(collectionDir(kitRoot), t));
@@ -179,7 +181,12 @@ export function scanBundles(kitRoot?: string): Bundle[] {
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const dir = join(root, entry.name);
-    const own = ALL_TYPES.flatMap((t) => scanTypeDir(dir, t, entry.name));
+    for (const folder of ["skills", "agents"]) {
+      if (existsSync(join(dir, folder))) {
+        throw new Error(`bundle "${entry.name}" has a folder ${folder}/; move it to collection/${folder}/ and name the items in bundle.json`);
+      }
+    }
+    const own = BUNDLE_TYPES.flatMap((t) => scanTypeDir(dir, t, entry.name));
     const recommends = join(dir, "RECOMMENDS.md");
     bundles.push({
       name: entry.name,

@@ -253,7 +253,7 @@ agentkit sync elevenlabs-core elevenlabs-voiceover --provider claude,codex
 | Group | Contents |
 | --- | --- |
 | [elevenlabs-core](collection/bundles/elevenlabs-core/README.md) | CLI conventions, existing voices, models and usage |
-| [elevenlabs-voiceover](collection/bundles/elevenlabs-voiceover/README.md) | Speech, dialogue, pronunciation, alignment and the [video-voiceover workflow](collection/bundles/elevenlabs-voiceover/skills/video-voiceover/SKILL.md) |
+| [elevenlabs-voiceover](collection/bundles/elevenlabs-voiceover/README.md) | Speech, dialogue, pronunciation, alignment and the [video-voiceover workflow](collection/skills/video-voiceover/SKILL.md) |
 | [elevenlabs-audio](collection/bundles/elevenlabs-audio/README.md) | Sound effects, music and voice isolation |
 | [elevenlabs-transcription](collection/bundles/elevenlabs-transcription/README.md) | Transcription |
 | [elevenlabs-dubbing](collection/bundles/elevenlabs-dubbing/README.md) | Dubbing and voice conversion |

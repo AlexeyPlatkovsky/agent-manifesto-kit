@@ -6,7 +6,7 @@ This collection contains skills and agents derived in part from third-party open
 
 The curated ElevenLabs groups use command and resource names from
 [ElevenLabs CLI](https://github.com/elevenlabs/cli) 1.20.0, Copyright (c) 2026 Elevenlabs.
-The [MIT license](bundles/elevenlabs-core/skills/elevenlabs-shared/LICENSE) accompanies the core skill.
+The [MIT license](skills/elevenlabs-shared/LICENSE) accompanies the core skill.
 The instructions, the take workflow and the refresh utility were written for this collection.
 
 ## blender-film-director

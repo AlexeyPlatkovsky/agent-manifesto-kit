@@ -71,6 +71,8 @@ current names, removes the unmodified old copies and prints each step.
   `blender-machine`.
 - ElevenLabs skills name the model in every request, since two API defaults are switched off in early 2027, and replace the deprecated
   commands of `dubbing` and `usage`.
+- Each ElevenLabs group installs `elevenlabs-shared` itself; `elevenlabs-core` is needed only for voices, models and usage.
+- A bundle folder with its own `skills/` or `agents/` stops the CLI with the way to fix it.
 
 ### Fixed
 
