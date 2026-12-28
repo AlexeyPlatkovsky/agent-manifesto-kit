@@ -152,11 +152,15 @@ type ConflictChoice = "replace" | "replace-all" | "skip" | "skip-all";
 
 async function promptConflict(target: string): Promise<ConflictChoice> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
+  // Without this, a closed stdin ends the process silently with exit code 0.
+  const closed = new Promise<never>((_, reject) => rl.once("close", () => reject(new Error(
+    `${target} exists and no answer was given; nothing was replaced. Use --force to replace existing targets.`))));
+  closed.catch(() => {});
   try {
     for (;;) {
-      const ans = (await rl.question(
+      const ans = (await Promise.race([closed, rl.question(
         `Target already exists: ${target}\n[r] replace  [s] skip  [A] replace all  [S] skip all: `,
-      )).trim();
+      )])).trim();
       if (ans === "r") return "replace";
       if (ans === "s") return "skip";
       if (ans === "A") return "replace-all";
@@ -203,9 +207,10 @@ function walkAll(dir: string): string[] {
 function surfaceCompanions(recommendsPath: string): void {
   const rows = readFileSync(recommendsPath, "utf8")
     .split("\n")
-    .map((l) => /^\|\s*`([^`]+)`\s*\|\s*([^|]+)\|/.exec(l))
+    .map((l) => /^\|\s*`([^`]+)`\s*\|\s*([^|]+)\|\s*([^|]*)\|/.exec(l))
     .filter((m): m is RegExpExecArray => m !== null)
-    .map((m) => `  - ${m[1]} (${m[2].trim()})`);
+    // A companion from elsewhere is named with its address; agentkit cannot install it.
+    .map((m) => `  - ${m[1]} (${m[2].trim()}${m[3].startsWith("https://") ? `, not from this kit: ${m[3].trim()}` : ""})`);
   if (rows.length === 0) return;
   console.log("\nRecommended companions (optional, not installed):");
   for (const r of rows) console.log(r);
@@ -228,26 +233,15 @@ async function adoptBundle(bundle: Bundle, opts: AdoptOptions, onFile?: (path: s
       current.push(item);
       continue;
     }
-    if (opts.force) {
-      rmSync(target, { recursive: true, force: true });
-      toProcess.push({ item, target });
-      continue;
-    }
-    const choice = bulkAction ?? await promptConflict(target);
-    if (choice === "replace-all") {
-      bulkAction = "replace";
-      rmSync(target, { recursive: true, force: true });
-      toProcess.push({ item, target });
-    } else if (choice === "replace") {
-      rmSync(target, { recursive: true, force: true });
-      toProcess.push({ item, target });
-    } else if (choice === "skip-all") {
-      bulkAction = "skip";
-    }
-    // "skip" — leave existing, do not push
+    const choice = opts.force ? "replace" : bulkAction ?? await promptConflict(target);
+    if (choice === "replace-all") bulkAction = "replace";
+    if (choice === "skip-all") bulkAction = "skip";
+    if (choice === "replace" || choice === "replace-all") toProcess.push({ item, target });
   }
 
+  // Nothing is deleted before every question has its answer.
   for (const { item, target } of toProcess) {
+    rmSync(target, { recursive: true, force: true });
     mkdirSync(dirname(target), { recursive: true });
     if (item.isDir) {
       cpSync(item.sourceCopyPath, target, { recursive: true });
@@ -288,6 +282,11 @@ async function adoptBundle(bundle: Bundle, opts: AdoptOptions, onFile?: (path: s
 
 async function adoptSingle(match: Capability, opts: AdoptOptions, onFile?: (path: string) => void): Promise<number> {
   const target = destinationFor(match, opts.provider, opts.projectRoot);
+  if (!opts.force && existsSync(target) && isInstalled(match, opts.provider, opts.projectRoot)) {
+    console.log(`${match.type} "${match.name}" is already installed and current -> ${target}`);
+    onFile?.(match.isDir ? join(target, "SKILL.md") : target);
+    return 0;
+  }
   if (existsSync(target)) {
     if (opts.force) {
       rmSync(target, { recursive: true, force: true });

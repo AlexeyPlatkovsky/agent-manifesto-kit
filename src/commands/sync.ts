@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { findBundle, findCapability, missingAlone, packageRoot, scanBundles, type Capability } from "../catalog.js";
 import type { Provider } from "../providers.js";
 import { lint } from "../portability.js";
@@ -92,9 +92,8 @@ function resolveItem(name: string, kitRoot: string): Capability[] | string {
   return [match];
 }
 
-/** Point the set's former names at their current ones for the providers of this run; returns the files to leave behind. */
-function applyRenames(set: SyncSet, renames: Map<string, Rename>, providers: SyncProvider[]): Set<string> {
-  const abandoned = new Set<string>();
+/** Point the set's former names at their current ones for the providers of this run. */
+function applyRenames(set: SyncSet, renames: Map<string, Rename>, providers: SyncProvider[]): void {
   for (const [name, targets] of [...set]) {
     const rename = renames.get(name);
     const moved = providers.filter((p) => targets.has(p));
@@ -103,19 +102,22 @@ function applyRenames(set: SyncSet, renames: Map<string, Rename>, providers: Syn
     for (const p of moved) targets.delete(p);
     if (targets.size === 0) set.delete(name);
     if (rename.to) set.set(rename.to, new Set([...(set.get(rename.to) ?? []), ...moved]));
-    else if (rename.keepFiles) abandoned.add(name);
   }
-  return abandoned;
 }
 
 /** `.claude/skills/x/scripts/a.py` -> `.claude/skills/x`: a skill is kept or removed as a whole. */
 const unitOf = (rel: string) => /^(.+?\/skills\/[^/]+)\//.exec(rel)?.[1] ?? rel;
+/** The skill or agent a synced file belongs to, also when a bundle brought it. */
+const capabilityOf = (rel: string) => basename(unitOf(rel)).replace(/\.(md|toml)$/, "");
 
 function removeEmptyParents(projectRoot: string, abs: string): void {
   let dir = dirname(abs);
   while (dir.startsWith(projectRoot + sep) && dir !== projectRoot) {
     try {
-      if (readdirSync(dir).length > 0) return;
+      const left = readdirSync(dir);
+      // Bytecode of the scripts that were just removed.
+      if (left.length === 1 && left[0] === "__pycache__") rmSync(join(dir, "__pycache__"), { recursive: true });
+      else if (left.length > 0) return;
       rmdirSync(dir);
     } catch {
       return;
@@ -141,11 +143,18 @@ export function sync(opts: SyncOptions): number {
     console.error(`sync: ${clash.join(", ")} cannot be both synced and dropped.`);
     return 1;
   }
-  const providers = (opts.providers ?? lock?.providers ?? [...SYNC_PROVIDERS]).filter((p) => !drop.includes(p));
+  const known = lock && lock.providers.length > 0 ? lock.providers : [...SYNC_PROVIDERS];
+  const providers = (opts.providers ?? known).filter((p) => !drop.includes(p));
+  if (opts.names.length > 0 && providers.length === 0) {
+    console.error(`sync: no provider is left for ${opts.names.join(", ")}. Name one with --provider.`);
+    return 1;
+  }
   const touched = new Set([...providers, ...drop]);
   const renames = readRenames(kitRoot);
 
   const set: SyncSet = new Map((lock?.items ?? []).map((n) => [n, new Set(lock?.itemProviders?.[n] ?? lock?.providers)]));
+  // Names whose files stay in the project although the kit no longer has them, unless the user removes them by name.
+  const abandoned = new Set([...set.keys()].filter((n) => renames.get(n)?.keepFiles && !opts.remove?.includes(n)));
   const remove = opts.remove ?? [];
   const removed = new Set<string>();
   const applyRemovals = () => {
@@ -166,7 +175,7 @@ export function sync(opts: SyncOptions): number {
     set.set(name, new Set([...(set.get(name) ?? []), ...providers]));
   }
   // "sync --provider claude" without names brings the whole set to that provider.
-  if (opts.providers && opts.names.length === 0 && remove.length === 0 && drop.length === 0) {
+  if (opts.providers && opts.names.length === 0 && remove.length === 0) {
     for (const targets of set.values()) for (const p of providers) targets.add(p);
   }
   for (const [name, targets] of [...set]) {
@@ -175,7 +184,7 @@ export function sync(opts: SyncOptions): number {
   }
   // A name is removed as the lock file spells it, and again by its current name.
   applyRemovals();
-  const abandoned = applyRenames(set, renames, providers);
+  applyRenames(set, renames, providers);
   applyRemovals();
   for (const name of remove.filter((n) => !removed.has(n))) {
     const to = renames.get(name)?.to;
@@ -253,7 +262,7 @@ export function sync(opts: SyncOptions): number {
   const keptUnits = new Set(edited.map(unitOf).filter((unit) => !live.has(unit)));
   for (const [rel, entry] of gone) {
     if (edited.includes(rel)) {
-      const to = renames.get(entry.item)?.to;
+      const to = (renames.get(capabilityOf(rel)) ?? renames.get(entry.item))?.to;
       report.kept.push(`${rel} (modified locally; no longer synced, left in place${to ? `; move your changes to ${to}` : ""})`);
     } else if (!keptUnits.has(unitOf(rel))) {
       const abs = join(projectRoot, rel);
@@ -262,6 +271,20 @@ export function sync(opts: SyncOptions): number {
         removeEmptyParents(projectRoot, abs);
       }
       report.removed.push(rel);
+    }
+  }
+
+  // A bundle brings skills under their own names, so their renames are not among the names of the sync set.
+  for (const name of new Set(gone.map(([rel]) => capabilityOf(rel)))) {
+    const rename = renames.get(name);
+    if (rename && !lock?.items.includes(name)) console.warn(`${rename.to ? "renamed" : "removed"}: ${describeRename(rename)}`);
+  }
+  for (const settings of [".claude/settings.json", ".claude/settings.local.json", ".codex/hooks.json", ".codex/config.toml"]) {
+    const file = join(projectRoot, settings);
+    if (!existsSync(file)) continue;
+    const text = readFileSync(file, "utf8");
+    for (const rel of report.removed.filter((r) => text.includes(r))) {
+      console.warn(`warning: ${settings} still calls ${rel}, which this sync removes; update that entry.`);
     }
   }
 

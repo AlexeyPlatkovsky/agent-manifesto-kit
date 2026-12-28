@@ -217,13 +217,16 @@ export function bundlesWith(cap: Capability, bundles: Bundle[]): Bundle[] {
 }
 
 /**
- * For a capability installed alone: what its bundles also ship and `includes` cannot name, such as the convention
- * and the templates that an sdd skill reads. Undefined when nothing is missing.
+ * For a capability installed alone: the files it names that only its bundles ship, such as the convention and the
+ * templates that an sdd skill reads. Undefined when nothing is missing.
  */
 export function missingAlone(cap: Capability, bundles: Bundle[]): string | undefined {
-  const parts = bundlesWith(cap, bundles)
-    .map((b) => ({ b, own: [...b.items.filter((i) => i.bundle).map((i) => `${i.type} ${i.name}`), ...b.extras] }))
-    .filter(({ own }) => own.length > 0)
-    .map(({ b, own }) => `bundle "${b.name}" also has ${own.join(", ")}; "agentkit adopt ${b.name}" installs them`);
+  const text = readFileSync(cap.sourcePath, "utf8");
+  const parts = bundlesWith(cap, bundles).flatMap((b) => {
+    const own = b.items.filter((i) => i.bundle && i.name !== cap.name).map((i) => ({ name: i.name, label: `${i.type} ${i.name}` }));
+    const named = [...own, ...b.extras.map((name) => ({ name, label: name }))].filter(({ name }) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text));
+    if (named.length === 0) return [];
+    return `it also needs ${named.map((n) => n.label).join(", ")} of bundle "${b.name}"; "agentkit adopt ${b.name}" installs them`;
+  });
   return parts.length > 0 ? `"${cap.name}" is installed alone: ${parts.join("; ")}.` : undefined;
 }

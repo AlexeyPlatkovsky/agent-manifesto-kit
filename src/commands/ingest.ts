@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { findCapability, packageRoot } from "../catalog.js";
 import { codexTomlAgentToMarkdown, parseMarkdown } from "../agent-format.js";
@@ -86,6 +86,14 @@ export function ingest(opts: IngestOptions): number {
   }
 
   const target = kind === "skill" ? join(collection, "skills", name) : join(collection, "agents", `${name}.md`);
+
+  // An item that is in the pool already only joins the bundle's list; copying it onto itself would delete it.
+  if (existsSync(target) && realpathSync(source) === realpathSync(target)) {
+    if (!opts.bundle) return fail(`${relative(kitRoot, target)} is the pool's own copy; nothing to ingest`);
+    addToBundle(join(collection, "bundles", opts.bundle), name);
+    console.log(`"${name}" is in the pool already; added to the list of bundle "${opts.bundle}"`);
+    return 0;
+  }
 
   const existing = findCapability(name, kitRoot);
   const clash = [...(existing.match ? [existing.match] : []), ...existing.ambiguous];

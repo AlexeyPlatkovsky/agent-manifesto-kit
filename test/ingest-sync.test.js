@@ -128,6 +128,19 @@ test("ingest refuses duplicates unless --replace, and refuses a name used elsewh
   });
 });
 
+test("ingesting a pool item onto itself only adds it to the bundle's list", async () => {
+  await withTmp(async (dir) => {
+    const kit = makeKit(dir);
+    const own = join(kit, "collection", "skills", "own");
+    mkdirSync(own);
+    writeFileSync(join(own, "SKILL.md"), "---\nname: own\ndescription: Own.\n---\n");
+    assert.equal(quiet(() => ingest({ source: own, kitRoot: kit, replace: true })).code, 1);
+    assert.equal(quiet(() => ingest({ source: own, kitRoot: kit, bundle: "set", replace: true })).code, 0);
+    assert.ok(existsSync(join(own, "SKILL.md")), "the source survives");
+    assert.deepEqual(JSON.parse(readFileSync(join(kit, "collection/bundles/set/bundle.json"), "utf8")).includes, ["own"]);
+  });
+});
+
 test("ingest rejects items without a description", async () => {
   await withTmp(async (dir) => {
     const kit = makeKit(dir);
