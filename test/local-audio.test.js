@@ -92,6 +92,9 @@ test("generate.py finds mistakes in a job before a model is loaded", () => {
       [{ ...good, lyrics: "la" }, /"instrumental": false/], [{ ...good, start: 2 }, /start belongs to repaint/],
       [{ ...good, task: "cover", source: "none.wav" }, /not found: none\.wav/],
       [{ ...good, variants: true }, /variants/],
+      // null is not "left out": it used to pass and to stop the run after the models were loaded
+      ...["bpm", "duration", "variants", "seed"].map((key) => [{ ...good, [key]: null }, new RegExp(`${key}: a (whole )?number from`)]),
+      [{ ...good, task: "repaint", source: "jobs.json", start: null, end: 5 }, /start: a number from/],
     ];
     for (const [job, message] of cases) {
       const result = python([GENERATE, put("jobs.json", JSON.stringify({ jobs: [job] })), "--check"]);

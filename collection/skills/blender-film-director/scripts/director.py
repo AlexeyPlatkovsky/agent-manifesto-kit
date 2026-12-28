@@ -225,11 +225,14 @@ def study(path):
     sheet(files, out / "study.jpg", columns=3)
 
 
+def complete(folder, count): return folder.is_dir() and all((folder / f"{f:04d}.png").exists() for f in range(count))
+
+
 def newest(film, I, q, look):
     """The best frames for every shot: today's code if they are complete, else the newest complete version. Returns files and the names of old shots."""
     v = version(film); files, old = [], []
     for s in I["shots"]:
-        box = film / "out" / "frames" / f"{q}-{look}" / s["name"]; full = [d for d in (box.iterdir() if box.exists() else []) if d.is_dir() and all((d / f"{f:04d}.png").exists() for f in range(s["count"]))]
+        box = film / "out" / "frames" / f"{q}-{look}" / s["name"]; full = [d for d in (box.iterdir() if box.exists() else []) if complete(d, s["count"])]
         if not full: die(f"Shot {s['name']} has no complete frames in {q}. Run: director.py render {film.name}{' --final' if q == 'final' else ''} --shots {s['name']}")
         d = next((d for d in full if d.name == v), None) or max(full, key=lambda d: d.stat().st_mtime); old += [s["name"]] if d.name != v else []; files += [d / f"{f:04d}.png" for f in range(s["count"])]
     return files, old
@@ -252,7 +255,10 @@ def main():
     if c == "study": study(A.film); return
     film = film_dir(A.film); out = film / "out"; out.mkdir(exist_ok=True)
     if c == "clean":
-        v = version(film); gone = [d for kind in ("frames", "layers") for d in (out / kind).glob("*/*/*") if d.is_dir() and d.name != v and (kind == "layers" or any(x.name == v for x in d.parent.iterdir()))]; [shutil.rmtree(d) for d in gone]; print(f"{len(gone)} old versions deleted. Shots without new frames keep their old ones."); return
+        v = version(film); count = {s["name"]: s["count"] for s in info(film)["shots"]}      # an interrupted render leaves a folder with some of the frames: cut still needs the old ones
+        gone = [d for d in (out / "frames").glob("*/*/*") if d.is_dir() and d.name != v and d.parent.name in count and complete(d.parent / v, count[d.parent.name])]
+        gone += [d for d in (out / "layers").glob("*/*/*") if d.is_dir() and d.name != v]                        # assemble takes only layers of the present code
+        [shutil.rmtree(d) for d in gone]; print(f"{len(gone)} old versions deleted. Shots without all new frames keep their old ones."); return
 
     I = info(film); look = A.look or I["look"]; L = I["looks"].get(look) or (dict(base="clay", grain=0, halation=0, bars=0) if look == "clay" else die(f"There is no look {look}. Looks: {', '.join(I['looks'])}"))
     if c in ("still", "looks", "light", "board", "open", "strip"):

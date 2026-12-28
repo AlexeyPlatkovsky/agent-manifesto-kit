@@ -28,9 +28,9 @@ APPLE = sys.platform == "darwin" and platform.machine() == "arm64"
 
 
 def number(job, key, low, high, whole=False):
-    value = job.get(key)
-    if value is None:
+    if key not in job:      # null is not "left out": the defaults apply only to a missing field
         return []
+    value = job[key]
     kinds = int if whole else (int, float)
     if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
         return [f"{key}: {'a whole number' if whole else 'a number'} from {low} to {high}"]

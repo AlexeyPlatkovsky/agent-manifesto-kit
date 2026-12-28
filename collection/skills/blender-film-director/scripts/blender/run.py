@@ -78,7 +78,7 @@ class Runner:
                 k = tl.find(s, x)
                 if k is None: raise ValueError(f"shot {s.name}: the beat {x} is not inside this shot")
                 keys.append(dict(frame=s.first + k, shot=s.name, note=s.note, what=x if isinstance(x, str) else f"{x:.1f}s"))
-        return dict(fps=tl.film.fps, size=tl.film.size, blur=tl.film.blur, seconds=tl.seconds(), look=tl.film.look, looks={k: {**self.look.DEFAULT, **v} for k, v in tl.film.looks.items()}, title=tl.film.title, beats=tl.film_beats(), story_beats=tl.beats, keys=keys, shots=[dict(name=s.name, first=s.first, count=s.count, kind=s.kind, note=s.note, story=[s.T[0], s.T[-1]]) for s in tl.shots])
+        return dict(fps=tl.film.fps, size=tl.film.size, blur=tl.film.blur, seconds=tl.seconds(), look=tl.film.look, looks={k: {**self.look.DEFAULT, **v} for k, v in tl.film.looks.items()}, title=tl.film.title, beats=tl.film_beats(), story_beats=tl.beats, keys=keys, shots=[dict(name=s.name, first=s.first, count=s.count, kind=s.kind, cross=s.cross, note=s.note, story=[s.T[0], s.T[-1]]) for s in tl.shots])
 
     def measure(self):
         import filmkit; from mathutils import Vector; tl, film, story = self.tl, self.film, self.story; dg = lambda: bpy.context.evaluated_depsgraph_get(); out = self.info(); rows = []; every = self.job.get("every", 4); self.refs = [(o.name, o["ref"], max(v[2] for v in o.bound_box) * o.matrix_world.to_scale().z) for o in bpy.data.objects if o.get("ref")]

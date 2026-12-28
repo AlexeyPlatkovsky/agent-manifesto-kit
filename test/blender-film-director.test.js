@@ -75,10 +75,13 @@ def found(change):
 def slide(m): m["frames"][6]["feet"]["hero.L"][1][0] = .05
 def miss(m): m["contacts"][0]["at"] = .6
 def jerk(m): m["frames"][6]["look"] = [3, 0, 2]
-print(json.dumps([found(c) for c in (lambda m: None, slide, miss, jerk)]))`;
+def swap(m, cross=False):      # two shots of six frames; the two sides trade places at the cut
+    m["shots"] = [dict(name="01", first=0, count=6, kind="hold"), dict(name="02", first=6, count=6, kind="hold", cross=cross)]
+    for f in m["frames"]: late = f["f"] > 5; f.update(shot="02" if late else "01", line=[.7, .3, True] if late else [.3, .7, True])
+print(json.dumps([found(c) for c in (lambda m: None, slide, miss, jerk, swap, lambda m: swap(m, True))]))`;
   const result = py(["-c", code, SCRIPTS]);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout), [[], [["FAIL", "feet"]], [["FAIL", "contact"]], [["FAIL", "camera"]]]);
+  assert.deepEqual(JSON.parse(result.stdout), [[], [["FAIL", "feet"]], [["FAIL", "contact"]], [["FAIL", "camera"]], [["FAIL", "line"]], []]);
 });
 
 test("every built-in sound can be made without Blender", { skip: numpy ? false : "NumPy unavailable to python3" }, () => {
@@ -111,16 +114,44 @@ test("new copies the starter film, and sounds do not make old pictures stale", {
   assert.notEqual(version(), before);
 }));
 
+test("clean keeps the last complete frames while a new render is unfinished", { skip: noPython }, () => temp((dir) => {
+  assert.equal(director(["new", "test"], dir).status, 0);
+  const film = join(dir, "film-test");
+  const now = py(["-c", "import sys; sys.path.insert(0, sys.argv[1]); import director; from pathlib import Path; print(director.version(Path(sys.argv[2])))",
+    SCRIPTS, film]).stdout.trim();
+  const info = join(film, "out/info", now);      // the list of shots that Blender would write
+  mkdirSync(info, { recursive: true });
+  writeFileSync(join(info, "info.json"), JSON.stringify({ shots: [{ name: "01", count: 2 }, { name: "02", count: 2 }] }));
+  const put = (kind, shot, version, ...files) => {
+    const box = join(film, "out", kind, "draft-A", shot, version);
+    mkdirSync(box, { recursive: true });
+    for (const file of files) writeFileSync(join(box, file), "");
+    return box;
+  };
+  const unfinished = put("frames", "01", "old", "0000.png", "0001.png");
+  put("frames", "01", now, "0000.png");
+  const replaced = put("frames", "02", "old", "0000.png", "0001.png");
+  put("frames", "02", now, "0000.png", "0001.png");
+  const layers = put("layers", "01", "old", "0000.exr");
+  const result = director(["clean", "film-test"], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(existsSync(unfinished), "the only complete frames of shot 01");
+  assert.ok(!existsSync(replaced) && !existsSync(layers));
+}));
+
 const noBlender = blenderAvailable || process.env.BLENDER ? noPython : `Blender unavailable (${blender}); set BLENDER or add blender to PATH`;
 
 test("the starter film passes check, and its sound is mixed to the length of the film", { skip: noBlender }, () => temp((dir) => {
   assert.equal(director(["new", "test"], dir).status, 0);
+  const shots = join(dir, "film-test/shots.py");
+  writeFileSync(shots, readFileSync(shots, "utf8") + "SHOTS[1].cross = True\n");
   const check = director(["check", "film-test"], dir);
   assert.equal(check.status, 0, check.stdout + check.stderr);
   assert.match(check.stdout, /\n0 FAIL, \d+ WARN, 10\.42 s, 5 shots/);
   const motion = JSON.parse(readFileSync(join(dir, "film-test/out/motion.json"), "utf8"));
   assert.equal(motion.frames.length, 250);
   assert.equal(motion.contacts.length, 1);
+  assert.deepEqual(motion.shots.map((s) => s.cross), [false, true, false, false, false]);
   if (!ffmpeg) return;
   const sound = director(["sound", "film-test"], dir);
   assert.equal(sound.status, 0, sound.stderr);
