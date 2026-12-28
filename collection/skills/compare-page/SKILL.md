@@ -1,6 +1,6 @@
 ---
 name: compare-page
-description: "Build a local HTML page that compares variants of 3D models (GLB), images, screenshots or videos: side by side, with a before/after slider, or both, plus measured numbers and a verdict. Use when the user compares or chooses between visual results, asks for a preview page, HTML report or slider (\"было / стало\", \"шторка\"), or project rules ask for results on a web page. Not for charts or sounds."
+description: "Build a local HTML page that compares variants of 3D models (GLB), images, screenshots or videos: side by side, with a before/after slider, or both, plus measured numbers and a verdict. Use when the user compares or chooses between visual results, asks for a preview page, HTML report or slider (\"было / стало\", \"шторка\"), or project rules ask for results on a web page. Not for charts, rating sounds (sfx-creator) or changing the look of a game (art-direction-pass)."
 ---
 
 # Compare page
@@ -70,7 +70,8 @@ when sizes differ.
 - `pair`: indexes of the two items the slider opens with; the user can pick others.
 - Models: `height` scales every model to one height in metres; leave it out when real size matters. `views` adds
   buttons: `az`/`el` in degrees (0 = front, +Z), `zoom` relative to the full view, `y` as a fraction of the height.
-- Images: `"pixelated": true` in the group for pixel art. Videos are muted and play in sync.
+- Images: `"pixelated": true` in the group for pixel art. Videos are muted and play in sync;
+  `"sound": true` in the group gives every clip its own controls and its sound instead.
 - `facts` adds table rows. State only measured values and say how they were measured; write "not measured" otherwise.
 
 ## Honest comparison

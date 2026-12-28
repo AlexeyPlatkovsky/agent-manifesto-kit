@@ -40,6 +40,8 @@ def setup(spec):
     scene.view_settings.exposure = -0.3
     world = bpy.data.worlds.new("studio")
     scene.world = world
+    if world.node_tree is None:  # before Blender 5.0 a new world has no nodes
+        world.use_nodes = True
     nt = world.node_tree
     bg = nt.nodes.get("Background") or nt.nodes.new("ShaderNodeBackground")
     bg.inputs["Color"].default_value = (1, 1, 1, 1)

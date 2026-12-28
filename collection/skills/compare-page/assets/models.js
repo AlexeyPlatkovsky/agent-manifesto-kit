@@ -10,7 +10,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setScissorTest(true);
 const camera = new THREE.PerspectiveCamera(20, 1, 0.01, 1000);
 const TAN = Math.tan(THREE.MathUtils.degToRad(10));
-const groups = [], clock = new THREE.Clock();
+const groups = [], timer = new THREE.Timer();
 let drawn = "";
 
 async function loadItem(item, height) {
@@ -73,7 +73,7 @@ function draw(group, item, r, left, right) {
 
 function frame() {
   requestAnimationFrame(frame);
-  const w = document.documentElement.clientWidth, h = innerHeight, delta = clock.getDelta();
+  const w = document.documentElement.clientWidth, h = innerHeight, delta = timer.update().getDelta();
   let moving = false;
   for (const g of groups) {
     if (g.flags.spin) g.cam.az += delta * 30;

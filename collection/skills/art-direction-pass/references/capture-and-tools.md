@@ -36,3 +36,4 @@ Tests of the tools themselves: `python3 -B -m unittest discover -s .claude/skill
 **Three.js**
 - Capture via Playwright in headed mode; renderer with `preserveDrawingBuffer: true`, then `canvas.toDataURL()`.
 - Look levers: `outputColorSpace`, `toneMapping` (ACES/AgX/Neutral) + `toneMappingExposure`, PMREM environment, shadow map type and radius, postprocessing (SSAO/GTAO, bloom, color grading), fog/FogExp2.
+- Do not upgrade `three` during the pass: a release changes the picture by itself. 0.188 removed `GTAOPass`, `SSAOPass` and `SAOPass` (use `GTAONode` or `SSAONode` with `WebGPURenderer`), weakened ambient occlusion, and made ambient and hemisphere lights reflect on standard materials.

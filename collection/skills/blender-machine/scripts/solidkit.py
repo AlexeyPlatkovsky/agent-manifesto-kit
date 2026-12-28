@@ -11,7 +11,7 @@ A zone script builds its parts, calls check() and exits non-zero until it passes
 
 A part is a dict: id (unique), node (the bone or rigid node it is parented to), mat (material slot), solid,
 and optionally level ("macro", "medium" or "micro") and one_sided (not mirrored by the assembly).
-Units are metres. Needs build123d (Python 3.11 or later); the export is plain JSON with no dependency.
+Units are metres. Needs build123d (tested with 0.13.0); the export is plain JSON with no dependency.
 
 check() verifies what mesh tests cannot:
   bodies  - every part is one valid, closed solid with volume;
@@ -28,7 +28,11 @@ exported meshes with section.py for that.
 import json
 
 from build123d import Axis
-from OCP.BRepTools import BRepTools
+
+try:
+    from nanocct.BRepTools import BRepTools  # the kernel binding of build123d 0.15 and later
+except ImportError:
+    from OCP.BRepTools import BRepTools      # up to 0.14
 
 TOUCH = 1e-6       # m: closer than this is contact
 NO_VOLUME = 1e-9   # m3: common volume below this is none

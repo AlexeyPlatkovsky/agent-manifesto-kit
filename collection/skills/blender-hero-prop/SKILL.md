@@ -1,12 +1,13 @@
 ---
 name: blender-hero-prop
-description: Build ONE game object (prop, machine, street furniture, building part) from a concept or asset sheet to the highest visual fidelity, in Blender and/or Three.js (Godot via GLB), in the shared style of its scene. Use when a single object must look like its concept art, when concept-scene-builder reaches a hero asset, or when a scene is built object by object. Not for scene layout (concept-scene-builder), global light and post (art-direction-pass) or rigged characters.
+description: "Build ONE prop (street furniture, vending machine, building part) from concept art or an asset sheet to the highest fidelity, in Blender and/or Three.js, in the style of its scene. Use when a single object must look like its concept art or a scene is built object by object. Not for characters and creatures (blender-model-from-sheet), mechs and vehicles (blender-machine), whole scenes (concept-scene-builder) or photoreal subjects from photos (blender-realistic-model)."
 ---
 
-# Concept Asset Builder
+# Blender Hero Prop
 
 Turns a concept of one object into an asset that a person comparing them accepts as the same thing, and that fits its
-scene. Geometry written by eye stops improving early. What moved the result in real runs:
+scene. It works in Blender, in Three.js without Blender (`engines: threejs`), or in both. Geometry written by eye stops
+improving early. What moved the result in real runs:
 
 1. measuring the concept instead of guessing;
 2. one written, numeric description of the target, shared by builder and reviewer;
@@ -15,12 +16,19 @@ scene. Geometry written by eye stops improving early. What moved the result in r
 
 Surface wear (chips, drips, edge wear) is the hardest layer and the usual ceiling: plan an owner checkpoint for it.
 
+Other subjects belong to other skills: characters and creatures to `blender-model-from-sheet`, mechs, vehicles, aircraft and
+turrets to `blender-machine`, a whole environment to `concept-scene-builder`, a photoreal copy of a real thing from photos to
+`blender-realistic-model`, the light and post of a finished game to `art-direction-pass`. If the one you need is not
+installed, name it to the user; the measuring, rubric and review below still work for a rigid subject, not for a body that bends.
+
 ## Prerequisites
 
 - Python 3 with Pillow, numpy and scipy (`python3 -m pip install Pillow numpy scipy`).
-- Blender 4.2 or later for the Blender pipeline and baking: `blender` on PATH, the `BLENDER` variable, or the standard
-  install location.
-- Three.js pipeline: Node 20+, `three` and `vite` in the workspace or a parent folder, Playwright with Chromium.
+- Blender 4.2 or later (tested on 5.2.1 and 5.3.1) for the Blender pipeline and baking: `blender` on PATH, the `BLENDER`
+  variable, or the standard install location.
+- Three.js pipeline: Node 20.19+ or 22.12+, `npm install three@0.187.0 vite playwright` in the workspace or a parent folder,
+  `npx playwright install chromium`. Keep that `three` version: 0.188 removed the `GTAOPass` the studio uses, and each release
+  shifts the light a little.
 - Optional: the Codex CLI with image input, for the independent reviewer and generated sheets and textures; Godot 4 for
   engine transfer (renders only with a display and GPU).
 - `scripts/`, `references/` and `assets/templates/` of this skill. Run `scripts/init_workspace.sh` by its path; everything else

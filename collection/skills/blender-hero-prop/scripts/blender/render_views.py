@@ -72,6 +72,8 @@ for v in views:
     if rig:  # lights turn with the camera: every concept view is lit the same way
         rig.rotation_euler = (0, 0, math.radians(az))
     scene.render.filepath = os.path.join(raw_dir, v + ".png")
+    if hasattr(scene.render.image_settings, "media_type"):  # Blender 5: PNG is refused while the file is set to video
+        scene.render.image_settings.media_type = "IMAGE"
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     bpy.ops.render.render(write_still=True)

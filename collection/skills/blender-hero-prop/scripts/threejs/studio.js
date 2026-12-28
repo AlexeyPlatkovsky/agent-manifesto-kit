@@ -1,5 +1,6 @@
 // Shared white studio for pipeline A (procedural three.js) and pipeline C (Blender GLB in three.js).
 // Identical renderer, light, camera fitting and capture contract for both viewers.
+// Needs three 0.187: 0.188 removed GTAOPass and changed ambient occlusion and hemisphere light.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -44,7 +45,7 @@ export function createStudio(spec, container = document.body, opts = {}) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.82;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();

@@ -2,7 +2,9 @@
 
 Mechanics — joints, drums, link beams, covers, fasteners — and shells that must split into real parts are built as exact solids, not as meshes. One script with numbers produces the exact check and the mesh for Blender; the zone script can also write a drawing with build123d's own projection export, whose lines are projections of the same bodies. Use it when joints must really move, when parts must meet without gaps or overlaps, and when the model will be inspected up close: kit primitives leave "almost touching" parts that a mesh test cannot judge.
 
-Tool: [build123d](https://github.com/gumyr/build123d), a free Python library on the OpenCascade kernel. Keep it in its own virtual environment that Git ignores. Axes: Z is up, metres.
+Tool: [build123d](https://github.com/build123d/build123d), a free Python library on the OpenCascade kernel. Keep it in its own virtual environment that Git ignores: `python -m pip install "build123d==0.13.0" pillow pyyaml` (Python 3.11 to 3.14), verify with `python -c "import build123d, PIL, yaml"`. Axes: Z is up, metres.
+
+Version: this route was run with 0.13.0. Release 0.15.0 (December 2026) needs Python 3.12 and replaced the `OCP` kernel binding with `nanocct`: a zone script that imports from `OCP` breaks there. `solidkit.py` imports whichever is installed, but has not been run on 0.15.0. Since 0.14.0 an operation that leaves nothing returns an empty shape or list instead of `None`: test `if not result`. Pin the version per project; after an upgrade re-run the check of every zone.
 
 Contents: With another route · Layout · Order for one zone · What the check sees · Seams · Traps · Canon and variants · Do not
 

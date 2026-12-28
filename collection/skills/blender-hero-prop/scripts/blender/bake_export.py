@@ -11,6 +11,9 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RES = int(argv[argv.index("--res") + 1]) if "--res" in argv else 2048
+GAP = 0.008  # between UV islands, as a share of the atlas
+# Bleed in px (12 at 2048). Parts bake one after another, so a bleed as wide as the gap overwrites the neighbour's edge.
+MARGIN = max(1, int(RES * GAP * 0.75))
 SAMPLES = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 64
 TEXDIR = os.path.join(ROOT, "out/glb_tex")
 os.makedirs(TEXDIR, exist_ok=True)
@@ -56,7 +59,7 @@ bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.006, area_weight=0.0, scale_to_bounds=True)
 try:
-    bpy.ops.uv.pack_islands(margin=0.006, rotate=True)
+    bpy.ops.uv.pack_islands(margin=GAP / 2, margin_method="FRACTION", rotate=True)  # the default method packs tighter
 except Exception as e:
     print("pack_islands skipped:", e)
 bpy.ops.object.mode_set(mode="OBJECT")
@@ -82,7 +85,7 @@ def bake(kind, img, **kw):
     for p in parts:
         p.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]
-    bpy.ops.object.bake(type=kind, margin=12, use_clear=True, uv_layer="bake", **kw)
+    bpy.ops.object.bake(type=kind, margin=MARGIN, use_clear=True, uv_layer="bake", **kw)
     path = os.path.join(TEXDIR, img.name + ".png")
     img.filepath_raw = path
     img.file_format = "PNG"
@@ -125,6 +128,8 @@ obj.name = "object"
 me = obj.data
 
 mat = bpy.data.materials.new("object_baked")
+if mat.node_tree is None:  # before Blender 5.0 a new material has no nodes
+    mat.use_nodes = True
 nt = mat.node_tree
 for n in list(nt.nodes):
     nt.nodes.remove(n)

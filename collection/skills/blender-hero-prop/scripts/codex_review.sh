@@ -10,6 +10,9 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PIPE="${1:?pipeline}"; ROUND="${2:?round}"; PREV=$((ROUND - 1))
 MODEL="${CODEX_MODEL:-gpt-6.2-sol}"
+# Codex 0.180 added --effort and deprecates -c; older versions know only -c.
+EFFORT=(-c model_reasoning_effort=high)
+case "$(command codex exec --help 2>/dev/null)" in *--effort*) EFFORT=(--effort high) ;; esac
 IMG="$ROOT/reviews/img"; mkdir -p "$IMG"
 TAG="${PIPE}_r${ROUND}"
 for v in 3q front back left right; do python3 "$ROOT/tools/sheet.py" "$IMG/${TAG}_$v.png" "$v" "$PIPE" 1.0; done
@@ -38,14 +41,14 @@ PREV_TXT="(none: first round)"; [ -f "$ROOT/reviews/${PIPE}_r${PREV}.md" ] && PR
 DEC_TXT="(none)"; [ -f "$ROOT/reviews/${PIPE}_decisions.md" ] && DEC_TXT=$(cat "$ROOT/reviews/${PIPE}_decisions.md")
 IMGS=(); for f in "$IMG/${TAG}_"*.png; do IMGS+=(-i "$f"); done
 SCORES_EXAMPLE=$(python3 -c "import json,sys; r=json.load(open(sys.argv[1]))['criteria']; print(json.dumps({'scores': {c['id']: 'n' for c in r}}).replace('\"n\"','n'))" "$ROOT/brief/rubric.json")
-command codex exec -m "$MODEL" -c model_reasoning_effort=high --skip-git-repo-check --sandbox read-only \
+command codex exec -m "$MODEL" "${EFFORT[@]}" --skip-git-repo-check --sandbox read-only \
   -C "$ROOT" "${IMGS[@]}" -o "$ROOT/reviews/${TAG}.md" > "$ROOT/reviews/${TAG}.log" 2>&1 <<PROMPT
 You are an independent art reviewer. Your only context is this message and the attached images.
 Images *_<view>.png: LEFT the reference concept, RIGHT a 3D render of the same object (views 3q, front, back, left, right).
 *_detail_*.png: 2x close-ups, LEFT concept, RIGHT render. *_extra_*.png (if any): the builder's extra renders
 (interior cutaways, close-ups) with no concept counterpart; judge them against the description. Lighting and camera are fixed by the studio and NOT under review.
 
-OBJECT AND WEAR DESCRIPTION (source of truth, Russian):
+OBJECT AND WEAR DESCRIPTION (source of truth):
 $(cat "$ROOT/brief/wear_description.md")
 
 SCENE STYLE RULES agreed with the owner on a previous object (must hold here too):
@@ -68,9 +71,9 @@ $DEC_TXT
 
 Rules for consistency: do not reverse a requirement you made in the previous round unless the description or the style rules say otherwise; if you change your mind, say so explicitly and why. For each item of your previous top list say fixed / improved / open. Judge against the description and the concept, not your taste.
 
-Answer in Russian, markdown, concise:
+Answer in the language of the description, markdown, concise:
 1. A fenced json block exactly like $SCORES_EXAMPLE (integers 0-10, one per rubric criterion).
-2. Table: | критерий | что на рендере vs описание | оценка | конкретная правка (что, где, сколько) |.
+2. Table: | criterion | render vs description | score | exact fix (what, where, how much) |.
 3. Status of the previous round's top items (fixed / improved / open).
 4. Top-5 fixes ranked by impact.
 Do not modify any files.

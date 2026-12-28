@@ -2,7 +2,7 @@
 
 ## Review loop
 
-`tools/codex_review.sh <pipeline> <round>` (rounds 1..max_review_rounds; 3–10 minutes; run in the background and wait). The reviewer is a different model (Codex gpt-6.2-sol, high, read-only sandbox) with no context but: concept|render sheets per view, 2x close-ups, the description, the scene style, the rubric, the measurements of both, its own previous review and the builder's decisions log. It must keep its earlier requirements unless it explains why, and report fixed/improved/open for its previous top list. Output: `reviews/<pipeline>_r<n>.md` and `.json` with the weighted total.
+`tools/codex_review.sh <pipeline> <round>` (rounds 1..max_review_rounds; 3–10 minutes; run in the background and wait). The reviewer is a different model (Codex, read-only sandbox, high effort; the `CODEX_MODEL` variable replaces the default model) with no context but: concept|render sheets per view, 2x close-ups, the description, the scene style, the rubric, the measurements of both, its own previous review and the builder's decisions log. It must keep its earlier requirements unless it explains why, and report fixed/improved/open for its previous top list. Output: `reviews/<pipeline>_r<n>.md` and `.json` with the weighted total.
 
 - Stop early at `target_score`; otherwise apply the top fixes and run the next round. After the last round, only obvious small fixes.
 - Then run one more review of the FINAL renders (round `max+1`) so the reported score matches what is delivered.

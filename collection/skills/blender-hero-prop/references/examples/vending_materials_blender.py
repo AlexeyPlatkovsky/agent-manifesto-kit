@@ -45,7 +45,7 @@ def paint(name, base_hex, *, small=(0.004, 0.05), medium=(0.0015, 0.02), cells=(
         ez = map_range(nt, sep.outputs["Z"], 1.83 - tw, 1.83 - 0.06)
         en = map_range(nt, noise3(nt, co, 8.0, 8.0, 2.0, detail=3.0, loc=(5.0, 5.0, 0)), 0.3, 0.7, 0.5, 1.0)
         color = mix_rgb(nt, M(nt, "MULTIPLY", M(nt, "MAXIMUM", ex, ez), en), color, hex_rgba(th))
-    # faded paint: slight mottling + faint vertical runs (description: "слабые вертикальные разводы")
+    # faded paint: slight mottling + faint vertical runs (description: "faint vertical streaks")
     mot = noise3(nt, co, 6.0, 6.0, 3.0, detail=4.0, rough=0.6, loc=(9.0, 0, 0))
     bh = hex_rgba(base_hex)
     # mottle as a multiplicative tint (works on both paint values of a material)

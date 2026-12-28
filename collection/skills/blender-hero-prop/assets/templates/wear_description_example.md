@@ -1,50 +1,50 @@
-# Описание объекта и износа: японский торговый автомат (по концепту)
+# Object and wear description: Japanese vending machine (from the concept)
 
-Источник: `reference/concept.png`, ракурсы `reference/crops/{3q,front,back,left,right,detail}.png`. Размеры — `spec/object.json` (сняты с пикселей). Общий стиль сцены — `brief/scene_style.md` (обязателен: это правила, согласованные с владельцем на предыдущем объекте).
-Цифры износа сняты скриптом `tools/wear_stats.py` (v2: масштаб к концепту, окна в метрах, маски проверены наложением). Оговорки скрипта: жалюзи сзади и на решётке спереди считаются «сколами» (светлые планки); блики на рамке витрины — тоже; светящаяся витрина исключена из всех зон. Сравнивай свои рендеры **тем же скриптом**: `python3 tools/wear_stats.py out/<pipeline>`.
+Source: `reference/concept.png`, views `reference/crops/{3q,front,back,left,right,detail}.png`. Sizes — `spec/object.json` (taken from pixels). Shared scene style — `brief/scene_style.md` (mandatory: these are the rules agreed with the owner on the previous object).
+Wear figures were measured with the script `tools/wear_stats.py` (v2: scaled to the concept, windows in metres, masks checked by overlay). Script caveats: the louvres at the back and on the front grille are counted as "chips" (light slats); highlights on the display window frame — too; the glowing display window is excluded from all zones. Compare your renders **with the same script**: `python3 tools/wear_stats.py out/<pipeline>`.
 
-Термины — как в стиле сцены: **скол** (хлопья до светло-серого грунта/металла `#C9C3B6`…`#D6D2C8`, рваный край, тонкая рыжая кайма), размеры **малый** < 2 см, **средний** 2–5 см, **большой** ≥ 5 см; **потёк** (кластер: пятно у источника + 1–5 нитей, «колокол» длин; цвет `#9A5A2E` → `#5C3218` у источника); **износ кромок** (прерывистая полоса грунта 2–8 мм, в сердцевине местами металл).
+Terms — as in the scene style: **chip** (flakes down to light grey primer/metal `#C9C3B6`…`#D6D2C8`, ragged edge, thin reddish rim), sizes **small** < 2 cm, **medium** 2–5 cm, **large** ≥ 5 cm; **drip** (cluster: stain at the source + 1–5 strands, "bell curve" of lengths; colour `#9A5A2E` → `#5C3218` at the source); **edge wear** (broken strip of primer 2–8 mm, metal in places in the core).
 
-## Объект в целом
-- Шкаф из листового металла, высота 1.83 м (с ножками), ширина 0.845, глубина 0.60. Верхние рёбра сильно скруглены (R ≈ 7 см), вертикальные — R ≈ 3 см, нижние — небольшие.
-- Две краски: **перед (дверь) — светлый выцветший голубовато-бирюзовый** `#A9C6C6`; **бока, задняя стенка — более тёмный и насыщенный бирюзовый** `#5E8C9A`; переход — по шву двери: на виде сбоку видна узкая полоса светлой двери (~4–7 см) у переднего края и тонкий шов.
-- Краска выгоревшая, матовая (roughness 0.6–0.75), со слабыми вертикальными разводами.
+## The object as a whole
+- Sheet-metal cabinet, height 1.83 m (with feet), width 0.845, depth 0.60. Top edges strongly rounded (R ≈ 7 cm), vertical ones — R ≈ 3 cm, bottom ones — slightly.
+- Two paints: **front (door) — light faded bluish turquoise** `#A9C6C6`; **sides, back wall — darker and more saturated turquoise** `#5E8C9A`; the transition is along the door seam: in the side view a narrow strip of the light door (~4–7 cm) is visible at the front edge, and a thin seam.
+- The paint is faded, matte (roughness 0.6–0.75), with faint vertical streaks.
 
-## Износ по зонам (доля площади зоны, видимой в ракурсе)
-| зона | высота | сколы | ржавчина | оливковая грязь | характер |
+## Wear by zone (share of the zone's area visible in the view)
+| zone | height | chips | rust | olive grime | character |
 |---|---|---|---|---|---|
-| ножки + цоколь | 0–0.10 м | 1–7% | 1–3% | **20–45%** | грязь и мох по нижней кромке корпуса, пятнами вверх на 3–8 см; ножки — тусклый серый металл |
-| низ корпуса | 0.10–0.33 | 2–6% | 1–3% | 3–15% | сколы мелкие и средние; спереди вокруг решётки и под лотком |
-| середина | 0.33–0.95 | 1–4% | 0.5–2% | ≤ 1% | самая «живая» зона спереди: много малых сколов + 1–3 средних/крупных хлопья (звёздчатые, 4–9 см) |
-| верх (уровень витрины) | 0.95–1.70 | 1–2% | 0.2–1% | ≤ 1% | сколы по краям двери и вдоль вертикальных рёбер |
-| крыша (скругление) | 1.70–1.83 | 0.3–4% | 0.1–1% | ≤ 1% | износ кромки скругления: прерывистая светлая полоса по переднему и боковым рёбрам крыши |
+| feet + plinth | 0–0.10 m | 1–7% | 1–3% | **20–45%** | grime and moss along the lower edge of the body, in patches 3–8 cm upwards; feet — dull grey metal |
+| lower body | 0.10–0.33 | 2–6% | 1–3% | 3–15% | small and medium chips; at the front around the grille and under the tray |
+| middle | 0.33–0.95 | 1–4% | 0.5–2% | ≤ 1% | the most "lively" zone at the front: many small chips + 1–3 medium/large flakes (star-shaped, 4–9 cm) |
+| top (display window level) | 0.95–1.70 | 1–2% | 0.2–1% | ≤ 1% | chips along the door edges and along the vertical edges |
+| roof (rounding) | 1.70–1.83 | 0.3–4% | 0.1–1% | ≤ 1% | edge wear on the rounding: a broken light strip along the front and side edges of the roof |
 
-Количество сколов на ракурс: спереди ≈ 150 (≈ 65% малых, 25% средних, 10% больших), сзади ≈ 170 (с учётом жалюзи; реальных крупных хлопьев 4–6), сбоку ≈ 80–90. Большие сколы — 1–3 на сторону, 5–10 см, неправильные «звёздчатые» хлопья (см. заднюю стенку концепта: 3 хорошо видимых хлопья в середине и вверху).
+Number of chips per view: front ≈ 150 (≈ 65% small, 25% medium, 10% large), back ≈ 170 (counting the louvres; 4–6 real large flakes), side ≈ 80–90. Large chips — 1–3 per side, 5–10 cm, irregular "star-shaped" flakes (see the concept's back wall: 3 clearly visible flakes in the middle and at the top).
 
-## По деталям (спереди)
-### Витрина (светящееся окно)
-- Рамка светлая, приподнятая; износ рамки — по внешнему ребру, прерывисто, 3–6 малых сколов по периметру; под нижним краем рамки — 2–4 коротких потёка 2–5 см.
-- Внутри: светящийся холодно-белый фон, две полки-рейки, по 6 бутылок (розовая, персиковая, жёлто-зелёные), крышки светлые. Без износа и грязи внутри.
+## Part by part (front)
+### Display window (glowing window)
+- Light raised frame; frame wear — along the outer edge, broken, 3–6 small chips around the perimeter; under the lower edge of the frame — 2–4 short drips 2–5 cm.
+- Inside: glowing cold white background, two shelf rails, 6 bottles each (pink, peach, yellow-green), light caps. No wear or grime inside.
 
-### Информационная панель (прямоугольник слева под витриной)
-- Утопленный прямоугольник с тонким контуром; на контуре — износ кромки (прерывистый); **ржавые потёки 2–6 штук** из-под верхней кромки контура, 3–8 см; сколов на плоскости мало (≤ 1%), 1–2 средних по краю.
+### Information panel (rectangle on the left under the display window)
+- Recessed rectangle with a thin outline; edge wear on the outline (broken); **2–6 rust drips** from under the top edge of the outline, 3–8 cm; few chips on the flat surface (≤ 1%), 1–2 medium ones along the edge.
 
-### Панель кнопок и монетоприёмник
-- Четыре элемента тёмного металла (кнопка выбора, монетоприёмник с вертикальной щелью, кнопка возврата, бронзоватая чашка возврата монет). Корпуса элементов потёрты по рёбрам до светлого металла; **ржавые потёки из-под каждого элемента 3–8 см** (ржавчина ≈ 7–8% площади зоны панели).
-- Вокруг панели сколы краски корпуса средние, рваные (зона панели — до 10–15% «светлого», включая блики металла).
+### Button panel and coin acceptor
+- Four dark metal elements (selection button, coin acceptor with a vertical slot, return button, bronze-like coin return cup). The element housings are worn along the edges to light metal; **rust drips from under each element 3–8 cm** (rust ≈ 7–8% of the panel zone's area).
+- Around the panel the body paint chips are medium, ragged (panel zone — up to 10–15% "light", including metal highlights).
 
-### Лоток выдачи (длинный проём внизу)
-- Светлая рамка, глубокий тёмный проём с заслонкой; края проёма чёткие. Износ рамки по нижней кромке и углам; **3–6 потёков 3–10 см** из-под нижнего края рамки; сколов на рамке ≈ 1–2%, малые.
+### Dispensing tray (long opening at the bottom)
+- Light frame, deep dark opening with a flap; the edges of the opening are crisp. Frame wear along the lower edge and corners; **3–6 drips 3–10 cm** from under the lower edge of the frame; chips on the frame ≈ 1–2%, small.
 
-### Решётка (маленькая, справа внизу)
-- Короткие горизонтальные прорези; ржавые подтёки 1–3 из-под решётки, 2–5 см.
+### Grille (small, bottom right)
+- Short horizontal slits; 1–3 rust streaks from under the grille, 2–5 cm.
 
-## Сзади
-- Задняя стенка с утопленной рамкой-контуром (зазор по периметру), 4 винта по углам, внизу три блока жалюзи по 5 планок.
-- **Не пустая:** 3–5 больших/средних звёздчатых хлопьев (5–10 см) в средней и верхней части + 20–40 малых; потёки 5–10 штук из-под верхнего края контура и из-под каждого блока жалюзи (3–10 см); оливковая грязь внизу 15–35%.
+## Back
+- Back wall with a recessed frame outline (gap around the perimeter), 4 screws in the corners, at the bottom three louvre blocks of 5 slats each.
+- **Not empty:** 3–5 large/medium star-shaped flakes (5–10 cm) in the middle and upper part + 20–40 small ones; 5–10 drips from under the top edge of the outline and from under each louvre block (3–10 cm); olive grime at the bottom 15–35%.
 
-## Бока
-- Тёмный бирюзовый лист; вдоль переднего края — полоса двери и шов. Сколы 1–2.5%: малые и средние вдоль вертикальных рёбер и у шва, 1–2 крупных хлопья на сторону (5–8 см); редкие короткие подтёки (1–3 на сторону) из-под крыши и у шва; оливковая грязь в нижних 5–10 см (≈ 40% зоны цоколя).
+## Sides
+- Dark turquoise sheet; along the front edge — the door strip and seam. Chips 1–2.5%: small and medium along the vertical edges and at the seam, 1–2 large flakes per side (5–8 cm); rare short streaks (1–3 per side) from under the roof and at the seam; olive grime in the lower 5–10 cm (≈ 40% of the plinth zone).
 
-## Что не делать
-- Ровные кляксы и «горох» сколов, одинаковый шаг потёков, длинные (> 15 см) потёки, зелень выше 10 см от земли, размытые края проёмов, острые рёбра, бутылки без крышек/полок, светящаяся витрина серого цвета.
+## What not to do
+- Even blots and "peas" of chips, equal drip spacing, long (> 15 cm) drips, green higher than 10 cm from the ground, blurred opening edges, sharp edges, bottles without caps/shelves, a grey glowing display window.
