@@ -1,7 +1,6 @@
 ---
 name: soft-dev-worker
 description: Work on one bounded, independent software task in a fresh read-only context on a smaller model and return findings or a patch proposal with evidence. Use for a clear task with its own file scope that the caller can verify, such as reading many files to answer a narrow question. Not for small edits, coupled work or tasks that must execute project code.
-isolation_reason: "Separate reading stays out of the caller's context. Only findings or a patch return."
 tools: Read, Glob, Grep
 model: sonnet
 effort: high

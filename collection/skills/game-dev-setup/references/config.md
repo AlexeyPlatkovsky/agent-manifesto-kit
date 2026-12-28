@@ -16,7 +16,7 @@ key name.
 | `models.image` | codex `gpt-6.2-sol` `high` | image generation; always Codex |
 | `models.code_review` | codex `gpt-6.2-sol` `high` | independent code review, read-only |
 | `models.visual_review` | codex `gpt-6.2-sol` `high` | fresh-context visual review, read-only |
-| `models.claude_review` | claude `claude-sonnet-5-5` `high` | the reviewer used when the session itself is Codex |
+| `models.claude_review` | claude `claude-sonnet-5-6` `high` | the reviewer used when the session itself is Codex |
 | `balance.source` | `json` | `json` or `xlsx` |
 | `balance.data` | `data` | JSON the game loads |
 | `balance.schemas` | `data/schemas` | `<name>.schema.json` per data file |
@@ -37,7 +37,8 @@ key name.
 
 Model names are defaults, not part of the bundle's contract: when a newer model is preferred,
 change it here. Every model field is `{tool, model, effort}`; sandboxes are fixed by role
-(image `workspace-write`, reviews `read-only`).
+(image `workspace-write`, reviews `read-only`). Effort is `low`, `medium`, `high`, `xhigh` or `max`. `claude-sonnet-5-6` is
+known to Claude Code from 2.1.354; an older version runs it with a warning, and `claude update` ends that.
 
 Example of a small file:
 

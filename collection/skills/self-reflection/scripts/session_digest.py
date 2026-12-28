@@ -11,7 +11,8 @@ a few kilobytes. Standard library only.
 
 Log locations (override the roots with CLAUDE_CONFIG_DIR and CODEX_HOME):
   Claude Code: ~/.claude/projects/<cwd with non-alphanumerics as '-'>/<session-id>.jsonl
-  Codex:       ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<session-id>.jsonl
+  Codex:       ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<session-id>.jsonl; after 7 days without a write
+               .jsonl.zst, which needs Python 3.14+ or the zstd command; also ~/.codex/archived_sessions
 """
 import argparse
 import glob
@@ -21,6 +22,9 @@ import re
 import shlex
 import sys
 from collections import Counter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from providers import first_line, log_size, open_log  # noqa: E402
 
 LIMITS = {"requests": 40, "failures": 40, "inline": 30, "text": 400, "error": 300}
 # Phrases that correct the agent, not ordinary sentences that happen to start with "no" or "not".
@@ -361,7 +365,7 @@ class Digest:
 # ── reading and locating logs ───────────────────────────────────────────────
 
 def detect_provider(path):
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open_log(path) as f:
         for line in f:
             try:
                 o = json.loads(line)
@@ -373,10 +377,9 @@ def detect_provider(path):
 
 def read_from(path, digest, offset=0):
     """Feed complete lines after offset; return the new offset (a trailing partial line is left)."""
-    size = os.path.getsize(path)
-    if offset > size:
+    if offset > log_size(path):
         offset = 0
-    with open(path, "rb") as f:
+    with open_log(path) as f:
         f.seek(offset)
         for raw in f:
             if not raw.endswith(b"\n"):
@@ -407,15 +410,15 @@ def locate(provider, cwd=None, session_id=None):
             hits = glob.glob(os.path.join(claude_root(), "projects", folder, "*.jsonl"))
         return max(hits, key=os.path.getmtime) if hits else None
     pattern = f"*{session_id}.jsonl" if session_id else "rollout-*.jsonl"
-    hits = sorted(glob.glob(os.path.join(codex_root(), "sessions", "**", pattern), recursive=True),
+    hits = sorted((hit for folder in ("sessions", "archived_sessions") for ending in ("", ".zst")
+                   for hit in glob.glob(os.path.join(codex_root(), folder, "**", pattern + ending), recursive=True)),
                   key=os.path.getmtime, reverse=True)
     if session_id:
         return hits[0] if hits else None
     want = os.path.abspath(cwd or os.getcwd())
     for path in hits[:300]:
         try:
-            with open(path, encoding="utf-8") as f:
-                meta = json.loads(f.readline()).get("payload") or {}
+            meta = json.loads(first_line(path)).get("payload") or {}
         except (ValueError, OSError):
             continue
         if os.path.abspath(meta.get("cwd") or "") == want:

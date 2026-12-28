@@ -1,6 +1,7 @@
 # Measuring by engine
 
-Check names against the installed version; these are for Godot 4.4 and later and three.js r17x.
+Check names against the installed version; these were checked in December 2026 with Godot 4.8 and
+three.js r188, and the Godot part holds from 4.4.
 
 ## Godot 4
 
@@ -27,7 +28,8 @@ Check names against the installed version; these are for Godot 4.4 and later and
   With several passes set `renderer.info.autoReset = false` and call `renderer.info.reset()` once per frame.
 - `requestAnimationFrame` follows the display, so the interval between frames hides headroom: measure the time spent inside
   the frame with `performance.now()` and the GPU time below.
-- GPU time: `EXT_disjoint_timer_query_webgl2` where the browser exposes it; otherwise compare frame times at two resolutions.
+- GPU time: `EXT_disjoint_timer_query_webgl2` where the browser exposes it, with `WebGPURenderer` from r188 the class
+  `GPUTimer` (`trackTimestamp` is deprecated); otherwise compare frame times at two resolutions.
 - CPU and garbage collection: a trace from the browser's Performance panel. Regular sawtooth memory with pauses means
   allocation per frame (vectors, arrays, closures in the loop).
 - Typical causes: no `InstancedMesh` or `BatchedMesh` for repeated meshes, `devicePixelRatio` without a cap (2 is usually enough),

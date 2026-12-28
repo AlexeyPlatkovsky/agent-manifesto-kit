@@ -1,7 +1,6 @@
 ---
 name: game-visual-reviewer
 description: Get a fresh-context visual review of game screenshots, renders or generated images against their concept or reference from the other agent, with the model set in game-dev.json, and return at most five ranked findings. Use when a model, scene, UI or effect must match a concept, before accepting it.
-isolation_reason: "Visual judgment must not inherit the maker's assumptions, notes or scores."
 tools: Bash, Read, Glob
 codex:
   sandbox_mode: workspace-write

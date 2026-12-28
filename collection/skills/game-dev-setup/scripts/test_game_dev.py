@@ -151,6 +151,19 @@ class DelegateTests(Project):
             self.assertIn(flag, command)
         self.assertIn('model_reasoning_effort="high"', command)
 
+    def test_codex_never_asks_for_a_way_out_of_the_sandbox(self):
+        self.cfg()
+        brief = self.write("brief.md", "Judge the change.")
+        prompt = self.write("p.md", "a crate")
+        for argv in (["review", "code", "--brief", str(brief)],
+                     ["image", "--out", str(self.root / "assets/generated/y.png"), "--prompt", str(prompt)]):
+            code, out = quiet(delegate.main, ["--project", str(self.root), *argv, "--dry-run"], env={"CLAUDECODE": "1"})
+            self.assertEqual(code, 0)
+            self.assertIn('approval_policy="never"', out)
+
+    def test_configured_effort_is_not_overridden_by_the_environment(self):
+        self.assertNotIn("CLAUDE_CODE_EFFORT_LEVEL", delegate.child_env({"CLAUDE_CODE_EFFORT_LEVEL": "low"}, "claude"))
+
     def test_image_refuses_paths_outside_generated_art_and_overwrites(self):
         self.cfg()
         prompt = self.write("p.md", "a crate")
@@ -552,8 +565,7 @@ class InstallAndAuditTests(Project):
         self.assertEqual(report["engine"], "threejs")
         self.assertEqual(report["hardcoded_models"][0]["models"], ["gpt-6.2-sol"])
         names = {s["name"] for s in report["suggest"]}
-        self.assertTrue({"art-direction-pass", "sfx-creator", "qa-automation", "test-writer", "playwright-cli",
-                         "astro-preview"} <= names)
+        self.assertTrue({"art-direction-pass", "sfx-creator", "qa-automation", "astro-preview"} <= names)
         self.assertNotIn("compare-page", names)
         self.assertEqual(report["game_dev"]["runtime"]["delegate.py"], "missing")
         quiet(install.main, ["--project", str(self.root), "--engine", "threejs", "--preview", "web-page"])
@@ -565,6 +577,36 @@ class InstallAndAuditTests(Project):
         files = [h["file"] for h in audit.audit(self.root)["hardcoded_models"]]
         self.assertEqual(files, ["scripts/img.sh"])
 
+    def suggested(self):
+        return {s["name"]: s["why"] for s in audit.audit(self.root)["suggest"]}
+
+    def test_audit_names_the_builder_for_each_kind_of_concept(self):
+        for quiet_path in ("docs/concepts/mechanics/loop.png", "assets/hero_spritesheet.png", "assets/enemy_front.png"):
+            self.write(quiet_path, "")
+        names = self.suggested()
+        self.assertFalse({"blender-machine", "blender-model-from-sheet", "blender-voxel-character"} & set(names))
+        self.write("art/units/goblin_turnaround.png", "")
+        self.assertIn("goblin_turnaround", self.suggested()["blender-model-from-sheet"])
+        self.write("art/concepts/tank_side.png", "")
+        self.assertIn("tank_side", self.suggested()["blender-machine"])
+        self.assertNotIn("blender-voxel-character", self.suggested())
+        self.write("art/concepts/voxel/knight_character.png", "")
+        self.assertIn("knight_character", self.suggested()["blender-voxel-character"])
+
+    def test_audit_offers_the_assets_bundle_for_sound_and_model_needs(self):
+        self.assertNotIn("assets", self.suggested())
+        self.write("project.godot", "")
+        self.assertIn("no audio files yet", self.suggested()["assets"])
+        self.write("sounds/hit.ogg", "")
+        self.write("models/crate.glb", "")
+        self.assertRegex(self.suggested()["assets"], "1 audio files, 1 fbx/glb files")
+
+    def test_audit_ignores_model_names_in_kit_managed_files(self):
+        self.write(".claude/skills/other/scripts/run.py", "MODEL = 'claude-opus-5-6'\n")
+        self.assertEqual(len(audit.audit(self.root)["hardcoded_models"]), 1)
+        self.write(".agentkit-lock.json", json.dumps({"files": {".claude/skills/other/scripts/run.py": {}}}))
+        self.assertEqual(audit.audit(self.root)["hardcoded_models"], [])
+
     def test_audit_reports_the_missing_linter_and_files_over_the_limits(self):
         self.write("src/game.ts", "\n" * 700)
         code = audit.audit(self.root)["code"]
@@ -574,6 +616,10 @@ class InstallAndAuditTests(Project):
         self.write(".prettierrc.json", "{}")
         code = audit.audit(self.root)["code"]
         self.assertEqual((code["linter"], code["formatter"]), ([".oxlintrc.json"], [".prettierrc.json"]))
+        for name in (".oxlintrc.jsonc", "oxlint.config.ts", ".biome.jsonc", "eslint.config.mts"):
+            self.assertRegex(name, audit.LINTER)
+        for name in ("oxfmt.config.mts", ".oxfmtrc.jsonc", ".biome.json"):
+            self.assertRegex(name, audit.FORMATTER)
 
     def test_unknown_force_file_is_a_conflict(self):
         code, out = quiet(install.main, ["--project", str(self.root), "--engine", "other", "--force-file", "nope.py"])

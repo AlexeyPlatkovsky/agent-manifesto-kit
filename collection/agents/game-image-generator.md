@@ -1,7 +1,6 @@
 ---
 name: game-image-generator
 description: Generate game images (concept variants, object sheets, textures, icons) with Codex image generation through tools/game-dev/delegate.py, with the model from game-dev.json, writing only new files under paths.generated_art with a prompt record. Use when a task needs a generated image; the user picks among variants.
-isolation_reason: "Image generation runs in Codex with its own sandbox and quota; the caller keeps only the result paths."
 tools: Bash, Read, Write, Glob
 codex:
   sandbox_mode: workspace-write

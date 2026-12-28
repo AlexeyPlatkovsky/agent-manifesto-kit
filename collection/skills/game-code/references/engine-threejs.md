@@ -21,11 +21,12 @@ tools/                 # simulations, Blender scripts, tools/game-dev/
 - Random numbers come from a seeded generator passed into the simulation; time comes from the
   fixed-step loop, never `Date.now()` or `performance.now()` inside `src/sim`.
 - Data loaders validate on load in development and expose typed lookups by id.
+- Since r183 `THREE.Clock` is deprecated: use `THREE.Timer`. `PCFSoftShadowMap` is deprecated too, and `PCFShadowMap` is soft.
 - Dispose geometries, materials and textures when a scene is left; reuse materials across
   instances.
 - `commands.lint` runs a linter and a formatter check. It fails functions over 120
-  lines (not in tests), complexity over 25 and import cycles; aim for 80 lines and 15. typescript-eslint needs a
-  TypeScript version it supports; oxlint does not depend on it.
+  lines (not in tests), complexity over 25 and import cycles; aim for 80 lines and 15. typescript-eslint 8
+  supports TypeScript below 6.1 while 7.1 is current; oxlint does not depend on the version.
 
 ## Hot path
 
@@ -52,7 +53,7 @@ tools/                 # simulations, Blender scripts, tools/game-dev/
 | e2e | `tests/e2e/*.spec.ts` | Playwright |
 
 - `.only`, `.skip` and `.fixme` with a title fail the pyramid check.
-- While working: `npx vitest run <changed paths>` or `vitest related <files>`; the full run
+- While working: `npx vitest run <changed paths>` or `npx vitest related --run <files>`; the full run
   (`commands.test`, for example `npm test && npx playwright test`) before finishing.
 - e2e tests drive the game through a test hook (`window.__game` in development builds only), not
   pixel positions; screenshots are evidence for visual review, not assertions.
@@ -61,5 +62,5 @@ tools/                 # simulations, Blender scripts, tools/game-dev/
 
 When `policies.test_range` asks for one: a `?range` route behind the main menu's Test Range entry; sliders write into the loaded data at
 runtime, and the stats panel shows FPS and `renderer.info` draw calls. What the range must offer
-is in skill `game-testing`. Profile written against Vitest 3, Playwright 1.5x and three.js r17x;
-check the project's versions.
+is in skill `game-testing`. Checked in December 2026 with three.js r188, Vite 8, Vitest 5 (Node.js 22.12
+or newer) and Playwright 1.66; check the project's versions.

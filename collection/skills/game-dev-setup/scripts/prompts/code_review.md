@@ -19,6 +19,11 @@ Look for, in this order:
    responsibilities, code outside its domain module, module-level mutable state, dead code, packed one-line
    statements, limits avoided by suppressions or by parts that still depend on one central object.
 
+When several findings share one cause, report the cause once: the missing rule, where it should be enforced, and
+the findings it explains. When a local guard would add another flag, timer or ordering assumption, prefer a fix
+that enforces the rule. If the brief lists earlier rounds, check the change since the last round first and say for
+each new finding whether an earlier fix introduced it.
+
 Report at most seven findings, most severe first. For each: file and line, what is wrong, a concrete
 failure scenario, and the smallest fix. Say "no findings" when there are none. Do not praise, do not
 restate the diff, do not propose unrelated refactors.

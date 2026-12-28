@@ -21,19 +21,26 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import code_size  # noqa: E402
 import gamedev_config  # noqa: E402
+import instruction_size  # noqa: E402
 import pyramid  # noqa: E402
 
 SKIP = {".git", "node_modules", "dist", "build", ".godot", ".venv", "venv", "__pycache__", "local", ".cache"}
 CLAUDE_ADAPTER = "CLAUDE" + ".md"
-MODEL_NAME = re.compile(r"\b(?:gpt-\d[\w.-]*|claude-(?:opus|sonnet|haiku|fable)[\w.-]*|o\d-[\w-]+)\b")
+MODEL_NAME = re.compile(r"\b(?:gpt-(?:\d|image-)[\w.-]*|claude-(?:opus|sonnet|haiku|fable|mythos)[\w.-]*|o\d-[\w-]+)\b")
 SCRIPT_SUFFIXES = {".py", ".sh", ".mjs", ".js", ".ts", ".toml"}
 IMAGE = {".png", ".jpg", ".jpeg", ".webp"}
 AUDIO = {".wav", ".ogg", ".mp3", ".flac"}
 RUNTIME = ("gamedev_config.py", "delegate.py", "balance.py", "pyramid.py", "instruction_size.py", "code_size.py",
            "check.py", "prompts/code_review.md", "prompts/visual_review.md", "prompts/image.md")
-LINTER = re.compile(r"^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc.*|\.?oxlintrc\.json|biome\.jsonc?|\.?gdlintrc)$")
-FORMATTER = re.compile(r"^(?:\.prettierrc.*|prettier\.config\..+|\.oxfmtrc.*|biome\.jsonc?|\.?gdformatrc)$")
-MACHINES = re.compile(r"mech|vehicle|tank|turret|aircraft|helicopter|drone", re.I)
+LINTER = re.compile(r"^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc.*|\.?oxlintrc\.jsonc?|oxlint\.config\.m?ts|\.?biome\.jsonc?|\.?gdlintrc)$")
+FORMATTER = re.compile(r"^(?:\.prettierrc.*|prettier\.config\..+|\.oxfmtrc.*|oxfmt\.config\.m?ts|\.?biome\.jsonc?|\.?gdformatrc)$")
+# Asset signals are read from the paths of images, so they name a likely need, not a certain one.
+CONCEPT = re.compile(r"concept|reference|art/direction", re.I)
+SHEET = re.compile(r"turn[-_ ]?around|(?:model|character|creature)[-_ ]?sheet|(?:front|side|back)[-_ ]view", re.I)
+SPRITE = re.compile(r"sprite|tile[-_ ]?(?:set|sheet)|atlas", re.I)
+MACHINES = re.compile(r"mech(?!ani[cs])|vehicle|tank|turret|aircraft|helicopter|drone", re.I)
+CHARACTERS = re.compile(r"character|creature|monster|animal|enem(?:y|ies)|npc|hero(?![-_ ]?prop)", re.I)
+VOXEL = re.compile(r"voxel", re.I)
 
 
 def walk(root, limit=20000):
@@ -118,16 +125,19 @@ def audit(root):
         suffixes[p.suffix.lower()] = suffixes.get(p.suffix.lower(), 0) + 1
     detected = engine(root)
     hardcoded = []
+    managed = instruction_size.kit_managed(root)
     for p, r in zip(files, rel):
-        own = r.startswith(("tools/game-dev/", ".claude/skills/game-", ".agents/skills/game-"))
+        own = r.startswith(("tools/game-dev/", ".claude/skills/game-", ".agents/skills/game-")) or p.resolve() in managed
         if p.suffix in SCRIPT_SUFFIXES and not own and p.stat().st_size < 200_000:
             found = sorted(set(MODEL_NAME.findall(p.read_text(encoding="utf-8", errors="replace"))))
             if found:
                 hardcoded.append({"file": r, "models": found})
     preset = gamedev_config.TEST_PRESETS[detected]
     counts, test_problems = pyramid.measure(root, preset) if preset["levels"] else ({}, [])
-    concept_dirs = sorted({str(Path(r).parent) for r in rel if Path(r).suffix.lower() in IMAGE
-                           and re.search(r"concept|reference|art/direction", r, re.I)})
+    images = [r for r in rel if Path(r).suffix.lower() in IMAGE and not SPRITE.search(r)]
+    concepts = [r for r in images if CONCEPT.search(r)]
+    sheets = [r for r in images if SHEET.search(r)]
+    concept_dirs = sorted({str(Path(r).parent) for r in concepts})
     git = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True,
                          stdin=subprocess.DEVNULL)
     report = {
@@ -166,7 +176,9 @@ def audit(root):
         "tests": {"preset": detected, "counts": counts, "problems": test_problems[:20]},
         "code": code_state(root, rel),
         "assets": {"blend": suffixes.get(".blend", 0), "fbx_glb": suffixes.get(".fbx", 0) + suffixes.get(".glb", 0),
-                   "audio": sum(suffixes.get(s, 0) for s in AUDIO), "concept_dirs": concept_dirs[:20]},
+                   "audio": sum(suffixes.get(s, 0) for s in AUDIO), "concept_dirs": concept_dirs[:20],
+                   "characters": sorted({r for r in concepts if CHARACTERS.search(r)} | {r for r in sheets if not MACHINES.search(r)})[:20],
+                   "machines": sorted(r for r in {*concepts, *sheets} if MACHINES.search(r))[:20]},
         "clis": {name: shutil.which(name) is not None
                  for name in ("codex", "claude", "taskpilot", "blender", "godot", "node", "agentkit")},
         "hardcoded_models": hardcoded[:30],
@@ -196,22 +208,33 @@ def suggest(r):
         out.append({"name": "blender-3d", "kind": "bundle", "why": f"{a['blend']} .blend, {a['fbx_glb']} fbx/glb files"})
     if a["concept_dirs"]:
         why = f"concept images in {', '.join(a['concept_dirs'][:3])}"
-        out += [{"name": n, "kind": "skill", "why": why}
-                for n in ("art-direction-pass", "concept-scene-builder", "blender-hero-prop")]
-    if any(MACHINES.search(d) for d in a["concept_dirs"]):
-        out.append({"name": "blender-machine", "kind": "skill", "why": "machine concepts in the concept folders"})
+        out += [{"name": n, "kind": "skill", "why": why + note} for n, note in (
+            ("art-direction-pass", ""), ("concept-scene-builder", ""), ("blender-hero-prop", ": single props and building parts"))]
+    if a["machines"]:
+        out.append({"name": "blender-machine", "kind": "skill", "why": f"machine images, e.g. {a['machines'][0]}"})
+    voxel = [c for c in a["characters"] if VOXEL.search(c)]
+    smooth = [c for c in a["characters"] if c not in voxel]
+    if smooth:
+        out.append({"name": "blender-model-from-sheet", "kind": "skill", "why": f"character or creature images, e.g. {smooth[0]}"})
+    if voxel:
+        out.append({"name": "blender-voxel-character", "kind": "skill", "why": f"voxel characters, e.g. {voxel[0]}"})
     if r["clis"]["codex"] != r["clis"]["claude"]:
         out.append({"name": "code-reviewer", "kind": "agent",
                     "why": "only one agent CLI found: a fresh-context review in the same tool"})
     if a["fbx_glb"]:
-        out.append({"name": "mixamo", "kind": "skill", "why": "humanoid models may need a rig and clips"})
+        out.append({"name": "mixamo", "kind": "skill", "why": "humanoid models may need a rig and clips; part of the bundle assets"})
     if r["game_dev"]["web_preview"]:
         out.append({"name": "compare-page", "kind": "skill", "why": "policies.preview is web-page"})
+    needs = [f"{a['audio']} audio files" if a["audio"] else "no audio files yet" if r["engine"] != "other" else "",
+             f"{a['fbx_glb']} fbx/glb files" if a["fbx_glb"] else ""]
+    if any(needs):
+        out.append({"name": "assets", "kind": "bundle", "why": "free sounds, 3D assets and animations, local music: "
+                    + ", ".join(n for n in needs if n)})
     if a["audio"]:
-        out.append({"name": "sfx-creator", "kind": "skill", "why": f"{a['audio']} audio files"})
+        out.append({"name": "sfx-creator", "kind": "skill",
+                    "why": f"{a['audio']} audio files; made with a local sfx-factory, part of the bundle assets"})
     if r["engine"] == "threejs":
         out.append({"name": "qa-automation", "kind": "bundle", "why": "browser game: Playwright e2e"})
-        out += [{"name": n, "kind": "skill", "why": "required by qa-automation"} for n in ("test-writer", "playwright-cli")]
     out.append({"name": "self-reflection", "kind": "skill", "why": "always offered: retro after a session, then fix skills"})
     return out
 

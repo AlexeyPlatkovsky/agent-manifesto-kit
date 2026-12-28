@@ -57,7 +57,7 @@ DEFAULTS = {
         "image": {"tool": "codex", "model": "gpt-6.2-sol", "effort": "high"},
         "code_review": {"tool": "codex", "model": "gpt-6.2-sol", "effort": "high"},
         "visual_review": {"tool": "codex", "model": "gpt-6.2-sol", "effort": "high"},
-        "claude_review": {"tool": "claude", "model": "claude-sonnet-5-5", "effort": "high"},
+        "claude_review": {"tool": "claude", "model": "claude-sonnet-5-6", "effort": "high"},
     },
     "balance": {"source": "json", "data": "data", "schemas": "data/schemas", "workbooks": "design/balance"},
     "tests": None,  # None means the engine preset

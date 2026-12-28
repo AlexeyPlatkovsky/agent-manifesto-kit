@@ -41,7 +41,8 @@ PREV_TXT="(none: first round)"; [ -f "$ROOT/reviews/${PIPE}_r${PREV}.md" ] && PR
 DEC_TXT="(none)"; [ -f "$ROOT/reviews/${PIPE}_decisions.md" ] && DEC_TXT=$(cat "$ROOT/reviews/${PIPE}_decisions.md")
 IMGS=(); for f in "$IMG/${TAG}_"*.png; do IMGS+=(-i "$f"); done
 SCORES_EXAMPLE=$(python3 -c "import json,sys; r=json.load(open(sys.argv[1]))['criteria']; print(json.dumps({'scores': {c['id']: 'n' for c in r}}).replace('\"n\"','n'))" "$ROOT/brief/rubric.json")
-command codex exec -m "$MODEL" "${EFFORT[@]}" --skip-git-repo-check --sandbox read-only \
+# "never" keeps every command inside the sandbox: codex exec would otherwise ask, and an automatic reviewer could agree.
+command codex exec -m "$MODEL" "${EFFORT[@]}" -c 'approval_policy="never"' --skip-git-repo-check --sandbox read-only \
   -C "$ROOT" "${IMGS[@]}" -o "$ROOT/reviews/${TAG}.md" > "$ROOT/reviews/${TAG}.log" 2>&1 <<PROMPT
 You are an independent art reviewer. Your only context is this message and the attached images.
 Images *_<view>.png: LEFT the reference concept, RIGHT a 3D render of the same object (views 3q, front, back, left, right).

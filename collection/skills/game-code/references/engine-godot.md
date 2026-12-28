@@ -35,7 +35,7 @@ tools/                 # headless and Blender scripts, tools/game-dev/
 - The project supplies the runner (its own `tests/run.gd`, GUT or gdUnit4); record its full
   command in `commands.test`. Example: `godot --headless --path . -s tests/run.gd -- --level unit`.
   Use `--path` with the folder that holds `project.godot`; check it once with
-  `godot --headless --path . --quit`. Profile written against Godot 4.4 and later.
+  `godot --headless --path . --quit`. Checked with Godot 4.8; it holds from 4.4.
 - Rendering and screenshots need a display or GPU; headless runs cannot judge visuals.
 
 ## Test range

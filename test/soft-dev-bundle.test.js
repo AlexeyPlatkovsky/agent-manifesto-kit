@@ -283,7 +283,7 @@ else if (mode === "meet") {
     if (fs.readdirSync(log).filter((f) => f.endsWith(".json")).length === 3) { clearInterval(poll); answer(); }
     else if (Date.now() > end) process.exit(4);
   }, 20);
-} else answer({ modelUsage: { "claude-opus-5-5": {} }, total_cost_usd: 0.0123 });
+} else answer({ modelUsage: { "claude-opus-5-6": {} }, total_cost_usd: 0.0123 });
 `;
 
 const POSIX = { skip: process.platform === "win32" && "the fake CLI is a POSIX script" };
@@ -345,11 +345,11 @@ test("the launcher calls claude read-only with the prompt on stdin", POSIX, (t) 
     extra: { CLAUDECODE: "1", CLAUDE_CODE_EFFORT_LEVEL: "max", ANTHROPIC_API_KEY: "login-value" },
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /worker -: ok .*models used: claude-opus-5-5; reported cost: \$0\.0123.*\nfake answer/);
+  assert.match(result.stdout, /worker -: ok .*models used: claude-opus-5-6; reported cost: \$0\.0123.*\nfake answer/);
   const [call, ...others] = calls();
   assert.equal(others.length, 0);
   assert.deepEqual(call.argv.slice(0, -1), [
-    "-p", "--model", "claude-opus-5-5", "--effort", "medium", "--restricted", "--permission-mode", "dontAsk",
+    "-p", "--model", "claude-opus-5-6", "--effort", "medium", "--restricted", "--permission-mode", "dontAsk",
     "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--no-session-persistence",
     "--disable-slash-commands", "--output-format", "json", "--tools", "Read,Glob,Grep", "--settings",
   ]);

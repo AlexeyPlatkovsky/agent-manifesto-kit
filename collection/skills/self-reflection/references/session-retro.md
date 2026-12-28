@@ -11,7 +11,8 @@ python3 <skill>/scripts/session_digest.py --transcript <log> --provider <claude|
 ```
 
 Instead of `--transcript`: `--session-id <id>`, or `--latest --cwd <project>`. `--latest` in a new session finds that new
-session, so check the requests in the digest before judging. Python 3.9 or newer is enough. Log formats change between versions: an empty
+session, so check the requests in the digest before judging. Python 3.9 or newer is enough; a Codex session
+older than 7 days is compressed and needs Python 3.14+ or the `zstd` command. Log formats change between versions: an empty
 digest means that the log was not understood, not that the session went well.
 
 Keep the digest outside the repository. It holds excerpts of requests and commands; they are private, and they are

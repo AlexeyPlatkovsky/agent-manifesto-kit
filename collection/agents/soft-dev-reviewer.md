@@ -1,7 +1,6 @@
 ---
 name: soft-dev-reviewer
 description: Review a finished change or patch proposal in a fresh read-only context and return ranked defects with evidence. Use before accepting a change that is large, touches security, data, concurrency or public interfaces, or lacks tests. Not for style remarks or for fixing the findings.
-isolation_reason: "The reviewer must not share the context that wrote the change, so its verdict is independent."
 tools: Read, Glob, Grep
 ---
 

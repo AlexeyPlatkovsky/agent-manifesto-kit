@@ -35,15 +35,18 @@ PROMPTS = Path(__file__).resolve().parent / "prompts"
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # Plugins and apps bring their own MCP servers, which a config override cannot switch off;
-# notify starts an external program after each turn.
+# notify starts an external program after each turn. Since 0.176 `codex exec` asks for approvals like
+# the TUI: a user's automatic approval reviewer could then let a command out of the sandbox, and
+# without one Codex rejects the request. "never" keeps every command inside.
 CODEX_LOCKDOWN = ("--disable", "plugins", "--disable", "apps", "--disable", "computer_use",
-                  "--disable", "browser_use", "-c", "notify=[]")
-# Per-session identifiers only: provider configuration (CODEX_HOME, CLAUDE_CONFIG_DIR, ...) must reach the child.
+                  "--disable", "browser_use", "-c", "notify=[]", "-c", 'approval_policy="never"')
+# Per-session identifiers, and the effort variable that would override --effort. Provider configuration
+# (CODEX_HOME, CLAUDE_CONFIG_DIR, ...) must reach the child.
 SESSION_MARKERS = {
     "AI_AGENT", "CLAUDECODE", "CLAUDE_PID", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID",
     "CLAUDE_CODE_HOST_SESSION_ID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ATTENDED",
     "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN", "CODEX_THREAD_ID", "CODEX_SESSION_ID",
-    "CODEX_TOOL_CALL_ID", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "CODEX_CI",
+    "CLAUDE_CODE_EFFORT_LEVEL", "CODEX_TOOL_CALL_ID", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "CODEX_CI",
 }
 
 
@@ -149,6 +152,7 @@ def review_prompt(kind, root, brief, attachments):
     listed = "\n".join(f"- {p}" for p in attachments) or "- none"
     return (f"{role_prompt(kind + '_review')}\n\n# Review request\n\nRepository root: {root}\n"
             "You review in a fresh context. Stay read-only: do not edit, create, stage or commit files.\n"
+            "Do the review yourself: start no subagents and no other agent CLI.\n"
             f"Attached files (open them; images must be viewed):\n{listed}\n\n{brief.strip()}\n")
 
 

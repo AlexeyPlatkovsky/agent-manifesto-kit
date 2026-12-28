@@ -47,10 +47,21 @@ python3 tools/game-dev/delegate.py review visual --brief brief.md --attach shot.
   because its author no longer sees the differences.
 - **Findings are claims.** Check each against the code or image, fix the real ones, say which you
   rejected and why.
+- **Triage before fixing.** Name the acceptance criterion a finding breaks and whether it shows on the project's real
+  data or assets. One that breaks no criterion, or shows only on an invented input, becomes a known limit or a
+  tracker item, not a new heuristic.
+- **The same kind of defect twice: write the rule.** When a round finds the kind of the round before, or a defect
+  that the last fix caused (async work that overlaps, unclear owner of shared state, mixed units), stop patching
+  cases. Write down the rule that excludes the kind (what may overlap, what is refused while busy, who owns the
+  state), add a test for it, then fix.
+- **Next rounds build on the last.** Run `check.py` before each round. The brief lists the earlier findings and what was
+  done about each; attach the full change and a patch since the last round. The third round checks only that patch.
 - **At most three review rounds** for one piece of work; then stop and show the user what is left.
 - **Do not delegate tiny work.** A rename, a recolor or a one-line fix stays in the session.
 - **A worker's report is a claim.** Verify its result (tests, check.py, a look at the output)
   before reporting it done. Workers do not commit unless the project's commit policy says so.
+- **A worker is done when nothing of it runs.** Say in its brief: run tests in the foreground with a timeout, start no
+  background jobs or watchers. When it reports that it waits for its own background work, stop it and finish the check here.
 - **Long runs.** A delegated run that exceeds `timeouts.delegate_seconds` is killed; report it,
   do not restart it in a loop.
 - **Quota.** Each delegated run spends the user's quota. Run what the task needs, not variants

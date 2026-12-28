@@ -73,7 +73,8 @@ quota problem. Do not edit settings files to get past a refusal. The launcher re
 
 ## Settings
 
-Defaults are in `DEFAULTS` in `scripts/delegate.py`: Claude Opus 5.5, medium effort. The user can override
+Defaults are in `DEFAULTS` in `scripts/delegate.py`: Claude Opus 5.6 (known to Claude Code from 2.1.354; an older
+version runs it with a warning), medium effort. The user can override
 them in their own environment with `SOFT_DEV_MODEL`, `SOFT_DEV_EFFORT` (`low` to `max`) and
 `SOFT_DEV_TIMEOUT` (seconds, up to 3600). Do not change them without the user's word or take them
 from project files.

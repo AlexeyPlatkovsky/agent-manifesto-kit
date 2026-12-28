@@ -1,15 +1,21 @@
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 SCRIPTS = Path(__file__).parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
+import providers  # noqa: E402
 import reflect  # noqa: E402
 import report  # noqa: E402
+import session_digest  # noqa: E402
 
 USAGE = {'input_tokens': 7, 'cache_creation_input_tokens': 100, 'cache_read_input_tokens': 900,
          'output_tokens': 50, 'output_tokens_details': {'thinking_tokens': 10}}
@@ -307,6 +313,79 @@ class ProviderTests(unittest.TestCase):
         write(self.codex / (sid + '.jsonl'), [
             {'type': 'session_meta', 'payload': {'id': sid, 'cwd': str(self.project), 'timestamp': '2026-11-01T00:00:00Z'}},
             {'type': 'response_item', 'timestamp': '2026-11-01T00:00:01Z', 'payload': {'type': 'message', 'role': 'user', 'content': 'hi'}}])
+
+    # Codex: compressed logs and copied history ----------------------------------------------------
+    def codex_log(self, name, own=(), **meta):
+        path = self.codex / name
+        write(path, [{'type': 'session_meta', 'timestamp': '2026-12-01T10:00:00Z', 'payload': {
+            'id': name.split('.')[0], 'cwd': str(self.project), 'timestamp': '2026-12-01T10:00:00Z', **meta}}, *own])
+        return path
+
+    @staticmethod
+    def codex_call(ordinal, call_id):
+        return {'type': 'response_item', 'timestamp': '2026-12-01T10:00:01Z', 'ordinal': ordinal,
+                'payload': {'type': 'function_call', 'name': 'exec', 'call_id': call_id, 'arguments': '{}'}}
+
+    @staticmethod
+    def pack(path):
+        subprocess.run(['zstd', '-q', '--rm', str(path)], check=True)
+        return path.with_name(path.name + '.zst')
+
+    @unittest.skipUnless(shutil.which('zstd'), 'needs the zstd command')
+    def test_codex_checkpoint_survives_compression_and_resume(self):
+        path = self.codex_log('s1.jsonl', [self.codex_call(1, 'a')])
+        batch = reflect.prepare(self.project, [('codex', self.codex)], self.state)
+        packed = self.pack(path)
+        # Compressed between prepare and evidence: the recorded path still works.
+        self.assertEqual(len(reflect.evidence(batch['batch'], 's1')['items']), 1)
+        note = self.root / 'report.md'
+        note.write_text('| finding |')
+        reflect.finish(self.state, batch['batch'], note)
+        again = reflect.prepare(self.project, [('codex', self.codex)], self.state)
+        self.assertEqual((again['ranges'], again['warnings']), ([], []))
+        self.assertEqual(again['inventory'][0]['status'], 'reviewed')
+        subprocess.run(['zstd', '-dq', '--rm', str(packed)], check=True)
+        write(path, [self.codex_call(2, 'b')])
+        self.assertEqual([r['events'] for r in reflect.prepare(self.project, [('codex', self.codex)], self.state)['ranges']], [1])
+
+    @unittest.skipUnless(shutil.which('zstd'), 'needs the zstd command')
+    def test_codex_compressed_logs_are_reported_when_they_cannot_be_read(self):
+        self.pack(self.codex_log('s1.jsonl'))
+        self.codex_log('s2.jsonl')
+        with mock.patch.object(providers, 'zstd_reader', return_value=None):
+            batch = reflect.prepare(self.project, [('codex', self.codex)], self.state)
+        self.assertEqual([r['session'] for r in batch['ranges']], ['codex:s2'])
+        self.assertRegex(batch['warnings'][0], '^1 compressed Codex logs .* zstd command$')
+
+    @unittest.skipUnless(shutil.which('zstd'), 'needs the zstd command')
+    def test_damaged_compressed_log_is_an_error_not_a_short_log(self):
+        packed = self.pack(self.codex_log('s1.jsonl', [self.codex_call(n, str(n)) for n in range(200)]))
+        packed.write_bytes(packed.read_bytes()[:-20])
+        with self.assertRaisesRegex(ValueError, 'Damaged compressed log'):
+            providers.log_size(packed)
+
+    @unittest.skipUnless(shutil.which('zstd'), 'needs the zstd command')
+    def test_digest_finds_and_reads_a_compressed_archived_session(self):
+        home = self.root / 'codex-home'
+        self.codex = home / 'archived_sessions'
+        packed = self.pack(self.codex_log('rollout-2026-12-01T10-00-00-abc.jsonl', [
+            {'type': 'event_msg', 'timestamp': '2026-12-01T10:00:01Z', 'payload': {
+                'type': 'item_completed', 'item': {'type': 'CommandExecution', 'command': 'npm test', 'exit_code': 1}}}]))
+        with mock.patch.dict(os.environ, {'CODEX_HOME': str(home)}):
+            for found in (session_digest.locate('codex', session_id='abc'), session_digest.locate('codex', cwd=str(self.project))):
+                self.assertEqual(found, str(packed))
+        digest = session_digest.Digest(session_digest.detect_provider(packed))
+        session_digest.read_from(packed, digest)
+        self.assertEqual((digest.provider, digest.signals()['failed']), ('codex', 1))
+
+    def test_codex_copied_history_is_known_by_its_ordinal(self):
+        # The copies of a forked subagent carry the child's start time, so the timestamp cannot tell them apart.
+        self.codex_log('child.jsonl', [self.codex_call(1, 'old'), self.codex_call(2, 'new')],
+                       parent_thread_id='main', subagent_history_start_ordinal=2)
+        batch = reflect.prepare(self.project, [('codex', self.codex)], self.state)
+        items = reflect.evidence(batch['batch'], 'child')['items']
+        self.assertEqual([i['inherited_context'] for i in items], [True, False])
+        self.assertEqual(report.metrics(batch)['providers']['codex']['subagents']['tool_calls'], 1)
 
     def test_one_batch_covers_all_providers_and_metrics_stay_separate(self):
         self.codex_session()

@@ -9,7 +9,8 @@ mkdir -p "$ROOT/textures/logs"
 # Codex 0.180 added --effort and deprecates -c; older versions know only -c.
 EFFORT=(-c model_reasoning_effort=high)
 case "$(command codex exec --help 2>/dev/null)" in *--effort*) EFFORT=(--effort high) ;; esac
-command codex exec -m "${CODEX_MODEL:-gpt-6.2-sol}" "${EFFORT[@]}" --skip-git-repo-check \
+# "never" keeps every command inside the sandbox: codex exec would otherwise ask, and an automatic reviewer could agree.
+command codex exec -m "${CODEX_MODEL:-gpt-6.2-sol}" "${EFFORT[@]}" -c 'approval_policy="never"' --skip-git-repo-check \
   --sandbox workspace-write -C "$ROOT" -i "$ROOT/reference/concept.png" > "$ROOT/textures/logs/$(basename "$OUT").log" 2>&1 <<PROMPT
 Generate a texture for a game asset with your image generation tool. The attached image is the concept sheet: match
 its colours and material look. TEXTURE: $DESC

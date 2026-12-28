@@ -28,7 +28,7 @@ from pathlib import Path
 
 # The only place for defaults. Override them in the user's own environment, never in project files.
 DEFAULTS = {
-    "SOFT_DEV_MODEL": "claude-opus-5-5",
+    "SOFT_DEV_MODEL": "claude-opus-5-6",
     "SOFT_DEV_EFFORT": "medium",
     "SOFT_DEV_TIMEOUT": "540",  # seconds per batch; below the usual 10-minute limit of agent shells
 }
