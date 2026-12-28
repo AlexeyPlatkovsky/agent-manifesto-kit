@@ -66,10 +66,12 @@ current names, removes the unmodified old copies and prints each step.
   OpenGameArt and Kenney are saved by hand and registered with `add`.
 - `free-3d-assets`, `free-animations` and `free-sounds` send the name `agentkit-assets/<version>` with their requests, as the API
   terms of Poly Haven ask.
-- **`sfx-creator`** has a way without the author's sound factory: Stable Audio 3 from its publisher.
+- **`sfx-creator`** says at the start that the sfx-factory is a private tool of the kit's author, and has a way without it: Stable
+  Audio 3 from its publisher.
 - **`pencil-design`** follows the renamed product pen.dev and its present tools. **`playwright-cli`** uses `npx playwright cli` for a
   local install.
-- **`astro-preview`** covers wiki subpages and the format of Reviews. **`compare-page`** plays the sound of video groups on request.
+- **`astro-preview`** covers wiki subpages and the format of Reviews, and updates wikis with Claude Sonnet 5.6 by default. A model
+  written in a project's `.astro/portal.json` stays. **`compare-page`** plays the sound of video groups on request.
 - **`soft-delegation`** and the `soft-dev` bundle start Claude Opus 5.6 by default.
 - Pinned to tested versions, because newer ones break the scripts: three.js 0.187.0 in `blender-hero-prop`, build123d 0.13.0 in
   `blender-machine`.

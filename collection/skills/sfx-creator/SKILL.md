@@ -1,6 +1,6 @@
 ---
 name: sfx-creator
-description: "Create game sound effects with the local sfx-factory: search its licensed library, generate with Stable Audio 3, clean, loop and layer, collect the user's ratings on a listening board, export approved WAVs with attribution. Use when no free recording fits (try free-sounds first), when effects must be generated, layered, looped or made giant, or when the user pastes ratings from an sfx board. Not for music (local-music-gen), speech (video-voiceover) or checks alone (local-audio-review)."
+description: "Create game sound effects with the sfx-factory, a private tool of the kit's author: generate, clean, loop and layer, collect the user's ratings on a listening board, export approved WAVs with attribution. Without it: Stable Audio 3 only. Use when no free recording fits (try free-sounds first), when effects must be generated, layered or looped, or when the user pastes ratings from an sfx board. Not for music (local-music-gen), speech (video-voiceover) or checks alone (local-audio-review)."
 ---
 
 # SFX creator
@@ -10,15 +10,14 @@ Never claim a sound is good. Spectrograms and metrics only show that it is *not 
 
 ## Prerequisites
 
-- A local checkout of **sfx-factory** (FACTORY below). It is not shipped with this skill; the user supplies it.
-  Resolve its location in this order and use the first that is set:
+- **sfx-factory** (FACTORY below) is a private tool of the kit's author, and nobody else can get it. A user who has none generates
+  with Stability's own program and searches with `free-sounds`: read [references/stable-audio.md](references/stable-audio.md) and
+  skip the rest of this file. Find a local checkout in this order, the first that is set:
   1. the `SFX_FACTORY` environment variable;
   2. `paths.sfx_factory` in the project's `game-dev.json` (optional file; `~` expands, a relative path is relative
      to the project root).
 
-  If neither is set, stop and ask the user where the factory lives. Never search the disk for it or guess a path.
-  The factory is private to its owner. A user who has none can still generate with Stability's own program and use
-  `free-sounds`: read [references/stable-audio.md](references/stable-audio.md) and skip the rest of this file.
+  If neither is set, stop and ask the user whether they have the factory and where. Never search the disk for it or guess a path.
 - The factory's own runtime in `FACTORY/.venv`. If it is missing: `cd FACTORY && UV_CACHE_DIR=$PWD/.cache/uv uv sync --extra mlx`
   (needs [uv](https://docs.astral.sh/uv/); the MLX generator needs Apple Silicon).
 - Verify with `FACTORY/.venv/bin/sfx --home FACTORY --help`: it prints one JSON object with `"ok": true`.

@@ -22,7 +22,7 @@ from pathlib import Path
 
 MANIFEST = Path(".astro") / "portal.json"
 STATE = ".state.json"
-DEFAULT_MODEL = "claude-sonnet-5-5"
+DEFAULT_MODEL = "claude-sonnet-5-6"
 EFFORTS = ("low", "medium", "high")
 # Each project gets its own marked block, so several projects in one repository keep their hooks.
 HOOK_BEGIN = "# >>> astro-preview wiki"

@@ -112,7 +112,7 @@ class Init(Project):
         self.run_portal("init", "--type", "game", "--sounds", "assets/audio,sfx", "--run", "npm run play")
         self.assertEqual(self.manifest(), {
             "version": 1, "type": "game", "wiki": "docs/wiki", "sounds": ["assets/audio", "sfx"],
-            "run": "npm run play", "autoUpdate": True, "model": "claude-sonnet-5-5", "effort": "medium"})
+            "run": "npm run play", "autoUpdate": True, "model": "claude-sonnet-5-6", "effort": "medium"})
         pages = sorted(p.name for p in (self.root / "docs" / "wiki").glob("*.md"))
         self.assertEqual(pages[:3], ["01-idea.md", "02-concepts.md", "03-mechanics.md"])
         self.assertIn("04-game-loop.md", pages)
@@ -164,7 +164,7 @@ class ManifestParity(unittest.TestCase):
     def test_defaults(self):
         self.assertEqual(self.check({"type": "game"}), {
             "version": 1, "type": "game", "wiki": "docs/wiki", "sounds": [], "autoUpdate": True,
-            "model": "claude-sonnet-5-5", "effort": "medium"})
+            "model": "claude-sonnet-5-6", "effort": "medium"})
 
 
 class Toggle(Project):
@@ -291,7 +291,7 @@ class Update(Project):
         self.assertNotEqual(Path(call["cwd"]).resolve(), self.root.resolve())
         argv = call["argv"]
         self.assertEqual(argv[0], "-p")
-        self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-5")
+        self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-6")
         self.assertEqual(argv[argv.index("--effort") + 1], "medium")
         allowed = argv[argv.index("--allowedTools") + 1:]
         self.assertIn("Edit(docs/wiki/**)", allowed)

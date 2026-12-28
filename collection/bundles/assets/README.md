@@ -12,7 +12,7 @@ agentkit sync assets --provider claude,codex
 | You need | Skill | Source |
 | --- | --- | --- |
 | A recorded sound | `free-sounds` | Pixabay, Freesound, OpenGameArt, Kenney, archive.org |
-| A sound effect that nobody recorded, a loop, a layered sound | `sfx-creator` | A local sound factory with a licensed library and a local generator |
+| A sound effect that nobody recorded, a loop, a layered sound | `sfx-creator` | Stable Audio 3 on this computer; the library, loops and layers need the sfx-factory, a private tool of the kit's author |
 | Music | `local-music-gen` | Generated on an Apple-silicon Mac |
 | A check of audio without listening | `local-audio-review` | Quality scores, loudness, spectrogram and tempo, measured locally |
 | Textures, skies, models, rigged people | `free-3d-assets` | Poly Haven, ambientCG, Microsoft Rocketbox |

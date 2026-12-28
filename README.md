@@ -277,14 +277,15 @@ and visual reviews. Six task skills cover planning by phase with Taskpilot, code
 with Godot 4 and Three.js profiles, testing, delegation, performance against a frame budget, and playtests. It offers companions such as
 `roadmap`, `astro-preview`, `blender-3d`, `sfx-creator` and `mixamo` only when the project needs them.
 
-Make game sounds with a local sfx-factory, and rig humanoids through Mixamo:
+Make game sounds, and rig humanoids through Mixamo:
 
 ```bash
 agentkit sync sfx-creator mixamo --provider claude,codex
 ```
 
-[sfx-creator](collection/skills/sfx-creator/SKILL.md) finds the factory through `SFX_FACTORY` or
-`paths.sfx_factory` in `game-dev.json`; [mixamo](collection/skills/mixamo/SKILL.md) uses the user's
+[sfx-creator](collection/skills/sfx-creator/SKILL.md) is written for the sfx-factory, a private tool of the kit's author,
+found through `SFX_FACTORY` or `paths.sfx_factory` in `game-dev.json`. Without it the skill leads to Stable Audio 3 on your
+computer. [mixamo](collection/skills/mixamo/SKILL.md) uses the user's
 own token from `--token-file`, `MIXAMO_TOKEN`, `MIXAMO_TOKEN_FILE` or `~/.config/mixamo/token`.
 
 Find and download free sounds, textures, skies, models, people and animation clips, with the licence of every file on record:
