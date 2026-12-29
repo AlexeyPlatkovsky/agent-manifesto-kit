@@ -23,8 +23,9 @@ The voice is the user's own recording, or takes from video-voiceover (ElevenLabs
 - **Sources, in this order:** recordings the user has; free-sounds (`--out film-x/assets/sfx`, it writes the credits); sfx-creator for what nobody recorded; built-in `synth` for low pushes, wind and first drafts.
 - **Music** from local-music-gen, ordered with the length of the film and the seconds of the main beats, goes into `assets/music` and into `beds`: `{"file": "assets/music/theme.wav", "gain": -18}`. Order it after the animatic: a cut that moves later moves the beats away from the music.
 - **A big hit is three sounds:** a short bright crack, a low push of air (`boom`, 35 to 50 Hz), and pieces that fall a little later (`rubble`, offset .3 to .8). `rate` .4 to .7 makes a normal recording big.
-- **Before the hit, less:** a `whoosh` that ends on it, and everything else quieter for a moment. Silence makes it loud.
-- Big and metallic is not a pan: keep tones between 200 and 1000 Hz low, or the giant sounds like kitchen ware.
+- **Before the hit, less:** a `whoosh` that ends on it, and everything else quieter for a moment (`hush` lowers the beds, with `all` the cues too). Silence makes it loud.
+- Big and metallic is not a saucepan: keep tones between 200 and 1000 Hz low, or the giant sounds like kitchen ware.
+- `pan` and `far` put a sound where the picture shows its source: left or right, near or behind houses.
 - Steps are on the frame of the landing, each one a little different (`low`, `gain`, `rate`).
 - The mix gets one gain for the whole film and a limiter, so your `gain` numbers keep their distance: a hit 6 dB or more over the steps feels big.
 - One bed (wind, city, sea) under everything, 20 to 28 dB lower, so cuts don't sound like holes.

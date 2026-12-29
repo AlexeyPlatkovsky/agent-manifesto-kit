@@ -109,16 +109,49 @@ def house(name, size, m_wall, m_roof, m_window, m_frame, at=(0, 0, 0), turn=0., 
     o = put(name, bm, m_wall, m_roof, dark, on, m_frame, at=at, crease=50, width=.7); o.rotation_euler.z = turn; return ref(o, "house")
 
 
+def puff_mesh(fine=3):
+    """One puff of drawn smoke: a ball made of round lobes with creases between them, like a cauliflower. Mean radius 1.07."""
+    me = bpy.data.meshes.get(f"puff shape {fine}")
+    if me: return me
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=fine, radius=1.); lobes = []
+    for i in range(12): z = 1 - 2 * (i + .5) / 12; a = 2.39996 * i + .5 * rnd("lobe", i); q = math.sqrt(1 - z * z); lobes.append((Vector((q * math.cos(a), q * math.sin(a), z)) * (.50 + .14 * rnd("lobe", i, 1)), .52 + .16 * rnd("lobe", i, 2)))
+    for v in bm.verts:
+        d = v.co.normalized(); far = .62
+        for c, r in lobes:
+            b = c.dot(d); k = r * r - c.length_squared + b * b
+            if k > 0 and b > 0: far = max(far, b + math.sqrt(k))
+        v.co = d * far
+    k = 1.07 * len(bm.verts) / sum(v.co.length for v in bm.verts); [setattr(v, "co", v.co * k) for v in bm.verts]; me = bpy.data.meshes.new(f"puff shape {fine}"); bm.to_mesh(me); bm.free(); me.use_fake_user = True; return me
+
+
+def chunk_mesh():
+    """One broken piece: a cube of size 1 whose edges and corners are knocked off."""
+    me = bpy.data.meshes.get("chunk shape")
+    if me: return me
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
+    for i, v in enumerate(bm.verts):
+        far = sum(abs(abs(x) - .5) < 1e-4 for x in v.co)      # 3 = corner, 2 = edge, 1 = inside a face
+        k = {3: .30, 2: .16, 1: .03}.get(far, 0) * (.15 + rnd("chip", i)); v.co = Vector([x * (1 - k * (.4 + 1.2 * rnd("chip", i, j))) for j, x in enumerate(v.co)])
+    me = bpy.data.meshes.new("chunk shape"); bm.to_mesh(me); bm.free(); me.use_fake_user = True; return me
+
+
+def _shape_object(shape):
+    """The mesh above as an object that is never drawn itself, only copied."""
+    name = "one " + shape; o = bpy.data.objects.get(name)
+    if not o: o = bpy.data.objects.new(name, puff_mesh(int(shape.removeprefix("puff"))) if shape.startswith("puff") else chunk_mesh()); bpy.context.scene.collection.objects.link(o); o.hide_render = True; o.location = (0, 0, -950)
+    return o
+
+
 def _points(name, n, m, shape, smooth):
     """n copies of a small shape. size, turn and place of each one are rewritten for every frame."""
     me = bpy.data.meshes.new(name); me.from_pydata([(0, 0, 0)] * n, [], []); me.attributes.new("size", "FLOAT_VECTOR", "POINT"); me.attributes.new("turn", "FLOAT_VECTOR", "POINT")
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o["fx"] = 1; o.visible_shadow = True
     g = bpy.data.node_groups.new(name, "GeometryNodeTree"); g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry"); g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry"); q = _N(g); i = q("NodeGroupInput"); e = q("NodeGroupOutput")
     a = lambda k: q("GeometryNodeInputNamedAttribute", {"Name": k}, data_type="FLOAT_VECTOR").outputs["Attribute"]
-    piece = q("GeometryNodeMeshIcoSphere", {"Radius": 1., "Subdivisions": 3}) if shape == "ball" else q("GeometryNodeMeshCube", {"Size": (1., 1., 1.)})
-    pts = q("GeometryNodeMeshToPoints", {0: i.outputs[0]}); rot = q("FunctionNodeEulerToRotation", [a("turn")]); inst = q("GeometryNodeInstanceOnPoints", {"Points": pts, "Instance": piece, "Rotation": rot, "Scale": a("size")})
+    piece = q("GeometryNodeObjectInfo", [_shape_object(shape)], transform_space="ORIGINAL").outputs["Geometry"]
+    pts = q("GeometryNodeMeshToPoints", {0: i.outputs[0]}); rot = q("FunctionNodeEulerToRotation", [a("turn")]); inst = q("GeometryNodeInstanceOnPoints", {"Points": pts, "Selection": q("FunctionNodeCompare", [q("ShaderNodeVectorMath", [a("size")], operation="LENGTH").outputs["Value"], 1e-3], data_type="FLOAT", operation="GREATER_THAN"), "Instance": piece, "Rotation": rot, "Scale": a("size")})
     out = q("GeometryNodeSetShadeSmooth", {0: q("GeometryNodeRealizeInstances", [inst])}); out.inputs["Shade Smooth"].default_value = smooth; g.links.new(q("GeometryNodeSetMaterial", {"Geometry": out, "Material": m}).outputs[0], e.inputs[0])
-    o.modifiers.new("Pieces", "NODES").node_group = g; ink(o, width=.8, crease=180 if shape == "ball" else 30); return o
+    o.modifiers.new("Pieces", "NODES").node_group = g; ink(o, width=.8, crease=70 if shape.startswith("puff") else 30); return o
 
 
 def _write(o, co, size, turn):
@@ -126,20 +159,21 @@ def _write(o, co, size, turn):
 
 
 class Dust:
-    """Drawn smoke: balls that burst out fast, stop, and shrink away (cel smoke never fades). puffs: [(second, place, reach, size, life)], n balls each.
-    A big thing needs many small balls and a long life: life about 1.2 * giant(height)."""
-    def __init__(self, name, m, puffs, n=30, flat=.5): self.puffs, self.n, self.flat = puffs, n, flat; self.o = _points(name, max(len(puffs), 1) * n, m, "ball", True)
+    """Drawn smoke: lobed puffs that burst out fast, stop, and shrink away (cel smoke never fades). puffs: [(second, place, reach, size, life)], n of them each.
+    A big thing needs many small puffs and a long life: life about 1.2 * giant(height)."""
+    def __init__(self, name, m, puffs, n=30, flat=.5, fine=4): self.puffs, self.n, self.flat = puffs, n, flat; self.o = _points(name, max(len(puffs), 1) * n, m, f"puff{fine}", True); self.turns = [(6.3 * rnd("turn", i), 3.1 * rnd("turn", i, 1), 6.3 * rnd("turn", i, 2)) for i in range(max(len(puffs), 1) * n)]          # fine 5 = close to the lens
     def pose(self, t):
         co, sz = [], []
         for j, (when, at, reach, size, life) in enumerate(self.puffs):
-            heads = max(self.n // 5, 3)                         # every fifth ball leads a cloud, the others stick to it: cauliflower, not ping-pong
+            if not when < t < when + 1.07 * life: co += [at] * self.n; sz += [(0, 0, 0)] * self.n; continue          # not born yet or already gone
+            heads = max(self.n // 5, 3)                         # every fifth puff leads a cloud, the others stick to it: cauliflower, not ping-pong
             for i in range(self.n):
                 c = i % heads; r = lambda k: rnd(j, i, k); g = lambda k: rnd(j, "cloud", c, k); lead = i < heads; x = (t - when - .06 * g(0) * life) / (life * (.65 + .35 * g(1)) * (1 if lead else .8 + .2 * r(1)))
                 if not 0 < x < 1: co.append(at); sz.append((0, 0, 0)); continue
                 a = 6.2832 * (c + .8 * g(2)) / heads; far = reach * (.5 + .5 * g(3)) * (1 - math.exp(-5 * x)); up = size * (.3 + self.flat * 1.6 * g(4) * (1 - math.exp(-3 * x))); grow = ease(x, -.05, .16) * (1 - ease(x, .45, 1))
                 q = size * grow * (.8 + .5 * g(5) if lead else .35 + .4 * r(5)); w = 0 if lead else size * grow * .95; b, e = 6.2832 * r(6), 1.3 * r(7) - .2
                 co.append((at[0] + math.cos(a) * far + math.cos(b) * math.cos(e) * w, at[1] + math.sin(a) * far + math.sin(b) * math.cos(e) * w, at[2] + up + math.sin(e) * w)); sz.append((q, q, q * .92))
-        _write(self.o, co, sz, [(0, 0, 0)] * len(co))
+        _write(self.o, co, sz, [(a, b, c + .5 * t) for a, b, c in self.turns])
 
 
 class Pieces:

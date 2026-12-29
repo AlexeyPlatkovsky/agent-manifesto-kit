@@ -11,6 +11,8 @@ A look is one dictionary in `FILM.looks`; `mat()`, `ink()`, `sky()`, `lamp()` re
 | edge, edge_light | how much light makes the lit and the highlight tone | .30, .86 |
 | shade_hue, shade_mix, shade_dark | colour of all shadows | hue .68 violet-blue, mix .16 to .5, dark .5 to .7 |
 | haze, haze_from, haze_to, haze_max, haze_low | air: colour, metres, strength, height of ground mist (0 = none) | colour of the low sky |
+| bounce | how much weak light colours the shadow tone before it reaches the lit tone (neon on a wall), 0 = hard cel, 1 = most. Cel only, `mat(bounce=)` overrides it | 0, night city .5 |
+| vignette | darker corners, .3 takes 14 % off them | 0 to .3 |
 | grain, halation, bars | film: grain, glow around bright things, picture shape such as 4 / 3 | .014, .18, 0 |
 | ambient | sky light, soft look only | .3 to .6 |
 
@@ -19,6 +21,8 @@ A look is one dictionary in `FILM.looks`; `mat()`, `ink()`, `sky()`, `lamp()` re
 - **One sun, sharp shadow.** Light it so the hero shows both tones in the main shots. Everything in shadow reads as grey soup; everything lit has no volume. The sun disc in `sky()` may stand where it looks good, but on the same side as the light.
 - **Few colours:** one family for the place, one opposite for the hero, one bright accent that appears seldom (eyes, a lamp, the weapon).
 - **Night** is a palette, not less light: a lit cel tone always shows the full colour. Darken and blue every colour once (one helper around `mat()`, give the real colour as `light=`), then lamps bring it back. Cut dark figures out with a coloured lamp at their side, on the side the camera sees.
+- **A light for each fighter:** one key and one rim that touch only that figure (`light.light_linking.receiver_collection` = a collection of its parts), placed anew in every `pose(t)`. The place stays dark and the figure still reads. With `bounce` above 0, a key too weak for the lit tone (below `edge`) only lifts the shadow: good for a dark hero shot.
+- **Compare numbers with the concept**, not only the feeling: share of blue, saturation, colour of the sky. The usual fault of a night is one royal blue over everything.
 - **A glow in the hand** (magic, lantern) lights only what looks at it, and the camera often stands behind. Put its lamp a few steps towards the camera, and set `lamp.data.use_shadow = False` if it sits inside the thing.
 - **Backgrounds are quiet:** thinner lines, more haze, less contrast than figures. Figures always win.
 - **Poses on twos** (`on=2`), camera on every frame. Around a hit every frame (`ones=["hit"]`). No motion blur: smears, speed lines and impact frames do that job.

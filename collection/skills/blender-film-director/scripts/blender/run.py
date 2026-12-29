@@ -53,9 +53,14 @@ class Runner:
         self.cam.matrix_world = cam.matrix(); d = self.cam.data; d.lens = cam.lens; w, h = self.size
         if s.fstop and self.look.LOOK["base"] == "soft": d.dof.use_dof = True; d.dof.focus_distance = (cam.look - cam.pos).length; d.dof.aperture_fstop = s.fstop
         else: d.dof.use_dof = False
-        self.look.per_frame(cam.lens, w, h, flash)
+        self.look.per_frame(cam.lens, w, h, flash); self.after_camera(self.tl.pose_time(s, f), F)
         if flash and s.rays: x, y, _ = self.M.view(cam, self.size)(pts[s.rays]); rays = [x, 1 - y]
         return s, f, cam, pts, dict(flash=flash, rays=rays)
+
+    def after_camera(self, t, F):
+        """Rain, drops on the lens: things of the film that belong to the camera of this frame."""
+        hook = getattr(self.w, "after_camera", None)
+        if hook and self.job["mode"] != "measure": hook(t, self.cam, F)
 
     def shoot(self, path): bpy.context.scene.render.filepath = path; bpy.ops.render.render(write_still=True)
 
@@ -67,7 +72,7 @@ class Runner:
         else:
             import numpy as np; total = None; e = bpy.context.scene.eevee; full = e.taa_render_samples; e.taa_render_samples = max(full // n, 6); step = (s.T[min(f + 1, s.count - 1)] - s.T[max(f - 1, 0)]) / 2
             for k in range(n):
-                self.pose(s.T[f] + step * .5 * (k + .5) / n); self.last = None; self.shoot(path + ".sub.png"); im = bpy.data.images.load(path + ".sub.png", check_existing=False); im.colorspace_settings.name = "Non-Color"; a = np.empty(len(im.pixels), "f4"); im.pixels.foreach_get(a); total = a if total is None else total + a; bpy.data.images.remove(im)
+                t = s.T[f] + step * .5 * (k + .5) / n; self.pose(t); self.last = None; self.after_camera(t, F); self.shoot(path + ".sub.png"); im = bpy.data.images.load(path + ".sub.png", check_existing=False); im.colorspace_settings.name = "Non-Color"; a = np.empty(len(im.pixels), "f4"); im.pixels.foreach_get(a); total = a if total is None else total + a; bpy.data.images.remove(im)
             e.taa_render_samples = full; w, h = self.size; im = bpy.data.images.new("sum", w, h); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(total / n); im.filepath_raw = path + ".tmp.png"; im.file_format = "PNG"; im.save(); bpy.data.images.remove(im); os.remove(path + ".sub.png")
         json.dump(dict(frame=F, shot=s.name, t=round(s.T[f], 4), **meta), open(path[:-4] + ".json", "w")); os.replace(path + ".tmp.png", path)
 

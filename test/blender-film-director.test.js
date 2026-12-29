@@ -95,7 +95,56 @@ for kind in ("boom", "thud", "crack", "rubble", "whoosh", "bell", "wind", "rumbl
   assert.equal(result.status, 0, result.stderr);
 });
 
+test("a sound is placed left or right, far away or later in its file, and hush lowers a moment", { skip: numpy ? false : "NumPy unavailable to python3" }, () => temp((dir) => {
+  const code = `
+import json, sys; sys.path.insert(0, sys.argv[1])
+import numpy as np, sound
+from pathlib import Path
+SR = sound.SR; t = np.arange(SR) / SR; x = np.stack([np.sin(2 * np.pi * 200 * t) + np.sin(2 * np.pi * 8000 * t)] * 2, 1)
+assert np.array_equal(sound.place(x, {}), x), "no option, no change"
+left, right = sound.place(x, {"pan": -1}), sound.place(x, {"pan": 1})
+assert abs(left[:, 1]).max() < 1e-9 and abs(right[:, 0]).max() < 1e-9 and abs(left[:, 0]).max() > 1 and abs(right[:, 1]).max() > 1
+power = lambda y, hz: abs(np.fft.rfft(y[:, 0]))[hz]; far = sound.place(x, {"far": 1000})
+assert power(far, 8000) < .01 * power(x, 8000) and power(far, 200) > .95 * power(x, 200)
+assert np.array_equal(sound.place(x, {"start": .25}), x[SR // 4:])
+soft = sound.place(x, {"in": .5}); assert abs(soft[:SR // 100]).max() < .05 and np.array_equal(soft[SR // 2:], x[SR // 2:])
+try: sound.place(x, {"start": 2, "synth": "boom"})
+except SystemExit as e: assert "nothing in boom after 2 s" in str(e)
+else: raise AssertionError("a start behind the end must be refused")
+if sys.argv[3:] == ["ffmpeg"]:
+    film = Path(sys.argv[2]); (film / "out").mkdir()
+    def drop(**hush):                                          # how much louder second 2.0 to 2.3 is than the second before it
+        (film / "sound.json").write_text(json.dumps({"beds": [{"synth": "rumble", "gain": -20}], "cues": [{"at": 0, "synth": "rumble", "gain": -20}], **hush}))
+        y = sound.read(sound.make(film, {"seconds": 4, "beats": {}})); level = lambda a, b: 20 * np.log10(np.sqrt((y[int(a * SR):int(b * SR)] ** 2).mean())); return level(2, 2.3) - level(1, 1.8)
+    plain, beds, both = drop(), drop(hush=[{"from": 2, "to": 2.3, "gain": -30}]), drop(hush=[{"from": 2, "to": 2.3, "gain": -30, "all": True}])
+    assert both - plain < -28 and both + 10 < beds < plain - 1, (plain, beds, both)
+    now = drop(hush=[{"from": 2, "to": 2.3, "gain": -30, "all": True, "back": 0}]); below = drop(hush=[{"from": 2, "to": 2.3, "gain": -30, "all": True, "back": -1}])
+    assert now - plain < -28 and abs(now - below) < .01, ("back of 0 or less = at once", now, below)
+    try: drop(hush=[{"from": 2.3, "to": 2, "gain": -30}])
+    except SystemExit as e: assert "must end after it begins" in str(e)
+    else: raise AssertionError("a hush that ends before it begins must be refused")
+    import subprocess; subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=300:d=1", str(film / "a.wav")], check=True)
+    def bed(**b): (film / "sound.json").write_text(json.dumps({"beds": [{"file": "a.wav", **b}]})); return sound.read(sound.make(film, {"seconds": 4, "beats": {}}))
+    assert np.array_equal(bed(), bed(**{"in": .5})), "a bed that repeats must not fade in at every repeat"
+    assert abs(bed(fade=0)[:SR // 100]).max() > 5 * abs(bed()[:SR // 100]).max(), "a bed without a fade starts at once"`;
+  const result = py(["-c", code, SCRIPTS, dir, ...(ffmpeg ? ["ffmpeg"] : [])]);
+  assert.equal(result.status, 0, result.stderr);
+}));
+
 const noPython = python ? false : "python3 lacks Pillow or NumPy";
+
+test("vignette darkens only the corners, and a look without it stays as it was", { skip: noPython }, () => temp((dir) => {
+  const code = `
+import sys; sys.path.insert(0, sys.argv[1])
+import numpy as np, director
+from PIL import Image
+p = sys.argv[2] + "/a.png"; Image.fromarray(np.full((180, 320, 3), 200, "u1")).save(p)
+draw = lambda **v: np.frombuffer(director.finish((p, dict(base="cel", grain=0, halation=0, bars=0, **v), None)), "u1").reshape(180, 320, 3).astype(int)
+assert (draw() == 200).all() and (draw(vignette=0) == 200).all()
+a = draw(vignette=.3); assert (a[60:120, 110:210] == 200).all() and a[0, 0].max() < 185 and abs(a[0, 0] - a[-1, -1]).max() <= 1, a[0, 0]`;
+  const result = py(["-c", code, SCRIPTS, dir]);
+  assert.equal(result.status, 0, result.stderr);
+}));
 
 test("new copies the starter film, and sounds do not make old pictures stale", { skip: noPython }, () => temp((dir) => {
   const made = director(["new", "test"], dir);
@@ -145,8 +194,17 @@ test("the starter film passes check, and its sound is mixed to the length of the
   assert.equal(director(["new", "test"], dir).status, 0);
   const shots = join(dir, "film-test/shots.py");
   writeFileSync(shots, readFileSync(shots, "utf8") + "SHOTS[1].cross = True\n");
+  // after_camera belongs to drawn frames only: it runs once the camera stands, and never while check measures.
+  const world = join(dir, "film-test/world.py"), log = join(dir, "after_camera.txt"), source = readFileSync(world, "utf8");
+  assert.ok(source.includes("return SimpleNamespace("));
+  writeFileSync(world, source.replace("return SimpleNamespace(",
+    `return SimpleNamespace(after_camera=lambda t, camera, frame: open(${JSON.stringify(log)}, "a").write(f"{t:.2f} {camera.matrix_world.translation.x:.1f} {frame};"), `));
   const check = director(["check", "film-test"], dir);
   assert.equal(check.status, 0, check.stdout + check.stderr);
+  assert.ok(!existsSync(log), "check must not call after_camera");
+  const still = director(["still", "film-test", "--at", "0"], dir);
+  assert.equal(still.status, 0, still.stdout + still.stderr);
+  assert.match(readFileSync(log, "utf8"), /^0\.45 4\.5 0;$/);
   assert.match(check.stdout, /\n0 FAIL, \d+ WARN, 10\.42 s, 5 shots/);
   const motion = JSON.parse(readFileSync(join(dir, "film-test/out/motion.json"), "utf8"));
   assert.equal(motion.frames.length, 250);
@@ -158,6 +216,24 @@ test("the starter film passes check, and its sound is mixed to the length of the
   const seconds = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
     join(dir, "film-test/out/mix.wav")], { encoding: "utf8" }));
   assert.ok(Math.abs(seconds - 250 / 24) < 0.05, `${seconds} s`);
+}));
+
+test("with motion blur after_camera follows every sub-frame", { skip: noBlender }, () => temp((dir) => {
+  assert.equal(director(["new", "blur"], dir).status, 0);
+  const film = join(dir, "film-blur"), log = join(dir, "calls.txt"), world = join(film, "world.py"), shots = join(film, "shots.py");
+  writeFileSync(shots, readFileSync(shots, "utf8") + `
+for style in FILM.looks.values(): style["base"] = "soft"
+FILM.size, FILM.blur = (160, 90), 2
+SHOTS = [Shot("01", 2 / FILM.fps, SHOTS[0].cam, story=.45, subject="bo.head", keys=[0])]
+`);
+  writeFileSync(world, readFileSync(world, "utf8").replace("return SimpleNamespace(",
+    `return SimpleNamespace(after_camera=lambda t, camera, frame: open(${JSON.stringify(log)}, "a").write(f"{frame} {t:.4f};"), `));
+  rmSync(join(film, "sound.json"));
+  const drawn = director(["render", "film-blur", "--final", "--workers", "1"], dir);
+  assert.equal(drawn.status, 0, drawn.stdout + drawn.stderr);
+  const calls = readFileSync(log, "utf8").split(";").filter(Boolean).map((c) => c.split(" ").map(Number)).filter(([frame]) => frame === 0);
+  assert.equal(calls.length, 3, "once for the frame and once for each of its two sub-frames");
+  assert.ok(calls[0][1] < calls[1][1] && calls[1][1] < calls[2][1], `the seconds must move on: ${calls}`);
 }));
 
 test("load() gives a rigged glTF its true height, feet at Z 0 and the kit's facing", { skip: noBlender }, () => temp((dir) => {
@@ -189,6 +265,40 @@ low, high, front, back = min(v.z for v in p), max(v.z for v in p), max(v.y for v
 nose = [v.y for v in p if 2.65 < v.z < 2.95]
 assert abs(low) < .01 and abs(high - 3.2) < .01, (low, high)
 assert max(nose) == front and front > 0, (front, back, nose)
+`);
+  const result = spawnSync(blender, ["-b", "--factory-startup", "--python-exit-code", "1", "-P", script, "--", join(SCRIPTS, "blender"), dir],
+    { encoding: "utf8", env, timeout: 120000 });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+}));
+
+test("knees bend to the front at any height of the leg, dead smoke is gone, pieces are chipped, bounce colours a shadow", { skip: noBlender }, () => temp((dir) => {
+  const script = join(dir, "kit.py");
+  writeFileSync(script, `
+import bpy, math, os, sys
+sys.dont_write_bytecode = True      # Blender ignores the environment variable
+kit, folder = sys.argv[-2:]; sys.path.insert(0, kit); bpy.ops.wm.read_factory_settings(use_empty=True)
+from filmkit import *; from filmkit import look
+look.reset({"line": 0, "haze_max": 0, "shade_dark": .5}); b = Biped("hero", 2.)
+for turn in (0., 2.):
+    side, reach = R(turn, "Z") @ V((1, 0, 0)), .8 * (b.s["thigh"] + b.s["shin"])
+    for k in range(-6, 14):                                    # the leg swings from 60 degrees behind to 130 in front
+        a = k * math.pi / 18; hip = V((0, 0, 1)) + side * b.s["hip_w"]; p = hip + R(turn, "Z") @ V((0, math.sin(a), -math.cos(a))) * reach
+        b.pose(V((0, 0, 1)), (Foot(-side * .12, turn), Foot(p, turn, down=False)), turn=turn, fit=False); hip, knee, end = (b.M[j + ".R"].translation for j in ("thigh", "shin", "foot"))
+        assert side.cross(end - hip).dot(knee - hip) > 0, f"the knee is behind the leg at {k * 10} degrees, turn {turn}"
+        for bone, d in (("thigh", knee - hip), ("shin", end - knee)): assert side.cross(d).dot(b.M[bone + ".R"].col[1].to_3d()) > 0, f"the {bone} is turned round at {k * 10} degrees, turn {turn}"
+def points(o): bpy.context.view_layer.update(); return [v.co.copy() for v in o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices]
+smoke = Dust("smoke", mat("smoke", "#ffffff"), [(1., (0, 0, 0), 2., .5, 1.)], n=10); count = []
+for t in (.5, 1.4, 2.5): smoke.pose(t); count.append(len(points(smoke.o)))
+assert count[0] == count[2] == 0 < count[1], count
+chips = Pieces("chips", mat("chip", "#808080"), [(9., (0, 0, 5), (0, 0, 0), (2., 2., 2.), 1)], hide=False); chips.pose(0.); p = points(chips.o)
+assert len(p) > 8 and max(abs(c - q) for v in p for c, q in zip(v, (0, 0, 5))) < 1.03 and max((v - V((0, 0, 5))).length for v in p) < .99 * math.sqrt(3), "a box with whole corners"
+bpy.data.objects.remove(smoke.o); bpy.data.objects.remove(chips.o); sun((0, 0, 1), "#ff2020", .25)      # too weak for the lit tone
+for x, bounce in ((-1, None), (1, 0.), (3, .8)): box(f"tile {x}", (2, 4, .1), mat(f"tile {x}", "#808080", bounce=bounce), at=(x, 0, 0))
+c = bpy.data.objects.new("camera", bpy.data.cameras.new("camera")); bpy.context.scene.collection.objects.link(c); c.location = (1, 0, 10); c.data.type = "ORTHO"; c.data.ortho_scale = 6
+s = bpy.context.scene; s.camera = c; s.render.resolution_x, s.render.resolution_y = 60, 20; s.view_settings.view_transform = "Standard"; s.render.filepath = os.path.join(folder, "tiles.png"); bpy.ops.render.render(write_still=True)
+im = bpy.data.images.load(s.render.filepath); a, b, c = ([im.pixels[(10 * 60 + x) * 4 + k] for k in range(3)] for x in (10, 30, 50))
+assert max(abs(x - y) for x, y in zip(a, b)) < .01, ("bounce is off by default", a, b)
+assert c[0] - c[2] > b[0] - b[2] + .05, ("the red light must show in the shadow tone", b, c)
 `);
   const result = spawnSync(blender, ["-b", "--factory-startup", "--python-exit-code", "1", "-P", script, "--", join(SCRIPTS, "blender"), dir],
     { encoding: "utf8", env, timeout: 120000 });
