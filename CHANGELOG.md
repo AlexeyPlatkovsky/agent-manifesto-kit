@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file.
 
 Maintain this file as part of product or release-affecting work. Release automation publishes the version declared in `package.json`.
 
+## 3.0.1 - 2026-12-29
+
+`blender-film-director` gets what directing a longer film with it showed. New settings are off by default; smoke, flying
+pieces and knees look different in every film.
+
+### Added
+
+- Looks: `bounce` (weak light colours a shadow before it reaches the lit tone; also per material in `mat()`) and `vignette`
+  (darker corners).
+- `sound.json`: `pan`, `far`, `start` and `in` for a sound, `hush` for a short silence before a blow.
+- `after_camera`, a function of the film for rain and other things that belong to the camera of a frame.
+- Advice on a light for each fighter and on comparing the numbers of a picture with its concept.
+
+### Changed
+
+- Smoke is made of lobed puffs instead of balls (`Dust(..., fine=5)` close to the lens), and flying pieces have chipped edges
+  instead of being boxes. Puffs that are gone are no longer drawn.
+
+### Fixed
+
+- A leg that swings high, to the front or to the back, no longer turns its knee round.
+
 ## 3.0.0 - 2026-12-28
 
 One shared pool holds every skill, and a bundle is only a list. The same skill can be in several bundles, installing one

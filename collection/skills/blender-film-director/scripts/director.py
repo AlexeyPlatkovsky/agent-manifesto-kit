@@ -139,6 +139,7 @@ def finish(args):
             y = a @ np.array([.3, .59, .11], "f4"); hot = a * np.clip((y - .72) / .28, 0, 1)[..., None]; s = Image.fromarray((np.clip(hot, 0, 1) * 255).astype("u1")).resize((w // 4, h // 4), Image.BILINEAR); from PIL import ImageFilter
             g = sum(np.asarray(s.filter(ImageFilter.GaussianBlur(h / 4 * z)).resize((w, h), Image.BILINEAR), "f4") / 255 for z in (.012, .045)) * np.array([1., .62, .45], "f4") * look["halation"]; a = 1 - (1 - a) * (1 - np.clip(g, 0, 1))
         if look["grain"]: n = r.normal(0, 1, (h // 2 + 1, w // 2 + 1)).astype("f4"); n = np.asarray(Image.fromarray(n).resize((w, h), Image.BICUBIC)); y = a.mean(2); a = a + (n * look["grain"] * (.35 + 1.3 * y * (1 - y) * 2))[..., None]
+    if look and look.get("vignette") and look["base"] != "clay" and not meta.get("flash"): v, u = np.mgrid[-1:1:h * 1j, -1:1:w * 1j].astype("f4"); a = a * (1 - look["vignette"] * np.clip((u * u * .62 + v * v * .50) ** .5 - .45, 0, 1) ** 1.5)[..., None]      # the corners step back
     if look and look["bars"]: b = int((h - w / look["bars"]) / 2) if look["bars"] > w / h else 0; c = int((w - h * look["bars"]) / 2) if look["bars"] < w / h else 0; a[:b] = 0; a[h - b:] = 0; a[:, :c] = 0; a[:, w - c:] = 0
     out = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("u1"))
     if label: d = ImageDraw.Draw(out); d.text((10, h - 26), label, fill="#ffe97a", font=font(16), stroke_width=2, stroke_fill="#000")

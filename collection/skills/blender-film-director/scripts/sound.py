@@ -1,7 +1,10 @@
 """sound.json -> out/mix.wav. Every sound sits on a beat of the story, so when a cut or a beat moves, the sound moves with it.
 {"loudness": -16, "beds": [{"synth": "wind", "gain": -24, "from": 0, "to": 9}],
  "cues": [{"beat": "hit", "file": "assets/sfx/stone.wav", "gain": -3, "rate": 0.6, "offset": -0.02}, {"at": 2.5, "synth": "boom", "gain": -2, "low": 48}]}
-rate below 1 = slower and deeper: the quickest way to make a small sound big. all = true: at every place where the beat is seen again.
+every sound also takes: "pan" -1 left .. 1 right, "far" = a lowpass in Hz (far away, behind walls; lower = farther), "start" = skip the first seconds of the file, counted after rate. Cues also take "in" = seconds of fade-in and "cut" = length in seconds; beds have "fade", seconds in and out (.6).
+"hush": [{"from": 6.3, "to": 6.45, "gain": -16, "fade": 0.1, "back": 0.05, "all": true}] lowers the beds between two film seconds (they do not move with a cut): the short silence before a blow makes it sound twice as big.
+It sinks in the fade seconds before "from" (.12) and comes back in the back seconds after "to" (= fade). all = every cue in that time too, also the blow itself: end to + back before it.
+rate below 1 = slower and deeper: the quickest way to make a small sound big. all = true in a cue: at every place where the beat is seen again.
 synth: boom (low push of air), thud (step), crack (stone, wood), rubble (falling pieces), whoosh, bell, wind, rumble. voice.wav in the film folder lowers everything under the words."""
 import json, math, subprocess
 from pathlib import Path
@@ -36,20 +39,35 @@ def read(path, rate=1.):
     return np.frombuffer(b.stdout, "<f4").reshape(-1, 2).astype("f8")
 
 
-def make(film, I):
-    film = Path(film); q = json.loads((film / "sound.json").read_text(encoding="utf-8")); n = int(I["seconds"] * SR); mix = np.zeros((n, 2)); seed = 0
+def place(x, c):
+    """Where a sound stands: left or right, near or far, how it comes in."""
+    x = x[int(c.get("start", 0) * SR):].copy()
+    if not len(x): raise SystemExit(f"sound.json: there is nothing in {c.get('file') or c.get('synth')} after {c.get('start', 0)} s")
+    if c.get("far"): x = np.stack([_band(x[:, i], 1., c["far"])[:len(x)] for i in (0, 1)], 1)
+    if c.get("pan"): p = (c["pan"] + 1) * math.pi / 4; m = x.mean(1) * abs(c["pan"]); x = x * (1 - abs(c["pan"])) + np.stack([m * math.cos(p), m * math.sin(p)], 1) * 1.414
+    if c.get("in"): k = min(int(c["in"] * SR), len(x)); x[:k] *= np.linspace(0, 1, k)[:, None]
+    return x
 
-    def add(x, at, gain):
+
+def make(film, I):
+    film = Path(film); q = json.loads((film / "sound.json").read_text(encoding="utf-8")); n = int(I["seconds"] * SR); cues, beds = np.zeros((n, 2)), np.zeros((n, 2)); seed = 0
+
+    def add(mix, x, at, gain):
         a = int(round(at * SR)); x = x[max(-a, 0):]; a = max(a, 0); m = min(len(x), n - a)
         if m > 0: mix[a:a + m] += x[:m] * 10 ** (gain / 20)
     for c in q.get("cues", []):
         seed += 1; x = read(film / c["file"], c.get("rate", 1.)) if "file" in c else synth(c["synth"], c, seed)
+        x = place(x, c)
         if "cut" in c: x = x[:int(c["cut"] * SR)].copy(); k = min(int(.15 * SR), len(x)); x[-k:] *= np.linspace(1, 0, k)[:, None]
         if "beat" in c and c["beat"] not in I["beats"]: raise SystemExit(f"sound.json: the beat {c['beat']} is never seen. Beats: {', '.join(I['beats'])}")
-        for at in ([c["at"]] if "at" in c else I["beats"][c["beat"]] if c.get("all") else I["beats"][c["beat"]][:1]): add(x, at + c.get("offset", 0.), c.get("gain", 0.))
+        for at in ([c["at"]] if "at" in c else I["beats"][c["beat"]] if c.get("all") else I["beats"][c["beat"]][:1]): add(cues, x, at + c.get("offset", 0.), c.get("gain", 0.))
     for b in q.get("beds", []):
-        seed += 1; a, z = b.get("from", 0.), b.get("to") or I["seconds"]; m = int((z - a) * SR); x = read(film / b["file"], b.get("rate", 1.)) if "file" in b else synth(b["synth"], {**b, "len": z - a}, seed)
-        x = np.tile(x, (math.ceil(m / len(x)), 1))[:m].copy(); k = min(int(b.get("fade", .6) * SR), m // 2); x[:k] *= np.linspace(0, 1, k)[:, None]; x[-k:] *= np.linspace(1, 0, k)[:, None]; add(x, a, b.get("gain", -20.))
+        seed += 1; a, z = b.get("from", 0.), b.get("to") or I["seconds"]; m = int((z - a) * SR); x = read(film / b["file"], b.get("rate", 1.)) if "file" in b else synth(b["synth"], {**b, "len": z - a}, seed); x = place(x, b)
+        x = np.tile(x, (math.ceil(m / len(x)), 1))[:m].copy(); k = min(int(b.get("fade", .6) * SR), m // 2); x[:k] *= np.linspace(0, 1, k)[:, None]; x[-k:] *= np.linspace(1, 0, k)[:, None]; add(beds, x, a, b.get("gain", -20.))
+    for h in q.get("hush", []):
+        k = max(int(h.get("fade", .12) * SR), 1); a, z = int(h["from"] * SR), int(h["to"] * SR); e = np.interp(np.arange(n), [a - k, a, z, z + h.get("back", h.get("fade", .12)) * SR], [0, 1, 1, 0]); g = 10 ** (h["gain"] * e / 20); beds *= g[:, None]
+        if h.get("all"): cues *= g[:, None]
+    mix = cues + beds
     voice = film / "voice.wav"
     if voice.exists():
         v = read(voice)[:n]; e = np.zeros(n); e[:len(v)] = np.abs(v).max(1) > .02; k = int(.25 * SR); c = np.cumsum(np.pad(e, (k // 2 + 1, k - k // 2 - 1))); c = np.append(c, c[-1]); e = (c[k:k + n] - c[:n]) / k; mix *= (1 - .68 * np.clip(e * 3, 0, 1))[:, None]; mix[:len(v)] += v

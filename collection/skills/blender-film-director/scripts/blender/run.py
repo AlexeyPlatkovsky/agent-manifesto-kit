@@ -53,7 +53,8 @@ class Runner:
         self.cam.matrix_world = cam.matrix(); d = self.cam.data; d.lens = cam.lens; w, h = self.size
         if s.fstop and self.look.LOOK["base"] == "soft": d.dof.use_dof = True; d.dof.focus_distance = (cam.look - cam.pos).length; d.dof.aperture_fstop = s.fstop
         else: d.dof.use_dof = False
-        self.look.per_frame(cam.lens, w, h, flash)
+        self.look.per_frame(cam.lens, w, h, flash); hook = getattr(self.w, "after_camera", None)          # rain, lens drops: things that belong to the camera of this frame
+        if hook and self.job["mode"] != "measure": hook(self.tl.pose_time(s, f), self.cam, F)
         if flash and s.rays: x, y, _ = self.M.view(cam, self.size)(pts[s.rays]); rays = [x, 1 - y]
         return s, f, cam, pts, dict(flash=flash, rays=rays)
 

@@ -74,11 +74,12 @@ class Biped:
                 pelvis.z -= max(hip.z - (a.z + math.sqrt(max(full * full - flat * flat, .01 * full * full))), 0)
         M["pelvis"] = T(pelvis) @ body; M["chest"] = M["pelvis"] @ T((0, 0, s["waist"])) @ R(twist, "Z") @ R(-bow, "X")
         M["head"] = M["chest"] @ T((0, s["neck_y"], s["chest"] + s["neck"])) @ R(head[0], "Z") @ R(-head[1], "X") @ R(head[2], "Y")
-        front = body @ V((0, 1, 0)); self.short = {}
+        self.short = {}
         for i, side in enumerate("LR"):
             k = 1 if i else -1; f = feet[i]; toes = R(f.turn, "Z") @ V((0, 1, 0)); hip = M["pelvis"] @ V((k * s["hip_w"], 0, 0))
-            knee, end, miss = bend(hip, ankles[i], s["thigh"], s["shin"], front + toes + (body @ V((k * .25, 0, 0)))); self.short["leg." + side] = miss
-            M["thigh." + side] = aim(hip, knee, front + toes); M["shin." + side] = aim(knee, end, front + toes)
+            across = body @ V((1, 0, 0)); ahead = lambda d: across.cross(d.normalized()) * 1.6 + toes * .5            # "forward" for a bone that points along d: up when the leg reaches to the front. A fixed forward turned the knee round as soon as the foot swung high
+            knee, end, miss = bend(hip, ankles[i], s["thigh"], s["shin"], ahead(ankles[i] - hip) + (body @ V((k * .25, 0, 0)))); self.short["leg." + side] = miss
+            M["thigh." + side] = aim(hip, knee, ahead(knee - hip)); M["shin." + side] = aim(knee, end, ahead(end - knee))
             M["foot." + side] = T(end) @ f.matrix()
             sh = M["chest"] @ V((k * s["shoulder_w"], 0, s["chest"])); reach = s["upper_arm"] + s["forearm"]
             local, world, w = hands[i] or ((k * s["shoulder_w"] * 1.15, reach * .12, s["chest"] - reach * .96), None, 0.)

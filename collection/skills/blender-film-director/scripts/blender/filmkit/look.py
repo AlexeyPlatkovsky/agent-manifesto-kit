@@ -4,8 +4,8 @@ Written against Blender 5.3. Where 5.x changed the API, the difference is hidden
 import bpy, colorsys, math
 from mathutils import Vector
 
-DEFAULT = dict(base="cel", line=2.4, crease=38., line_fade=400., ink="#15101c", edge=.30, edge_light=.86, shade_hue=.68, shade_mix=.30, shade_dark=.66,
-               haze="#8fb4c8", haze_from=60., haze_to=900., haze_max=.8, haze_low=0., ambient=.35, grain=.014, halation=.18, bars=0.)
+DEFAULT = dict(base="cel", line=2.4, crease=38., line_fade=400., ink="#15101c", edge=.30, edge_light=.86, shade_hue=.68, shade_mix=.30, shade_dark=.66, bounce=0.,
+               haze="#8fb4c8", haze_from=60., haze_to=900., haze_max=.8, haze_low=0., ambient=.35, grain=.014, halation=.18, vignette=0., bars=0.)
 LOOK = dict(DEFAULT)                                           # run.py fills this from shots.py before build()
 _mats, _state = {}, {}
 
@@ -94,7 +94,7 @@ def bands(size, along=(1, 0, 1), share=.5, on=None): return lambda n: n.math("LE
 def named(attribute, above=.5): return lambda n: n.math("GREATER_THAN", n("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=attribute).outputs["Fac"], above)
 
 
-def mat(name, color, shade=None, light=None, glow=0., rough=.6, metal=0., edge=None, over=()):
+def mat(name, color, shade=None, light=None, glow=0., rough=.6, metal=0., edge=None, over=(), bounce=None):
     """The one material function. color, shade (shadow tone), light (highlight tone, cel only): '#rrggbb'. glow > 0 shines by itself.
     over = more flat colours on the same thing, later ones on top: [(mask, color)] or [(mask, color, shade)]. Masks: cells, blots, bands, named, or your own function(n) -> 0 or 1.
     Remember to give a glowing thing a lamp() as well, or its light touches nothing and it looks like a sticker."""
@@ -114,7 +114,10 @@ def mat(name, color, shade=None, light=None, glow=0., rough=.6, metal=0., edge=N
         lit = n("ShaderNodeShaderToRGB", [n("ShaderNodeBsdfDiffuse", [(1, 1, 1, 1)])]); hsv = n("ShaderNodeSeparateColor", [lit], mode="HSV"); v = hsv.outputs[2]
         tint = n("ShaderNodeCombineColor", [hsv.outputs[0], n.math("MULTIPLY", hsv.outputs[1], .6), 1.], mode="HSV")
         step = lambda e: n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", v, e), 45.), .5, use_clamp=True)      # a very narrow ramp: a face that lies exactly on the border gets one calm tone instead of flickering stripes
-        out = n.mixc(step(edge or L["edge"]), tone((*rgb(shade or shade_of(c)), 1.), 2), n.mixc(1., tone((*rgb(c), 1.), 1), tint, "MULTIPLY"))
+        dark = tone((*rgb(shade or shade_of(c)), 1.), 2)
+        soft = L["bounce"] if bounce is None else bounce
+        if soft: dark = n.mixc(n.math("MULTIPLY", n.math("DIVIDE", v, edge or L["edge"], use_clamp=True), soft), dark, n("ShaderNodeVectorMath", {0: n.mixc(1., dark, tint, "MULTIPLY"), "Scale": 2.}, operation="SCALE"))      # weak light colours the shadow before it reaches the lit tone: neon on a wall
+        out = n.mixc(step(edge or L["edge"]), dark, n.mixc(1., tone((*rgb(c), 1.), 1), tint, "MULTIPLY"))
         if light: out = n.mixc(step(L["edge_light"]), out, n.mixc(1., tone((*rgb(light), 1.), 1), tint, "MULTIPLY"))
         _finish(n, n.emit(out))
     _mats[name] = m; return m

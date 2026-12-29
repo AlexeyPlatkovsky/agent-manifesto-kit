@@ -41,10 +41,11 @@ Other bodies (four legs, wings, wheels, tentacles): use `bend()` for each leg, `
 `box boxes tube ball loft rock slab` for parts (`slab` = a plate cut from a drawing: armour, fins, signs), `put(name, bmesh, *mats)` for your own mesh. `house person car lamp_post` have true sizes and are marked with `ref()`, so the size check knows them; mark your own (`ref(obj, "door")`). `load()` and `Clip` for files: handover.md. `show(obj, on)` switches things; do it in `pose(t)` for both cases, never only once.
 
 ## Look
-`mat(name, "#rrggbb", shade=, light=, glow=, rough=, metal=, over=[(mask, colour, shade)])`, masks: `cells` (scales, cracks), `blots` (dirt, camouflage), `bands` (warning stripes), `named("attribute")` (a belly, the tip of a plate), `ink(obj, width=, crease=)` (the shape functions do it already; `line=False` turns it off), `sun(direction it comes from)`, `lamp(name, at, colour, reach, bulb)`, `sky(...)`. Keys of a look: look.md. In `world.py` you may read `LOOK["base"]`.
+`mat(name, "#rrggbb", shade=, light=, glow=, rough=, metal=, bounce=, over=[(mask, colour, shade)])`, masks: `cells` (scales, cracks), `blots` (dirt, camouflage), `bands` (warning stripes), `named("attribute")` (a belly, the tip of a plate), `ink(obj, width=, crease=)` (the shape functions do it already; `line=False` turns it off), `sun(direction it comes from)`, `lamp(name, at, colour, reach, bulb)`, `sky(...)`. Keys of a look: look.md. In `world.py` you may read `LOOK["base"]`.
 
 ## Effects
-`Dust(name, mat, [(second, place, reach, size, life)], n)`, `Pieces(name, mat, bodies, ground, hide)` with bodies from `burst()` (thrown) or `collapse()` (a block that breaks from its foot; hide the house and show the pieces at the same second). Make them in `start()`, call `.pose(t)` in `pose(t)`. A few hundred pieces are fine.
+`Dust(name, mat, [(second, place, reach, size, life)], n)`, `Pieces(name, mat, bodies, ground, hide)` with bodies from `burst()` (thrown) or `collapse()` (a block that breaks from its foot; hide the house and show the pieces at the same second). Make them in `start()`, call `.pose(t)` in `pose(t)`. A few hundred pieces are fine. `Dust(..., fine=5)` for smoke close to the lens: four times the faces of the usual 4.
+Things that belong to the camera (rain, drops on the lens): give the object that `build()` returns a function `after_camera(t, camera, frame)`. It runs for every drawn frame, once the camera is in place: `t` is the second of `pose(t)`, `camera` the Blender object. `check` and `poses` skip it; set `obj["fx"] = 1`, or `check` may find the thing in the way, and `obj.visible_shadow = False`, or rain throws shadows on the street.
 For real physics (a chain, piles that lean on each other) bake Blender's rigid bodies to keyframes in `build()`: 3 000 boxes over 120 frames took half a minute on an M5 Pro.
 
 ## Shots
@@ -67,7 +68,7 @@ Only figures in `HEIGHTS` are measured. Details: `FILM/out/motion.json`.
 ## Traps
 Tested with Blender 5.2.1 and 5.3.1 (check, board, animatic). Most tutorials on the web are older.
 - Inputs of a Geometry Nodes modifier moved in 5.3: use `set_input(mod, "Name", value)` from look.py.
-- The compositor of a scene is `scene.compositing_node_group`. Only `assemble` uses it (compositing.md); grain, halation and speed lines are added afterwards in `director.py`, so they cost no new render.
+- The compositor of a scene is `scene.compositing_node_group`. Only `assemble` uses it (compositing.md); grain, halation, vignette and speed lines are added afterwards in `director.py`, so they cost no new render.
 - Don't use `bpy.ops` in `pose(t)`; set `matrix_world`, `location`, `rotation_euler`. No keyframes are needed.
 - Objects with a scale that isn't 1 get wrong line widths. Build shapes in their real size.
 - Fine stripes in a shadow on a flat wall: the mesh is shaded smooth. Use flat shading for machine parts (`loft` does it from `power=3.5` up).
