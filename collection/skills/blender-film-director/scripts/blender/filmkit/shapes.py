@@ -110,7 +110,7 @@ def house(name, size, m_wall, m_roof, m_window, m_frame, at=(0, 0, 0), turn=0., 
 
 
 def puff_mesh(fine=3):
-    """One puff of drawn smoke: a ball made of round lobes with creases between them, like a cauliflower. Mean radius 1."""
+    """One puff of drawn smoke: a ball made of round lobes with creases between them, like a cauliflower. Mean radius 1.07."""
     me = bpy.data.meshes.get(f"puff shape {fine}")
     if me: return me
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=fine, radius=1.); lobes = []
@@ -138,7 +138,7 @@ def chunk_mesh():
 def _shape_object(shape):
     """The mesh above as an object that is never drawn itself, only copied."""
     name = "one " + shape; o = bpy.data.objects.get(name)
-    if not o: o = bpy.data.objects.new(name, puff_mesh(int(shape[-1])) if shape.startswith("puff") else chunk_mesh()); bpy.context.scene.collection.objects.link(o); o.hide_render = True; o.location = (0, 0, -950)
+    if not o: o = bpy.data.objects.new(name, puff_mesh(int(shape.removeprefix("puff"))) if shape.startswith("puff") else chunk_mesh()); bpy.context.scene.collection.objects.link(o); o.hide_render = True; o.location = (0, 0, -950)
     return o
 
 
@@ -159,14 +159,14 @@ def _write(o, co, size, turn):
 
 
 class Dust:
-    """Drawn smoke: balls that burst out fast, stop, and shrink away (cel smoke never fades). puffs: [(second, place, reach, size, life)], n balls each.
-    A big thing needs many small balls and a long life: life about 1.2 * giant(height)."""
+    """Drawn smoke: lobed puffs that burst out fast, stop, and shrink away (cel smoke never fades). puffs: [(second, place, reach, size, life)], n of them each.
+    A big thing needs many small puffs and a long life: life about 1.2 * giant(height)."""
     def __init__(self, name, m, puffs, n=30, flat=.5, fine=4): self.puffs, self.n, self.flat = puffs, n, flat; self.o = _points(name, max(len(puffs), 1) * n, m, f"puff{fine}", True); self.turns = [(6.3 * rnd("turn", i), 3.1 * rnd("turn", i, 1), 6.3 * rnd("turn", i, 2)) for i in range(max(len(puffs), 1) * n)]          # fine 5 = close to the lens
     def pose(self, t):
         co, sz = [], []
         for j, (when, at, reach, size, life) in enumerate(self.puffs):
             if not when < t < when + 1.07 * life: co += [at] * self.n; sz += [(0, 0, 0)] * self.n; continue          # not born yet or already gone
-            heads = max(self.n // 5, 3)                         # every fifth ball leads a cloud, the others stick to it: cauliflower, not ping-pong
+            heads = max(self.n // 5, 3)                         # every fifth puff leads a cloud, the others stick to it: cauliflower, not ping-pong
             for i in range(self.n):
                 c = i % heads; r = lambda k: rnd(j, i, k); g = lambda k: rnd(j, "cloud", c, k); lead = i < heads; x = (t - when - .06 * g(0) * life) / (life * (.65 + .35 * g(1)) * (1 if lead else .8 + .2 * r(1)))
                 if not 0 < x < 1: co.append(at); sz.append((0, 0, 0)); continue

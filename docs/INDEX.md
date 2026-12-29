@@ -39,6 +39,7 @@ progress are canonical in Taskpilot project `amk`.
 | `amk-69` | Reproducible organic-mesh and surface-overlap validation |
 | `amk-104` | Revision of all kit skills for current models, 2.0.0 |
 | `amk-121` | One shared pool with list-only bundles, blender- names, three portable bundles, 3.0.0 |
+| `amk-131` | What directing a film showed: smoke, pieces, knees, look and sound settings in `blender-film-director`, 3.0.1 |
 
 ## Decision Log
 

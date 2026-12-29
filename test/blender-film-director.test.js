@@ -117,7 +117,16 @@ if sys.argv[3:] == ["ffmpeg"]:
         (film / "sound.json").write_text(json.dumps({"beds": [{"synth": "rumble", "gain": -20}], "cues": [{"at": 0, "synth": "rumble", "gain": -20}], **hush}))
         y = sound.read(sound.make(film, {"seconds": 4, "beats": {}})); level = lambda a, b: 20 * np.log10(np.sqrt((y[int(a * SR):int(b * SR)] ** 2).mean())); return level(2, 2.3) - level(1, 1.8)
     plain, beds, both = drop(), drop(hush=[{"from": 2, "to": 2.3, "gain": -30}]), drop(hush=[{"from": 2, "to": 2.3, "gain": -30, "all": True}])
-    assert both - plain < -28 and both + 10 < beds < plain - 1, (plain, beds, both)`;
+    assert both - plain < -28 and both + 10 < beds < plain - 1, (plain, beds, both)
+    now = drop(hush=[{"from": 2, "to": 2.3, "gain": -30, "all": True, "back": 0}]); below = drop(hush=[{"from": 2, "to": 2.3, "gain": -30, "all": True, "back": -1}])
+    assert now - plain < -28 and abs(now - below) < .01, ("back of 0 or less = at once", now, below)
+    try: drop(hush=[{"from": 2.3, "to": 2, "gain": -30}])
+    except SystemExit as e: assert "must end after it begins" in str(e)
+    else: raise AssertionError("a hush that ends before it begins must be refused")
+    import subprocess; subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=300:d=1", str(film / "a.wav")], check=True)
+    def bed(**b): (film / "sound.json").write_text(json.dumps({"beds": [{"file": "a.wav", **b}]})); return sound.read(sound.make(film, {"seconds": 4, "beats": {}}))
+    assert np.array_equal(bed(), bed(**{"in": .5})), "a bed that repeats must not fade in at every repeat"
+    assert abs(bed(fade=0)[:SR // 100]).max() > 5 * abs(bed()[:SR // 100]).max(), "a bed without a fade starts at once"`;
   const result = py(["-c", code, SCRIPTS, dir, ...(ffmpeg ? ["ffmpeg"] : [])]);
   assert.equal(result.status, 0, result.stderr);
 }));
@@ -207,6 +216,24 @@ test("the starter film passes check, and its sound is mixed to the length of the
   const seconds = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
     join(dir, "film-test/out/mix.wav")], { encoding: "utf8" }));
   assert.ok(Math.abs(seconds - 250 / 24) < 0.05, `${seconds} s`);
+}));
+
+test("with motion blur after_camera follows every sub-frame", { skip: noBlender }, () => temp((dir) => {
+  assert.equal(director(["new", "blur"], dir).status, 0);
+  const film = join(dir, "film-blur"), log = join(dir, "calls.txt"), world = join(film, "world.py"), shots = join(film, "shots.py");
+  writeFileSync(shots, readFileSync(shots, "utf8") + `
+for style in FILM.looks.values(): style["base"] = "soft"
+FILM.size, FILM.blur = (160, 90), 2
+SHOTS = [Shot("01", 2 / FILM.fps, SHOTS[0].cam, story=.45, subject="bo.head", keys=[0])]
+`);
+  writeFileSync(world, readFileSync(world, "utf8").replace("return SimpleNamespace(",
+    `return SimpleNamespace(after_camera=lambda t, camera, frame: open(${JSON.stringify(log)}, "a").write(f"{frame} {t:.4f};"), `));
+  rmSync(join(film, "sound.json"));
+  const drawn = director(["render", "film-blur", "--final", "--workers", "1"], dir);
+  assert.equal(drawn.status, 0, drawn.stdout + drawn.stderr);
+  const calls = readFileSync(log, "utf8").split(";").filter(Boolean).map((c) => c.split(" ").map(Number)).filter(([frame]) => frame === 0);
+  assert.equal(calls.length, 3, "once for the frame and once for each of its two sub-frames");
+  assert.ok(calls[0][1] < calls[1][1] && calls[1][1] < calls[2][1], `the seconds must move on: ${calls}`);
 }));
 
 test("load() gives a rigged glTF its true height, feet at Z 0 and the kit's facing", { skip: noBlender }, () => temp((dir) => {

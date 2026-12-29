@@ -95,8 +95,9 @@ Since 3.0.0 the Blender files `blender-checks`, `blender-film-director`, `blende
 `blender-realistic-model`, `blender-voxel-character`, `game-art-skills` and `kimodo-motion` run one real scene per
 script. The film test draws a short shot in layers and compares it with one-pass renders: neutral settings may differ by at most
 2 of 255, and ink, lamp and haze set to zero must match a film that was drawn without them. A small scene swings a leg from
-behind to above the hip and fails when the knee or the shin turns round. 3.0.0 and 3.0.1 were validated with
-Blender 5.2.1 LTS and 5.3.1, Node 24.18 and macOS; the test files are independent and can run at the same time.
+behind to above the hip and fails when the knee or the shin turns round. One frame with motion blur checks that
+`after_camera` follows every sub-frame. 3.0.0 and 3.0.1 were validated with Blender 5.2.1 LTS and 5.3.1, Node 24.18 and macOS;
+the test files are independent and can run at the same time.
 
 Record Node/npm versions and Blender availability with test totals. Historical 1.5.0 validation:
 Blender availability produces 99 passing tests; without Blender, its parent test is skipped

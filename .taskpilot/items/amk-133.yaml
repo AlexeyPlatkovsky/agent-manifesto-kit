@@ -1,0 +1,11 @@
+schema_version: 1
+id: amk-133
+title: F131-T2 New look and sound settings, off by default
+priority: normal
+type: task
+status: done
+created_at: '2026-12-29T10:48:32Z'
+updated_at: '2026-12-29T10:48:32Z'
+parent_id: amk-131
+description: 'Scope: bounce in filmkit/look.py, vignette in director.py, and pan, far, start, in and hush in sound.py. Left out, they change no frame and no sound. Feature DoD items 1 and 2.'
+created_by: claude

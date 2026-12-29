@@ -25,6 +25,7 @@ pieces and knees look different in every film.
 ### Fixed
 
 - A leg that swings high, to the front or to the back, no longer turns its knee round.
+- `"fade": 0` in a bed of `sound.json` starts the bed at once instead of stopping the mix with an error.
 
 ## 3.0.0 - 2026-12-28
 

@@ -1,0 +1,11 @@
+schema_version: 1
+id: amk-136
+title: F131-T5 Findings of the review of pull request 43
+priority: normal
+type: task
+status: done
+created_at: '2026-12-29T10:48:34Z'
+updated_at: '2026-12-29T10:50:43Z'
+parent_id: amk-131
+description: 'Scope: after_camera follows every sub-frame of motion blur; a bed that repeats does not fade in at every repeat; hush treats a back of 0 or less as at once and refuses an end before its beginning; the detail of a puff is read as a whole number; docstrings match the code; docs/INDEX.md and these child tasks.'
+created_by: claude

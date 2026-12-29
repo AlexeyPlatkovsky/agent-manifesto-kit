@@ -1,7 +1,7 @@
 """sound.json -> out/mix.wav. Every sound sits on a beat of the story, so when a cut or a beat moves, the sound moves with it.
 {"loudness": -16, "beds": [{"synth": "wind", "gain": -24, "from": 0, "to": 9}],
  "cues": [{"beat": "hit", "file": "assets/sfx/stone.wav", "gain": -3, "rate": 0.6, "offset": -0.02}, {"at": 2.5, "synth": "boom", "gain": -2, "low": 48}]}
-every sound also takes: "pan" -1 left .. 1 right, "far" = a lowpass in Hz (far away, behind walls; lower = farther), "start" = skip the first seconds of the file, counted after rate. Cues also take "in" = seconds of fade-in and "cut" = length in seconds; beds have "fade", seconds in and out (.6).
+every sound also takes: "pan" -1 left .. 1 right, "far" = a lowpass in Hz (far away, behind walls; lower = farther), "start" = skip the first seconds of the file, counted after rate. Cues also take "in" = seconds of fade-in and "cut" = length in seconds. A bed has "fade" instead, seconds in and out (.6); a file shorter than its bed repeats, each time from "start".
 "hush": [{"from": 6.3, "to": 6.45, "gain": -16, "fade": 0.1, "back": 0.05, "all": true}] lowers the beds between two film seconds (they do not move with a cut): the short silence before a blow makes it sound twice as big.
 It sinks in the fade seconds before "from" (.12) and comes back in the back seconds after "to" (= fade). all = every cue in that time too, also the blow itself: end to + back before it.
 rate below 1 = slower and deeper: the quickest way to make a small sound big. all = true in a cue: at every place where the beat is seen again.
@@ -62,10 +62,11 @@ def make(film, I):
         if "beat" in c and c["beat"] not in I["beats"]: raise SystemExit(f"sound.json: the beat {c['beat']} is never seen. Beats: {', '.join(I['beats'])}")
         for at in ([c["at"]] if "at" in c else I["beats"][c["beat"]] if c.get("all") else I["beats"][c["beat"]][:1]): add(cues, x, at + c.get("offset", 0.), c.get("gain", 0.))
     for b in q.get("beds", []):
-        seed += 1; a, z = b.get("from", 0.), b.get("to") or I["seconds"]; m = int((z - a) * SR); x = read(film / b["file"], b.get("rate", 1.)) if "file" in b else synth(b["synth"], {**b, "len": z - a}, seed); x = place(x, b)
-        x = np.tile(x, (math.ceil(m / len(x)), 1))[:m].copy(); k = min(int(b.get("fade", .6) * SR), m // 2); x[:k] *= np.linspace(0, 1, k)[:, None]; x[-k:] *= np.linspace(1, 0, k)[:, None]; add(beds, x, a, b.get("gain", -20.))
+        seed += 1; a, z = b.get("from", 0.), b.get("to") or I["seconds"]; m = int((z - a) * SR); x = read(film / b["file"], b.get("rate", 1.)) if "file" in b else synth(b["synth"], {**b, "len": z - a}, seed); x = place(x, {**b, "in": 0})          # `in` would come back at every repeat
+        x = np.tile(x, (math.ceil(m / len(x)), 1))[:m].copy(); k = max(min(int(b.get("fade", .6) * SR), m // 2), 1); x[:k] *= np.linspace(0, 1, k)[:, None]; x[-k:] *= np.linspace(1, 0, k)[:, None]; add(beds, x, a, b.get("gain", -20.))
     for h in q.get("hush", []):
-        k = max(int(h.get("fade", .12) * SR), 1); a, z = int(h["from"] * SR), int(h["to"] * SR); e = np.interp(np.arange(n), [a - k, a, z, z + h.get("back", h.get("fade", .12)) * SR], [0, 1, 1, 0]); g = 10 ** (h["gain"] * e / 20); beds *= g[:, None]
+        if h["to"] <= h["from"]: raise SystemExit(f"sound.json: a hush must end after it begins, not from {h['from']} to {h['to']}")
+        k, back = (max(int(s * SR), 1) for s in (h.get("fade", .12), h.get("back", h.get("fade", .12)))); a, z = int(h["from"] * SR), int(h["to"] * SR); e = np.interp(np.arange(n), [a - k, a, z, z + back], [0, 1, 1, 0]); g = 10 ** (h["gain"] * e / 20); beds *= g[:, None]
         if h.get("all"): cues *= g[:, None]
     mix = cues + beds
     voice = film / "voice.wav"

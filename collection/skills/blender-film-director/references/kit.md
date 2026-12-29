@@ -45,7 +45,7 @@ Other bodies (four legs, wings, wheels, tentacles): use `bend()` for each leg, `
 
 ## Effects
 `Dust(name, mat, [(second, place, reach, size, life)], n)`, `Pieces(name, mat, bodies, ground, hide)` with bodies from `burst()` (thrown) or `collapse()` (a block that breaks from its foot; hide the house and show the pieces at the same second). Make them in `start()`, call `.pose(t)` in `pose(t)`. A few hundred pieces are fine. `Dust(..., fine=5)` for smoke close to the lens: four times the faces of the usual 4.
-Things that belong to the camera (rain, drops on the lens): give the object that `build()` returns a function `after_camera(t, camera, frame)`. It runs for every drawn frame, once the camera is in place: `t` is the second of `pose(t)`, `camera` the Blender object. `check` and `poses` skip it; set `obj["fx"] = 1`, or `check` may find the thing in the way, and `obj.visible_shadow = False`, or rain throws shadows on the street.
+Things that belong to the camera (rain, drops on the lens): give the object that `build()` returns a function `after_camera(t, camera, frame)`. It runs after every `pose(t)` that is drawn, once the camera is in place: `t` is the same second, `camera` the Blender object. With motion blur that is several times per frame, so place things from `t` and never count the calls. `check` and `poses` skip it; set `obj["fx"] = 1`, or `check` may find the thing in the way, and `obj.visible_shadow = False`, or rain throws shadows on the street.
 For real physics (a chain, piles that lean on each other) bake Blender's rigid bodies to keyframes in `build()`: 3 000 boxes over 120 frames took half a minute on an M5 Pro.
 
 ## Shots

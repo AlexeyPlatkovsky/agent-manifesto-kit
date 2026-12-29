@@ -12,6 +12,7 @@ dor:
 - The owner named the improvements to port on 2026-12-29 and kept the skill to filming, with SKILL.md at or below 8 KB.
 - Both copies of the skill were compared file by file, and the newer side was settled for every difference.
 - The owner approved the item, the branch, the commit and the pull request on 2026-12-29.
+- Child tasks F131-T1 through F131-T5 exist under amk-131.
 dod:
 - With the new settings left out, every frame and the sound of the starter film are the same as in 3.0.0; only smoke, pieces and knees differ.
 - Tests cover the placement of sounds, hush, vignette, bounce, after_camera, knees, dead smoke and chipped pieces, and fail on the code of 3.0.0.
